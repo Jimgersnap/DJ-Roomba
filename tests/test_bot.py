@@ -3,9 +3,13 @@
 import asyncio
 import configparser
 import copy
+import os
 import pathlib
 import re
 import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -17,6 +21,7 @@ from aiohttp import web
 from musicbot import exceptions
 
 from .helpers import (
+    ROOT,
     BotTestCase,
     Config,
     ConfigDefaults,
@@ -71,6 +76,28 @@ class OnMessageTest(BotTestCase):
         text = send.await_args.args[1].description
         self.assertIn("Something went wrong", text)
         self.assertNotIn("why", text)
+
+
+class LogTest(unittest.TestCase):
+    def test_logs_use_the_write_folder(self) -> None:
+        code = (
+            "import logging, musicbot; musicbot.set_write_base('../data')\n"
+            "from musicbot.logs import setup_loggers; setup_loggers()\n"
+            "logging.getLogger('discord').warning('x')\n"
+            "logging.getLogger('musicbot').warning('x')\n"
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            start = pathlib.Path(folder, "start")
+            start.mkdir()
+            subprocess.run(
+                [sys.executable, "-c", code],
+                check=True,
+                cwd=start,
+                env={**os.environ, "PYTHONPATH": str(ROOT)},
+                capture_output=True,
+            )
+            logs = {f.name for f in pathlib.Path(folder, "data/logs").iterdir()}
+        self.assertEqual(logs, {"discord.log", "musicbot.log"})
 
 
 class SettingsTest(BotTestCase):
