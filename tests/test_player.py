@@ -294,6 +294,16 @@ class SaveQueueTest(BotTestCase):
 
 
 class AddSongTest(BotTestCase):
+    async def test_fair_order_keeps_songs_without_an_author(self) -> None:
+        player = self.make_player("now", "A", "B")
+        left = make_entry("left", self.user)
+        left.author = None
+        player.playlist.entries.extend(
+            [make_entry("auto"), left, make_entry("C", self.owner)]
+        )
+        player.playlist.reorder_for_round_robin()
+        self.assertEqual(self.queue_of(player), ["A", "C", "B", "left"])
+
     async def test_web_page_link_keeps_its_author(self) -> None:
         player = self.make_player()
         info = make_info("A", extractor="generic")

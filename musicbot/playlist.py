@@ -425,6 +425,8 @@ class Playlist(EventEmitter, Serializable):
             self.entries.remove(song)
             request_counter += 1
 
+        # Keep songs of people who are gone, for example since a restart.
+        new_queue.extend(e for e in self.entries if not e.from_auto_playlist)
         self.entries = new_queue
 
     def _add_entry(
