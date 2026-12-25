@@ -140,8 +140,8 @@ class Playlist(EventEmitter, Serializable):
             author=author,
             channel=channel,
         )
-        self._add_entry(entry, head=head, defer_serialize=defer_serialize)
-        return entry, (1 if head else len(self.entries))
+        position = self._add_entry(entry, head=head, defer_serialize=defer_serialize)
+        return entry, position
 
     async def add_entry_from_info(
         self,
@@ -235,8 +235,8 @@ class Playlist(EventEmitter, Serializable):
             {"subject": info.input_subject},
         )
         entry = URLPlaylistEntry(self, info, author=author, channel=channel)
-        self._add_entry(entry, head=head, defer_serialize=defer_serialize)
-        return entry, (1 if head else len(self.entries))
+        position = self._add_entry(entry, head=head, defer_serialize=defer_serialize)
+        return entry, position
 
     async def add_local_file_entry(
         self,
@@ -255,8 +255,8 @@ class Playlist(EventEmitter, Serializable):
             {"subject": info.input_subject},
         )
         entry = LocalFilePlaylistEntry(self, info, author=author, channel=channel)
-        self._add_entry(entry, head=head, defer_serialize=defer_serialize)
-        return entry, (1 if head else len(self.entries))
+        position = self._add_entry(entry, head=head, defer_serialize=defer_serialize)
+        return entry, position
 
     async def import_from_info(
         self,
@@ -360,15 +360,17 @@ class Playlist(EventEmitter, Serializable):
         if baditems:
             log.info("Skipped %s bad entries", baditems)
 
+        if head:
+            entry_list.reverse()
+
         if (
             self.bot.config.round_robin_queue
             and entry_list
             and not entry_list[0].from_auto_playlist
         ):
             self.reorder_for_round_robin()
+            position = self.entries.index(entry_list[0]) + 1
 
-        if head:
-            entry_list.reverse()
         return entry_list, position
 
     def get_next_song_from_author(
@@ -434,18 +436,22 @@ class Playlist(EventEmitter, Serializable):
 
     def _add_entry(
         self, entry: EntryTypes, *, head: bool = False, defer_serialize: bool = False
-    ) -> None:
+    ) -> int:
         """
         Handle appending the `entry` to the queue. If the entry is he first,
         the entry will create a future to download itself.
 
         :param: head:  Toggle adding to the front of the queue.
         :param: defer_serialize:  More songs follow, so do not save or sort the queue yet.
+
+        :returns:  The position of the entry in the queue, starting with 1.
         """
         if head:
             self.entries.appendleft(entry)
+            position = 1
         else:
             self.entries.append(entry)
+            position = len(self.entries)
 
         # import_from_info sorts the queue once, after all songs are added.
         if (
@@ -454,10 +460,12 @@ class Playlist(EventEmitter, Serializable):
             and not defer_serialize
         ):
             self.reorder_for_round_robin()
+            position = self.entries.index(entry) + 1
 
         self.emit(
             "entry-added", playlist=self, entry=entry, defer_serialize=defer_serialize
         )
+        return position
 
     async def get_next_entry(self) -> Any:
         """

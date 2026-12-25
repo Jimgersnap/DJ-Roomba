@@ -445,6 +445,23 @@ class AddSongTest(BotTestCase):
         self.assertEqual(self.queue_of(player), ["A", "X", "B", "Y", "Z"])
         self.assertLessEqual(reorder.call_count, 2)
 
+    async def test_position_in_the_fair_order(self) -> None:
+        self.bot.config.round_robin_queue = True
+        songs = make_info("list", _type="playlist")
+        songs["entries"] = [make_info(t).data for t in ("X", "Y")]
+        channel = MagicMock(spec=discord.TextChannel)
+        kwargs: Any = {"head": False, "author": self.owner, "channel": channel}
+        for is_list in (False, True):
+            playlist = self.make_player("now", "A", "B", "C").playlist
+            if is_list:
+                _, position = await playlist.import_from_info(songs, **kwargs)
+            else:
+                _, position = await playlist.add_entry_from_info(
+                    make_info("X"), **kwargs
+                )
+            self.assertEqual(position, 2)
+            self.assertEqual(playlist.entries[1].title, "X")
+
     async def test_position_of_a_stream(self) -> None:
         playlist = self.make_player("now", "A").playlist
         for head, expected in ((True, 1), (False, 3)):
