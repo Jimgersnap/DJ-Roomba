@@ -8526,9 +8526,9 @@ class MusicBot(discord.Client):
         self_mention = "<@DJ-Roomba>"  # placeholder
         if self.user:
             self_mention = f"<@{self.user.id}>"
-        if not message_content.startswith(command_prefix) and (
+        if not message_content.startswith(command_prefix) and not (
             self.config.commands_via_mention
-            and not message_content.startswith(self_mention)
+            and message_content.startswith(self_mention)
         ):
             return
 
