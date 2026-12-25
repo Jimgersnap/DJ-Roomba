@@ -607,6 +607,14 @@ class AliasTest(BotTestCase):
         aliases.load()
         self.assertFalse(aliases.exists("one") or aliases.exists("two"))
 
+    async def test_aliases_can_be_turned_on_later(self) -> None:
+        with patch.object(ConfigDefaults, "usealias", False), patch.object(
+            Config, "run_checks"
+        ), patch.object(ExtendedConfigParser, "getboolean", return_value=False):
+            bot = MusicBot()
+        self.assertFalse(bot.config.usealias)
+        self.assertEqual(bot.aliases.from_alias("p"), ("play", ""))
+
     async def test_new_alias_works_right_away(self) -> None:
         aliases = self.bot.aliases
         await self.bot.cmd_setalias(None, "add", ["Song"], "Foo", "Play")

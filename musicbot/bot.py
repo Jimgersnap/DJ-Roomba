@@ -223,13 +223,10 @@ class MusicBot(discord.Client):
         # Set the owner ID in case it wasn't auto...
         self.permissions.set_owner_id(self.config.owner_id)
 
-        if self.config.usealias:
-            # get a list of natural command names.
-            nat_cmds = [
-                x.replace("cmd_", "") for x in dir(self) if x.startswith("cmd_")
-            ]
-            # load the aliases file.
-            self.aliases = Aliases(aliases_file, nat_cmds)
+        # get a list of natural command names.
+        nat_cmds = [x.replace("cmd_", "") for x in dir(self) if x.startswith("cmd_")]
+        # always load the aliases file, as UseAlias can be turned on later.
+        self.aliases = Aliases(aliases_file, nat_cmds)
 
         self.playlist_mgr = AutoPlaylistManager(self)
 
