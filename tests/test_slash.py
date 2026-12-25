@@ -162,6 +162,10 @@ class PermissionTest(BotTestCase):
         for name in ("shutdown", "restart", "setnick", "blockuser", "setname"):
             self.assertFalse(await self.check(name, self.user), name)
             self.assertTrue(await self.check(name, self.owner), name)
+        group = self.bot.permissions.for_user(self.user)
+        for sub in ("add", "remove", "clear", "set", "Clear"):
+            self.assertFalse(group.can_use_command("autoplaylist", sub), sub)
+        self.assertTrue(group.can_use_command("autoplaylist", "show"))
 
     async def test_renamed_and_sub_commands(self) -> None:
         group = self.bot.permissions.for_user(self.user)

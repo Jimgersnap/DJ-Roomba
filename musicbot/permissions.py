@@ -592,7 +592,8 @@ class PermissionGroup:
 
         :returns:  boolean:  False if not allowed, True otherwise.
         """
-        csub = f"{command}_{sub}"
+        # commands ignore the case of sub-commands, so this must too.
+        csub = f"{command}_{sub.lower()}"
         terms = [command]
         if sub:
             terms.append(csub)
