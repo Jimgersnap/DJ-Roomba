@@ -463,7 +463,9 @@ class MusicBot(discord.Client):
             ping_cmd = [ping_path, "-n", "1", "-w", str(t), ping_target]
         else:
             t = DEFAULT_PING_TIMEOUT
-            ping_cmd = [ping_path, "-c", "1", "-w", str(t), ping_target]
+            # the total time limit is -t on macOS, where -w is not a valid option.
+            limit = "-t" if sys.platform == "darwin" else "-w"
+            ping_cmd = [ping_path, "-c", "1", limit, str(t), ping_target]
 
         # execute the ping command.
         try:
