@@ -61,6 +61,22 @@ class SettingsTest(BotTestCase):
         self.assertEqual(ssd.command_prefix, "$")
         self.assertIs(self.bot.filecache.config, self.bot.config)
 
+    async def test_show_permission_values(self) -> None:
+        group = self.bot.permissions.default_group
+        group.command_blacklist = {"play", "clear"}
+        group.command_whitelist = set()
+        group.max_songs = 7
+        for option, value in (
+            ("CommandBlacklist", "clear, play"),
+            ("CommandWhitelist", "(All allowed)"),
+            ("MaxSongs", "7"),
+            ("InstaSkip", "False"),
+        ):
+            response = await self.bot.cmd_setperms(
+                None, [], ["Default", option], "show"
+            )
+            self.assertIn(f"Current Value:  `{value}`", response.description)
+
     async def test_user_agent(self) -> None:
         headers = self.bot.downloader.http_req_headers
         for setting, is_kept in (("my agent", True), ("", False)):

@@ -7342,8 +7342,9 @@ class MusicBot(discord.Client):
 
         # Display the current permissions group and INI file values.
         if option == "show":
-            cur_val, ini_val, empty_display_val = self.permissions.register.get_values(
-                opt
+            cur_val, ini_val, empty_display_val = (
+                str(", ".join(sorted(map(str, v))) if isinstance(v, set) else v)
+                for v in self.permissions.register.get_values(opt)
             )
             return Response(
                 _D(
@@ -7354,8 +7355,8 @@ class MusicBot(discord.Client):
                 )
                 % {
                     "permission": opt,
-                    "loaded": cur_val if cur_val == "" else empty_display_val,
-                    "ini": ini_val if ini_val == "" else empty_display_val,
+                    "loaded": cur_val or empty_display_val or " ",
+                    "ini": ini_val or empty_display_val or " ",
                 },
             )
 
