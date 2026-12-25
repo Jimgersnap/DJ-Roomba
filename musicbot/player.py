@@ -524,8 +524,9 @@ class MusicPlayer(EventEmitter, Serializable):
         """
         A helper used to clean up media files via call-later, when file
         cache is not enabled.
+        Only downloads are deleted. Local files belong to the bot owner.
         """
-        if not isinstance(entry, StreamPlaylistEntry):
+        if isinstance(entry, URLPlaylistEntry):
             if any(entry.filename == e.filename for e in self.playlist.entries):
                 log.debug(
                     "Skipping deletion of '%s', found song in queue",

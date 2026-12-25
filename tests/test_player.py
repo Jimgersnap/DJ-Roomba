@@ -1,6 +1,7 @@
 """Queue, repeat and stop behaviour."""
 
 import asyncio
+import pathlib
 import threading
 from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -11,7 +12,7 @@ from musicbot.constants import (
     EMOJI_NEXT_ICON,
     EMOJI_PREV_ICON,
 )
-from musicbot.entry import StreamPlaylistEntry
+from musicbot.entry import StreamPlaylistEntry, URLPlaylistEntry
 
 from .helpers import BotTestCase, make_entry, make_info
 
@@ -41,6 +42,20 @@ class PlaybackEndTest(BotTestCase):
         await asyncio.wait_for(finished.wait(), timeout=1)
         self.assertEqual(seen, [threading.main_thread()])
         self.assertIsNone(player.current_entry)
+
+
+class CleanupTest(BotTestCase):
+    async def test_only_downloads_are_deleted(self) -> None:
+        player = self.make_player()
+        file = pathlib.Path("song.opus")
+        for entry, is_kept in (
+            (make_entry("A"), True),
+            (URLPlaylistEntry(player.playlist, make_info("A")), False),
+        ):
+            file.touch()
+            entry.filename = str(file)
+            await player._handle_file_cleanup(entry)
+            self.assertEqual(file.exists(), is_kept)
 
 
 class ReconnectTest(BotTestCase):
