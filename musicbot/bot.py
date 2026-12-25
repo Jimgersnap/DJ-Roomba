@@ -513,34 +513,16 @@ class MusicBot(discord.Client):
         Event called by DJ-Roomba when it detects network returned from outage.
         """
         log.info("DJ-Roomba detected network is available again.")
-        for gid, player in self.players.items():
-            if player.is_paused and not player.paused_auto:
-                if not player.voice_client.is_connected():
-                    log.warning(
-                        "VoiceClient is not connected, waiting to resume MusicPlayer..."
-                    )
-                    continue
-                log.info(
-                    "Resuming playback of player:  (%(guild_id)s) %(player)r",
-                    {"guild_id": gid, "player": player},
-                )
-                player.guild_or_net_unavailable = False
-                player.resume()
-            player.guild_or_net_unavailable = False
+        for player in self.players.values():
+            player.end_outage()
 
     def on_network_down(self) -> None:
         """
         Event called by DJ-Roomba when it detects network outage.
         """
         log.info("DJ-Roomba detected a network outage.")
-        for gid, player in self.players.items():
-            if player.is_playing:
-                log.info(
-                    "Pausing MusicPlayer due to network availability:  (%(guild_id)s) %(player)r",
-                    {"guild_id": gid, "player": player},
-                )
-                player.pause()
-            player.guild_or_net_unavailable = True
+        for player in self.players.values():
+            player.begin_outage()
 
     def _get_owner_member(
         self, *, server: Optional[discord.Guild] = None, voice: bool = False
@@ -9329,16 +9311,8 @@ class MusicBot(discord.Client):
 
         player = self.get_player_in(guild)
 
-        if player and player.is_paused and player.guild_or_net_unavailable:
-            log.debug(
-                'Resuming player in "%s" due to availability.',
-                guild.name,
-            )
-            player.guild_or_net_unavailable = False
-            player.resume()
-
         if player:
-            player.guild_or_net_unavailable = False
+            player.end_outage()
 
     async def on_guild_unavailable(self, guild: discord.Guild) -> None:
         """
@@ -9352,15 +9326,8 @@ class MusicBot(discord.Client):
 
         player = self.get_player_in(guild)
 
-        if player and player.is_playing:
-            log.debug(
-                'Pausing player in "%s" due to unavailability.',
-                guild.name,
-            )
-            player.pause()
-
         if player:
-            player.guild_or_net_unavailable = True
+            player.begin_outage()
 
     async def on_guild_update(
         self, before: discord.Guild, after: discord.Guild

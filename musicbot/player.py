@@ -136,6 +136,7 @@ class MusicPlayer(EventEmitter, Serializable):
         self.karaoke_mode: bool = False
         self.guild_or_net_unavailable: bool = False
         self.paused_auto: bool = False
+        self.paused_outage: bool = False
 
         self._volume = bot.config.default_volume
         self._play_lock = asyncio.Lock()
@@ -251,6 +252,22 @@ class MusicPlayer(EventEmitter, Serializable):
             return
 
         raise ValueError(f"Cannot pause a MusicPlayer in state {self.state}")
+
+    def begin_outage(self) -> None:
+        """Pause and refuse to play until end_outage() is called."""
+        if self.is_playing:
+            log.info("Pausing player until it is available again:  %r", self)
+            self.pause()
+            self.paused_outage = True
+        self.guild_or_net_unavailable = True
+
+    def end_outage(self) -> None:
+        """Allow playback again, and resume it if the outage paused it."""
+        self.guild_or_net_unavailable = False
+        if self.paused_outage and self.is_paused:
+            log.info("Resuming player after an outage:  %r", self)
+            self.resume()
+        self.paused_outage = False
 
     def kill(self) -> None:
         """

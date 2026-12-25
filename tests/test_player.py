@@ -179,6 +179,19 @@ class RepeatTest(BotTestCase):
             await self.bot.cmd_stop(None, player, self.user)
 
 
+class OutageTest(BotTestCase):
+    async def test_only_what_the_outage_paused_is_resumed(self) -> None:
+        for pause, is_playing in ((False, True), (True, False)):
+            player = self.make_player("A")
+            if pause:
+                player.pause()
+            self.bot.on_network_down()
+            self.assertTrue(player.is_paused)
+            self.bot.on_network_up()
+            self.assertEqual(player.is_playing, is_playing)
+            self.assertFalse(player.guild_or_net_unavailable)
+
+
 class SaveQueueTest(BotTestCase):
     async def test_failed_save_keeps_the_old_file(self) -> None:
         del self.bot.serialize_queue  # use the real one.
