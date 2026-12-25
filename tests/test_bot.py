@@ -25,6 +25,7 @@ from .helpers import (
     MusicPlayerState,
     Spotify,
     SpotifyPlaylist,
+    UserBlocklist,
     make_entry,
     make_info,
 )
@@ -182,6 +183,14 @@ class SettingsTest(BotTestCase):
         self.assertEqual(ssd.command_prefix, "??")
         await self.bot.cmd_setprefix(ssd, "clear")
         self.assertEqual(ssd.command_prefix, default)
+
+
+class BlocklistTest(BotTestCase):
+    async def test_file_without_a_new_line_at_the_end(self) -> None:
+        file = pathlib.Path("config/test_blocklist.txt")
+        file.write_text("111111", encoding="utf8")
+        UserBlocklist(file).append_items(["222222"])
+        self.assertEqual(UserBlocklist(file).items, {"111111", "222222"})
 
 
 class GuildTest(BotTestCase):

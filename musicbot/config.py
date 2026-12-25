@@ -2830,7 +2830,11 @@ class Blocklist:
             space = ""
             if comment:
                 space = spacer.format(self._comment_char)
+            text = self._blocklist_file.read_text(encoding="utf8")
             with open(self._blocklist_file, "a", encoding="utf8") as f:
+                # a file edited by hand may not end with a new line.
+                if text and not text.endswith("\n"):
+                    f.write("\n")
                 for item in items:
                     f.write(f"{item}{space}{comment}\n")
                     self.items.add(item)

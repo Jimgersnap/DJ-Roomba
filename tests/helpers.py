@@ -47,6 +47,7 @@ from musicbot.config import (  # noqa: E402, F401
     Config,
     ConfigDefaults,
     ExtendedConfigParser,
+    UserBlocklist,
 )
 from musicbot.downloader import Downloader, YtdlpResponseDict  # noqa: E402, F401
 from musicbot.entry import LocalFilePlaylistEntry  # noqa: E402
