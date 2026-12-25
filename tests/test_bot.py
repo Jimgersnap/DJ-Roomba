@@ -366,6 +366,30 @@ class AutoPlaylistTest(BotTestCase):
             "# my songs\n# Removed # song1\n# Removed # song2\n",
         )
 
+    async def test_playlist_name_with_capitals(self) -> None:
+        folder = pathlib.Path("config/playlists")
+        folder.mkdir(exist_ok=True)
+        # Linux sees "Rock.txt" and "rock.txt" as two files, macOS and Windows do not.
+        files = {"Rock.txt"}
+        for file in files:
+            (folder / file).write_text("song1\n", encoding="utf8")
+        manager = self.bot.playlist_mgr
+
+        def exists(name: str) -> bool:
+            return name in files
+
+        with patch.object(manager, "playlist_exists", exists):
+            for name in ("Rock", "rock", "ROCK.TXT"):
+                manager.get_playlist = MagicMock(wraps=manager.get_playlist)  # type: ignore
+                await self.bot.cmd_autoplaylist(
+                    *[None] * 8, option="reload", opt_url=name  # type: ignore
+                )
+                manager.get_playlist.assert_called_once_with("Rock.txt")
+            with self.assertRaises(exceptions.CommandError):
+                await self.bot.cmd_autoplaylist(
+                    *[None] * 8, option="reload", opt_url="none"  # type: ignore
+                )
+
     async def test_queue_respects_song_limits(self) -> None:
         file = pathlib.Path("config/playlists/many.txt")
         file.parent.mkdir(exist_ok=True)

@@ -3607,6 +3607,25 @@ class MusicBot(discord.Client):
                 raise exceptions.CommandError("The supplied song link is invalid")
             return url
 
+        def _get_playlist_name() -> str:
+            if not opt_url and ssd_:
+                return ssd_.autoplaylist.filename
+
+            name = opt_url
+            if not name.lower().endswith(".txt"):
+                name += ".txt"
+            self.playlist_mgr.discover_playlists()
+            names = [f"{stem}.txt" for stem in self.playlist_mgr.playlist_names]
+            if name not in names:
+                # the name may be typed with other upper or lower case letters.
+                name = next((n for n in names if n.lower() == name.lower()), name)
+            if not self.playlist_mgr.playlist_exists(name):
+                raise exceptions.CommandError(
+                    "No playlist file exists with the name: `%(playlist)s`",
+                    fmt_args={"playlist": name},
+                )
+            return name
+
         if option in ["+", "add"] and opt_url.lower() == "all":
             if not _player or not _player.playlist.entries:
                 raise exceptions.CommandError(
@@ -3726,17 +3745,7 @@ class MusicBot(discord.Client):
             )
 
         if option == "clear":
-            if not opt_url and ssd_:
-                plname = ssd_.autoplaylist.filename
-            else:
-                plname = opt_url.lower()
-                if not plname.endswith(".txt"):
-                    plname += ".txt"
-                if not self.playlist_mgr.playlist_exists(plname):
-                    raise exceptions.CommandError(
-                        "No playlist file exists with the name: `%(playlist)s`",
-                        fmt_args={"playlist": plname},
-                    )
+            plname = _get_playlist_name()
             pl = self.playlist_mgr.get_playlist(plname)
             await pl.clear_all_tracks(f"Playlist was cleared by user: {author}")
             return Response(
@@ -3749,17 +3758,7 @@ class MusicBot(discord.Client):
                 raise exceptions.CommandError(
                     "You must be in a voice channel to use this command."
                 )
-            if not opt_url and ssd_:
-                plname = ssd_.autoplaylist.filename
-            else:
-                plname = opt_url.lower()
-                if not plname.endswith(".txt"):
-                    plname += ".txt"
-                if not self.playlist_mgr.playlist_exists(plname):
-                    raise exceptions.CommandError(
-                        "No playlist file exists with the name: `%(playlist)s`",
-                        fmt_args={"playlist": plname},
-                    )
+            plname = _get_playlist_name()
 
             premsg = _D(
                 "The tracks in playlist `%(playlist)s` will be added to the queue.\n"
@@ -3817,17 +3816,7 @@ class MusicBot(discord.Client):
             )
 
         if option == "reload":
-            if not opt_url and ssd_:
-                plname = ssd_.autoplaylist.filename
-            else:
-                plname = opt_url.lower()
-                if not plname.endswith(".txt"):
-                    plname += ".txt"
-                if not self.playlist_mgr.playlist_exists(plname):
-                    raise exceptions.CommandError(
-                        "No playlist file exists with the name: `%(playlist)s`",
-                        fmt_args={"playlist": plname},
-                    )
+            plname = _get_playlist_name()
             await self.playlist_mgr.get_playlist(plname).load()
             return Response(_D("The playlist has been reloaded from disk.", ssd_))
 
