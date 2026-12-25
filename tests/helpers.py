@@ -49,6 +49,7 @@ from musicbot.config import (  # noqa: E402, F401
     ExtendedConfigParser,
     UserBlocklist,
 )
+from musicbot.constructs import GuildSpecificData  # noqa: E402, F401
 from musicbot.downloader import Downloader, YtdlpResponseDict  # noqa: E402, F401
 from musicbot.entry import LocalFilePlaylistEntry  # noqa: E402
 from musicbot.player import MusicPlayer, MusicPlayerState  # noqa: E402

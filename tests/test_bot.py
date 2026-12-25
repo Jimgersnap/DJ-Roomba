@@ -28,6 +28,7 @@ from .helpers import (
     ConfigDefaults,
     Downloader,
     ExtendedConfigParser,
+    GuildSpecificData,
     MusicBot,
     MusicPlayerState,
     Spotify,
@@ -168,6 +169,32 @@ class SettingsTest(BotTestCase):
         self.assertEqual(ssd.command_prefix, "$")
         self.assertIs(self.bot.filecache.config, self.bot.config)
 
+    async def test_broken_server_options_are_kept(self) -> None:
+        self.guild.id = 12
+        ssd = self.bot.server_data[self.guild.id]
+        file = self.bot.config.data_path.joinpath("12", "options.json")
+        file.parent.mkdir(parents=True, exist_ok=True)
+        broken = file.with_suffix(".json.broken")
+        for data in (
+            b'{"command_prefix": "?",}',
+            b'["?"]',
+            b'{"command_prefix": "\xe9"}',
+        ):
+            file.write_bytes(data)
+            await ssd.load_guild_options_file()
+            self.assertEqual(broken.read_bytes(), data)
+            ssd.command_prefix = "$"
+            await ssd.save_guild_options_file()
+            self.assertIn('"$"', file.read_text(encoding="utf8"))
+
+        # nothing is known about a file that cannot be read.
+        ssd = self.bot.server_data[self.guild.id] = GuildSpecificData(self.bot)
+        with patch.object(pathlib.Path, "read_text", side_effect=PermissionError):
+            await ssd.load_guild_options_file()
+        ssd.command_prefix = "!"
+        await ssd.save_guild_options_file()
+        self.assertIn('"$"', file.read_text(encoding="utf8"))
+
     async def test_reload_does_not_enable_spotify(self) -> None:
         file = pathlib.Path("spotify_options.ini")
         text = self.bot.config.config_file.read_text(encoding="utf8")
@@ -253,6 +280,7 @@ class SettingsTest(BotTestCase):
         file.touch()
         ssd = self.bot.server_data[self.guild.id]
         with patch.object(ssd, "_guild_id", self.guild.id):
+            await ssd.load_guild_options_file()
             with patch("musicbot.bot.DEFAULT_I18N_DIR", "i18n"):
                 for args, code in ((("set", "xx"), "xx"), (("reset",), "")):
                     await self.bot.cmd_language(ssd, *args)

@@ -318,6 +318,11 @@ class GuildSpecificData:
             )
             return
 
+        # saving now would replace the saved options with empty ones.
+        if not self._is_file_loaded:
+            log.warning("Options are not saved, because the file was never loaded.")
+            return
+
         opt_file = self._bot.config.data_path.joinpath(
             str(self._guild_id), DATA_GUILD_FILE_OPTIONS
         )

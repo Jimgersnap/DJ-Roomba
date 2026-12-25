@@ -10,6 +10,9 @@ class Json:
     def __init__(self, json_file: pathlib.Path) -> None:
         """
         Managed JSON data, where some structure is expected.
+        A file with errors is renamed, so that it can be repaired by hand.
+
+        :raises: OSError if the file cannot be read or renamed.
         """
         log.debug("Loading JSON file: %s", json_file)
         self.file = json_file
@@ -17,16 +20,21 @@ class Json:
 
     def parse(self) -> Dict[str, Any]:
         """Parse the file as JSON"""
-        parsed = {}
-        with open(self.file, encoding="utf-8") as data:
-            try:
-                parsed = json.load(data)
-                if not isinstance(parsed, dict):
-                    raise TypeError("Parsed information must be of type Dict[str, Any]")
-            except (json.JSONDecodeError, TypeError):
-                log.error("Error parsing %s as JSON", self.file, exc_info=True)
-                parsed = {}
-        return parsed
+        try:
+            parsed = json.loads(self.file.read_text(encoding="utf-8"))
+            if not isinstance(parsed, dict):
+                raise TypeError("Parsed information must be of type Dict[str, Any]")
+            return parsed
+        except (ValueError, TypeError):  # not valid JSON, or not UTF-8.
+            broken_file = self.file.with_suffix(".json.broken")
+            log.error(
+                "Error parsing %s as JSON. It was renamed to %s",
+                self.file,
+                broken_file.name,
+                exc_info=True,
+            )
+            self.file.replace(broken_file)
+        return {}
 
     def get(self, item: str, fallback: Any = None) -> Any:
         """Gets an item from a JSON file"""
