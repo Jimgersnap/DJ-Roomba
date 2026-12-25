@@ -4719,7 +4719,7 @@ class MusicBot(discord.Client):
 
                 if (
                     permissions.max_song_length
-                    and info.duration_td.seconds > permissions.max_song_length
+                    and info.duration_td.total_seconds() > permissions.max_song_length
                 ):
                     raise exceptions.PermissionsError(
                         "Song duration exceeds limit (%(length)s > %(max)s)",

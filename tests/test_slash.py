@@ -104,6 +104,18 @@ class QueueCommandTest(BotTestCase):
         self.assertEqual(self.queue_of(player), ["B"])
         self.assertTrue(player.is_playing)
 
+    async def test_song_length_limit(self) -> None:
+        player = self.make_player("A")
+        self.bot.permissions.for_user(self.user).max_song_length = 210
+        for seconds, allowed in ((200, True), (300, False), (24 * 3600 + 60, False)):
+            song = make_info(str(seconds), duration=seconds)
+            self.bot.downloader.extract_info = AsyncMock(return_value=song)
+            try:
+                await self.run_command("play", self.user, query=song.url)
+            except exceptions.PermissionsError:
+                pass
+            self.assertEqual(str(seconds) in self.queue_of(player), allowed)
+
     async def test_skip_needs_the_same_votes_as_the_button(self) -> None:
         player = self.make_player("A", "B")
         self.bot.config.skips_required = 3
