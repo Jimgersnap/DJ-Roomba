@@ -7835,29 +7835,6 @@ class MusicBot(discord.Client):
 
     @dev_only
     @command_helper(
-        usage=["{cmd} [dry]"],
-        desc=_Dd("Command used to automate testing of commands."),
-    )
-    async def cmd_testready(
-        self, message: discord.Message, opt: str = ""
-    ) -> CommandResponse:
-        """Command used to signal command testing."""
-        cmd_list = await self.gen_cmd_list(message, list_all_cmds=True)
-
-        from .testrig import run_cmd_tests
-
-        dry = False
-        if opt.lower() == "dry":
-            dry = True
-
-        await run_cmd_tests(self, message, cmd_list, dry)
-
-        return Response(
-            f"Tested commands:\n```\n{', '.join(cmd_list)}```", force_text=True
-        )
-
-    @dev_only
-    @command_helper(
         desc=_Dd(
             "This command issues a log at level CRITICAL, but does nothing else.\n"
             "Can be used to manually pinpoint events in the DJ-Roomba log file.\n"
