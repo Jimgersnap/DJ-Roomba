@@ -205,11 +205,41 @@ class OutageTest(BotTestCase):
 
 
 class SaveQueueTest(BotTestCase):
-    async def test_failed_save_keeps_the_old_file(self) -> None:
-        del self.bot.serialize_queue  # use the real one.
+    def use_real_save(self) -> pathlib.Path:
+        """Returns the folder with the saved queue."""
+        del self.bot.serialize_queue
         self.bot.config.persistent_queue = True
         folder = self.bot.config.data_path / str(self.guild.id)
         folder.mkdir(parents=True, exist_ok=True)
+        return folder
+
+    async def test_changes_are_saved(self) -> None:
+        file = self.use_real_save() / DATA_GUILD_FILE_QUEUE
+        player = self.make_player()
+        player.playlist.entries.extend(
+            URLPlaylistEntry(player.playlist, make_info(t)) for t in ("song1", "song2")
+        )
+        await self.bot.serialize_queue(self.guild)
+        self.assertIn("song1", file.read_text())
+
+        await self.bot.cmd_remove(
+            None, [], self.owner, MagicMock(remove=True), player, [], "1"
+        )
+        player.voice_client.disconnect = AsyncMock()
+        self.bot.reset_player_inactivity = AsyncMock()  # type: ignore
+        await self.bot.disconnect_voice_client(self.guild)
+        self.assertNotIn("song1", file.read_text())
+        self.assertIn("song2", file.read_text())
+
+        player = self.make_player()
+        player.playlist.entries.append(
+            URLPlaylistEntry(player.playlist, make_info("song3"))
+        )
+        await self.bot.cmd_clear(None, player, self.guild)
+        self.assertNotIn("song", file.read_text())
+
+    async def test_failed_save_keeps_the_old_file(self) -> None:
+        folder = self.use_real_save()
         player = self.make_player()
         await self.bot.serialize_queue(self.guild)
         files = {f.name: f.read_text() for f in folder.iterdir()}

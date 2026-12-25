@@ -859,6 +859,11 @@ class MusicBot(discord.Client):
 
         if guild.id in self.players:
             log.info("Disconnecting a MusicPlayer in guild:  %s", guild)
+            # save changes since the song started, like moved or removed songs.
+            try:
+                await self.serialize_queue(guild)
+            except Exception:  # pylint: disable=broad-exception-caught
+                log.exception("Failed to save the queue in guild:  %s", guild)
             player = self.players.pop(guild.id)
 
             await self.reset_player_inactivity(player)
@@ -5557,6 +5562,7 @@ class MusicBot(discord.Client):
                 )
         else:
             _player.playlist.clear()  # Clear playlist from vc
+            await self.serialize_queue(guild)
 
         return Response(
             _D(
