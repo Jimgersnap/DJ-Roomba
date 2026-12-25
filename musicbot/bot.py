@@ -3116,6 +3116,12 @@ class MusicBot(discord.Client):
 
         voice_channel = player.voice_client.channel
         saved_entries = list(player.playlist.entries)
+        current = player.current_entry
+        if current:
+            # continue the current song from where it was.
+            if isinstance(current, (URLPlaylistEntry, LocalFilePlaylistEntry)):
+                current.set_start_time(player.progress)
+            saved_entries.insert(0, current)
 
         await self.disconnect_voice_client(guild)
         await asyncio.sleep(1)
@@ -3130,6 +3136,8 @@ class MusicBot(discord.Client):
 
         new_player = await self.get_player(voice_channel, create=True)
         new_player.playlist.entries = deque(saved_entries)
+        if saved_entries:
+            new_player.play()
 
         return Response(
             f"Reconnected to `{voice_channel.name}`."

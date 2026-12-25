@@ -4,7 +4,6 @@ Run all tests from the repo folder with:  python -m unittest discover -t . tests
 """
 
 import asyncio
-import datetime
 import logging
 import os
 import pathlib
@@ -45,6 +44,7 @@ I18n()
 
 from musicbot.bot import MusicBot  # noqa: E402
 from musicbot.downloader import YtdlpResponseDict  # noqa: E402
+from musicbot.entry import LocalFilePlaylistEntry  # noqa: E402
 from musicbot.player import MusicPlayer, MusicPlayerState  # noqa: E402
 from musicbot.playlist import Playlist  # noqa: E402
 
@@ -67,33 +67,13 @@ def make_info(title: str, **extra: Any) -> YtdlpResponseDict:
     )
 
 
-class FakeEntry:
-    """A playlist entry that has no file behind it."""
-
-    def __init__(self, title: str, author: Any = None) -> None:
-        self.title = title
-        self.url = f"https://example.com/{title}"
-        self.author = author
-        self.channel = MagicMock() if author else None
-        self.from_auto_playlist = author is None
-        self.duration = 100
-        self.duration_td = datetime.timedelta(seconds=100)
-        self.start_time = 0.0
-        self.playback_speed = 1.0
-        self.filename = f"{title}.opus"
-        self.is_downloading = False
-        self.is_downloaded = True
-        self.thumbnail_url = ""
-        self.info = MagicMock(input_subject=self.url)
-
-    def __repr__(self) -> str:
-        return self.title
-
-    def set_start_time(self, seconds: float) -> None:
-        self.start_time = seconds
-
-    def set_playback_speed(self, speed: float) -> None:
-        self.playback_speed = speed
+def make_entry(title: str, author: Any = None) -> LocalFilePlaylistEntry:
+    """A song for the queue. There is no file behind it."""
+    channel = MagicMock(spec=discord.TextChannel) if author else None
+    info = make_info(title, __expected_filename=f"{title}.opus")
+    playlist = MagicMock()
+    playlist.bot.config.default_speed = 1.0
+    return LocalFilePlaylistEntry(playlist, info, author, channel)
 
 
 class FakeVoiceClient:
@@ -203,7 +183,7 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         """A player that plays the first of `titles`, with the rest in its queue."""
         voice = FakeVoiceClient(self.guild, [self.owner, self.user])
         player = MusicPlayer(self.bot, voice, Playlist(self.bot))
-        entries = [FakeEntry(t, self.user) for t in titles]
+        entries = [make_entry(t, self.user) for t in titles]
         if entries:
             self.start_playing(player, entries.pop(0))
         player.playlist.entries.extend(entries)

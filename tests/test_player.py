@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from musicbot import exceptions
 from musicbot.constants import EMOJI_NEXT_ICON, EMOJI_PREV_ICON
 
-from .helpers import BotTestCase, FakeEntry
+from .helpers import BotTestCase, make_entry
 
 
 class PlaybackEndTest(BotTestCase):
@@ -16,7 +16,7 @@ class PlaybackEndTest(BotTestCase):
         """The audio thread reports the end, but only the loop may act on it."""
         self.bot.config.use_opus_audio = self.bot.config.use_opus_probe = False
         player = self.make_player()
-        player.playlist.get_next_entry = AsyncMock(return_value=FakeEntry("A"))
+        player.playlist.get_next_entry = AsyncMock(return_value=make_entry("A"))
         player.voice_client.play = MagicMock()
         fakes = {"PCMVolumeTransformer": MagicMock(), "FFmpegPCMAudio": MagicMock()}
         with patch.multiple("musicbot.player", Thread=MagicMock(), **fakes):
@@ -36,6 +36,23 @@ class PlaybackEndTest(BotTestCase):
         await asyncio.wait_for(finished.wait(), timeout=1)
         self.assertEqual(seen, [threading.main_thread()])
         self.assertIsNone(player.current_entry)
+
+
+class ReconnectTest(BotTestCase):
+    async def test_current_song_continues(self) -> None:
+        old = self.make_player("A", "B")
+        old._source = MagicMock(progress=42.0)
+        new = self.make_player()
+        new.play = MagicMock()  # type: ignore[method-assign]
+        self.bot.players[self.guild.id] = old
+        bot: Any = self.bot
+        bot.disconnect_voice_client = AsyncMock()
+        bot.get_player = AsyncMock(return_value=new)
+        with patch("asyncio.sleep", AsyncMock()):
+            await bot.cmd_reconnect(None, self.guild, self.user, MagicMock())
+        self.assertEqual(self.queue_of(new), ["A", "B"])
+        self.assertEqual(new.playlist.entries[0].start_time, 42.0)
+        new.play.assert_called_once()
 
 
 class RepeatTest(BotTestCase):
