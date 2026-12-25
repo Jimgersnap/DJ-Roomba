@@ -6153,6 +6153,10 @@ class MusicBot(discord.Client):
 
         if opt == "load":
             self.aliases.load()
+            if not self.aliases.is_loaded:
+                raise exceptions.CommandError(
+                    "The aliases file could not be read. See the log for details."
+                )
             return Response(_D("Aliases reloaded from config file.", ssd_))
 
         if opt == "save":

@@ -631,7 +631,8 @@ class AliasTest(BotTestCase):
 
         broken = '{"play": ["p"],}'
         aliases.aliases_file.write_text(broken, encoding="utf8")
-        aliases.load()
+        with self.assertRaises(exceptions.CommandError):
+            await self.bot.cmd_setalias(None, "load", [])
         aliases.make_alias("one", "play")
         with self.assertRaises(exceptions.CommandError):
             await self.bot.cmd_setalias(None, "save", [])
