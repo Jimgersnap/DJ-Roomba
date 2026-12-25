@@ -13,7 +13,7 @@ from musicbot.slash.playback_options import SearchView
 from musicbot.slash.queue import QueueView
 from musicbot.slash.utility import NowPlayingView
 
-from .helpers import BotTestCase, make_info, make_interaction, make_member
+from .helpers import BotTestCase, make_entry, make_info, make_interaction, make_member
 
 
 class SlashSmokeTest(BotTestCase):
@@ -133,6 +133,16 @@ class QueueCommandTest(BotTestCase):
                 await self.run_command(name, self.user, query="https://example.com/B")
                 self.assertEqual(self.queue_of(player), ["B"], name)
                 self.assertEqual(player.is_playing, option, name)
+
+    async def test_play_starts_a_stopped_queue(self) -> None:
+        self.bot.downloader.extract_info = AsyncMock(return_value=make_info("new"))
+        for waiting in ([], ["old"]):
+            player = self.make_player()
+            player.playlist.entries.extend(make_entry(t, self.user) for t in waiting)
+            with patch.object(player, "play") as play:
+                await self.run_command("play", self.user, query="https://example.com/x")
+            play.assert_called_once()
+            self.assertEqual(self.queue_of(player), [*waiting, "new"])
 
     async def test_playnow_puts_the_whole_song_back(self) -> None:
         self.bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))

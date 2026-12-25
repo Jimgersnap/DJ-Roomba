@@ -4732,12 +4732,16 @@ class MusicBot(discord.Client):
                 track_title = _D(entry.title, ssd_)
 
             log.debug("Added song(s) at position %s", position)
-            if position == 1 and player.is_stopped:
+            # the queue may hold songs that never started, so any position counts.
+            was_stopped = player.is_stopped
+            if was_stopped:
+                player.play()
+
+            if position == 1 and was_stopped:
                 pos_str = _D(
                     "**Up next.**\n\nIf the song doesn't play immediately, it may still be downloading. Please wait...",
                     ssd_,
                 )
-                player.play()
 
             # shift the playing track to the end of queue and skip current playback.
             elif skip_playing and player.is_playing and player.current_entry:
