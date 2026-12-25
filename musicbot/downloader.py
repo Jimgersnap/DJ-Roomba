@@ -580,7 +580,6 @@ class Downloader:
                         "title": song_subject,
                         "extractor": None,
                         "url": song_url,
-                        "__force_stream": True,
                     }
                 else:
                     raise ExtractionError("Cannot stream an invalid URL.") from e

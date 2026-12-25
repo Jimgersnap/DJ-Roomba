@@ -90,7 +90,6 @@ class ServerData:
             self.name = guild_name
         else:
             self.name = "[Unknown]"
-        self.known = bool(guild_name)
         self.edited = False
         self.path = write_path(DEFAULT_DATA_DIR).joinpath(
             guild_id, DATA_GUILD_FILE_OPTIONS
@@ -510,7 +509,6 @@ class ConfigAssistantTextSystem:
                     selected.discard(perm)
                 else:
                     selected.add(perm)
-        return ""
 
     def main_screen(self) -> None:
         """Process the CATS main menu screen."""

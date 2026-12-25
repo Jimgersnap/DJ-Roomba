@@ -5898,7 +5898,7 @@ class MusicBot(discord.Client):
             num_voice = 1
 
         # add the current skipper id so we can count it.
-        player.skip_state.add_skipper(author.id, message)
+        player.skip_state.add_skipper(author.id)
         # count all members who are in skippers set.
         num_skips = count_members_in_voice(
             voice_channel,

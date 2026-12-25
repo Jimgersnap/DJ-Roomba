@@ -351,16 +351,15 @@ class GuildSpecificData:
 
 
 class SkipState:
-    __slots__ = ["skippers", "skip_msgs"]
+    __slots__ = ["skippers"]
 
     def __init__(self) -> None:
         """
         Manage voters and their ballots for fair MusicBot track skipping.
-        This creates a set of discord.Message and a set of member IDs to
-        enable counting votes for skipping a song.
+        This creates a set of member IDs to enable counting votes for
+        skipping a song.
         """
         self.skippers: Set[int] = set()
-        self.skip_msgs: Set[discord.Message] = set()
 
     @property
     def skip_count(self) -> int:
@@ -371,17 +370,15 @@ class SkipState:
 
     def reset(self) -> None:
         """
-        Clear the vote counting sets.
+        Clear the vote counting set.
         """
         self.skippers.clear()
-        self.skip_msgs.clear()
 
-    def add_skipper(self, skipper_id: int, msg: "discord.Message") -> int:
+    def add_skipper(self, skipper_id: int) -> int:
         """
-        Add a message and the author's ID to the skip vote.
+        Add the author's ID to the skip vote.
         """
         self.skippers.add(skipper_id)
-        self.skip_msgs.add(msg)
         return self.skip_count
 
 
