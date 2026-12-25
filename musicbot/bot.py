@@ -7515,7 +7515,7 @@ class MusicBot(discord.Client):
                     )
 
             if "clear" == prefix:
-                ssd_.command_prefix = ""
+                ssd_.clear_command_prefix()
                 await ssd_.save_guild_options_file()
                 return Response(_D("Server command prefix is cleared.", ssd_))
 

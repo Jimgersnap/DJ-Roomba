@@ -210,6 +210,12 @@ class GuildSpecificData:
         if len(self._prefix_history) > 3:
             self._prefix_history.pop()
 
+    def clear_command_prefix(self) -> None:
+        """Go back to the default command prefix from the config."""
+        if self._command_prefix:
+            self._prefix_history.add(self._command_prefix)
+        self._command_prefix = ""
+
     @property
     def command_prefix_list(self) -> List[str]:
         """

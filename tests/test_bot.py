@@ -40,6 +40,17 @@ class OnMessageTest(BotTestCase):
             self.assertEqual(await self.ran("<@99> shuffle"), mentions)
 
 
+class SettingsTest(BotTestCase):
+    async def test_clear_server_prefix(self) -> None:
+        self.bot.config.enable_options_per_guild = True
+        ssd = self.bot.server_data[self.guild.id]
+        default = ssd.command_prefix
+        await self.bot.cmd_setprefix(ssd, "??")
+        self.assertEqual(ssd.command_prefix, "??")
+        await self.bot.cmd_setprefix(ssd, "clear")
+        self.assertEqual(ssd.command_prefix, default)
+
+
 class AutoPlaylistTest(BotTestCase):
     async def play_next(self, songs: int, dead: int) -> int:
         """
