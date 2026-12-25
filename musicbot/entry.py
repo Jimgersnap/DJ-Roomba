@@ -4,7 +4,17 @@ import logging
 import os
 import re
 import shutil
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Union
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Set,
+    Union,
+    get_args,
+)
 
 import discord
 from yt_dlp.utils import (  # type: ignore[import-untyped]
@@ -48,11 +58,27 @@ except ImportError:
 
 
 class BasePlaylistEntry(Serializable):
-    def __init__(self) -> None:
+    SERIAL_VERSION: int = 0  # version for serial data checks, set by child classes.
+
+    def __init__(
+        self,
+        playlist: "Playlist",
+        info: YtdlpResponseDict,
+        author: Optional["discord.Member"] = None,
+        channel: Optional[GuildMessageableChannels] = None,
+    ) -> None:
         """
         Manage a playable media reference and its meta data.
         Either a URL or a local file path that ffmpeg can use.
+
+        :param: playlist:  The playlist object this entry should belong to.
+        :param: info:  A YtdlResponseDict from downloader.extract_info()
         """
+        self.playlist: Playlist = playlist
+        self.info: YtdlpResponseDict = info
+        self.author: Optional[discord.Member] = author
+        self.channel: Optional[GuildMessageableChannels] = channel
+
         self.filename: str = ""
         self.downloaded_bytes: int = 0
         self.cache_busted: bool = False
@@ -63,6 +89,64 @@ class BasePlaylistEntry(Serializable):
         self._probed_codec: Optional[str] = ""
         self._probed_bitrate: int = 0
         self._a_filters: Dict[str, str] = {}
+
+    @classmethod
+    def _deserialize(
+        cls,
+        raw_json: Dict[str, Any],
+        playlist: Optional["Playlist"] = None,
+        **kwargs: Any,
+    ) -> Optional[Any]:
+        """
+        Handles converting from JSON to the entry class it was saved from.
+        Returns None if the data cannot be used.
+        """
+        # WARNING:  if you change data or keys here, you must increase SERIAL_VERSION.
+
+        # yes this is an Optional that is, in fact, not Optional. :)
+        assert playlist is not None, cls._bad("playlist")
+
+        if raw_json.get("version") != cls.SERIAL_VERSION:
+            log.error("Entry data has the wrong version number, cannot deserialize.")
+            return None
+
+        try:
+            info = YtdlpResponseDict(raw_json["info"])
+            filename = raw_json["filename"]
+
+            channel = None
+            channel_id = raw_json.get("channel_id")
+            if channel_id:
+                channel = playlist.bot.get_channel(int(channel_id))
+                if not isinstance(channel, get_args(GuildMessageableChannels)):
+                    log.warning(
+                        "Deserialized entry has a missing channel or the wrong type, ID:  %s  type:  %s",
+                        channel_id,
+                        type(channel),
+                    )
+                    channel = None
+
+            author = None
+            author_id = raw_json.get("author_id")
+            if author_id and channel:
+                author = channel.guild.get_member(int(author_id))
+            if author_id and not author:
+                log.warning(
+                    "Deserialized entry cannot find author with ID:  %s", author_id
+                )
+
+            entry = cls(playlist, info, author=author, channel=channel)
+            entry.filename = filename
+            return entry
+        except (ValueError, TypeError, KeyError) as e:
+            log.error("Could not load %s", cls.__name__, exc_info=e)
+
+        return None
+
+    @property
+    def from_auto_playlist(self) -> bool:
+        """Returns true if the entry has neither an author nor a channel."""
+        return self.author is None and self.channel is None
 
     @property
     def probed_codec(self) -> Optional[str]:
@@ -107,12 +191,27 @@ class BasePlaylistEntry(Serializable):
         raise NotImplementedError
 
     @property
+    def duration(self) -> Optional[float]:
+        """Gets available duration data or None"""
+        # duration can be 0, if so we make sure it returns None instead.
+        return self.info.get("duration", None) or None
+
+    @duration.setter
+    def duration(self, value: float) -> None:
+        self.info["duration"] = value
+
+    @property
     def duration_td(self) -> datetime.timedelta:
         """
         Get this entry's duration as a timedelta object.
         The object may contain a 0 value.
         """
-        raise NotImplementedError
+        return datetime.timedelta(seconds=self.duration or 0)
+
+    @property
+    def thumbnail_url(self) -> str:
+        """Get available thumbnail from info or an empty string"""
+        return self.info.thumbnail_url
 
     @property
     def is_downloaded(self) -> bool:
@@ -230,25 +329,8 @@ async def run_command(command: List[str]) -> bytes:
 class FilePlaylistEntry(BasePlaylistEntry):
     """Shared parts of entries that are played from a file, downloaded or not."""
 
-    def __init__(
-        self,
-        playlist: "Playlist",
-        info: YtdlpResponseDict,
-        author: Optional["discord.Member"] = None,
-        channel: Optional[GuildMessageableChannels] = None,
-    ) -> None:
-        """
-        :param: playlist:  The playlist object this entry should belong to.
-        :param: info:  A YtdlResponseDict from downloader.extract_info()
-        """
-        super().__init__()
-
-        self._start_time: Optional[float] = None
-        self._playback_rate: Optional[float] = None
-        self.playlist: Playlist = playlist
-        self.info: YtdlpResponseDict = info
-        self.author: Optional[discord.Member] = author
-        self.channel: Optional[GuildMessageableChannels] = channel
+    _start_time: Optional[float] = None
+    _playback_rate: Optional[float] = None
 
     @property
     def aoptions(self) -> str:
@@ -267,13 +349,6 @@ class FilePlaylistEntry(BasePlaylistEntry):
         return ""
 
     @property
-    def from_auto_playlist(self) -> bool:
-        """Returns true if the entry has an author or a channel."""
-        if self.author is not None or self.channel is not None:
-            return False
-        return True
-
-    @property
     def url(self) -> str:
         """Gets a playable URL from this entries info."""
         return self.info.get_playable_url()
@@ -283,30 +358,6 @@ class FilePlaylistEntry(BasePlaylistEntry):
         """Gets a title string from entry info or 'Unknown'"""
         # TRANSLATORS: Placeholder for empty track title.
         return self.info.title or _X("Unknown")
-
-    @property
-    def duration(self) -> Optional[float]:
-        """Gets available duration data or None"""
-        # duration can be 0, if so we make sure it returns None instead.
-        return self.info.get("duration", None) or None
-
-    @duration.setter
-    def duration(self, value: float) -> None:
-        self.info["duration"] = value
-
-    @property
-    def duration_td(self) -> datetime.timedelta:
-        """
-        Returns duration as a datetime.timedelta object.
-        May contain 0 seconds duration.
-        """
-        t = self.duration or 0
-        return datetime.timedelta(seconds=t)
-
-    @property
-    def thumbnail_url(self) -> str:
-        """Get available thumbnail from info or an empty string"""
-        return self.info.thumbnail_url
 
     @property
     def expected_filename(self) -> Optional[str]:
@@ -515,94 +566,18 @@ class URLPlaylistEntry(FilePlaylistEntry):
         cls,
         raw_json: Dict[str, Any],
         playlist: Optional["Playlist"] = None,
-        **kwargs: Dict[str, Any],
+        **kwargs: Any,
     ) -> Optional["URLPlaylistEntry"]:
         """
         Handles converting from JSON to URLPlaylistEntry.
         """
-        # WARNING:  if you change data or keys here, you must increase SERIAL_VERSION.
-
-        # yes this is an Optional that is, in fact, not Optional. :)
-        assert playlist is not None, cls._bad("playlist")
-
-        vernum: Optional[int] = raw_json.get("version", None)
-        if not vernum:
-            log.error("Entry data is missing version number, cannot deserialize.")
-            return None
-        if vernum != URLPlaylistEntry.SERIAL_VERSION:
-            log.error("Entry data has the wrong version number, cannot deserialize.")
-            return None
-
-        try:
-            info = YtdlpResponseDict(raw_json["info"])
-            downloaded = (
-                raw_json["downloaded"] if playlist.bot.config.save_videos else False
-            )
-            filename = raw_json["filename"] if downloaded else ""
-
-            channel_id = raw_json.get("channel_id", None)
-            if channel_id:
-                o_channel = playlist.bot.get_channel(int(channel_id))
-
-                if not o_channel:
-                    log.warning(
-                        "Deserialized URLPlaylistEntry cannot find channel with ID:  %s",
-                        raw_json["channel_id"],
-                    )
-
-                if isinstance(
-                    o_channel,
-                    (
-                        discord.Thread,
-                        discord.TextChannel,
-                        discord.VoiceChannel,
-                        discord.StageChannel,
-                    ),
-                ):
-                    channel = o_channel
-                else:
-                    log.warning(
-                        "Deserialized URLPlaylistEntry has the wrong channel type:  %s",
-                        type(o_channel),
-                    )
-                    channel = None
-            else:
-                channel = None
-
-            author_id = raw_json.get("author_id", None)
-            if author_id:
-                if isinstance(
-                    channel,
-                    (
-                        discord.Thread,
-                        discord.TextChannel,
-                        discord.VoiceChannel,
-                        discord.StageChannel,
-                    ),
-                ):
-                    author = channel.guild.get_member(int(author_id))
-
-                    if not author:
-                        log.warning(
-                            "Deserialized URLPlaylistEntry cannot find author with ID:  %s",
-                            raw_json["author_id"],
-                        )
-                else:
-                    author = None
-                    log.warning(
-                        "Deserialized URLPlaylistEntry has an author ID but no channel for lookup!",
-                    )
-            else:
-                author = None
-
-            entry = cls(playlist, info, author=author, channel=channel)
-            entry.filename = filename
-
-            return entry
-        except (ValueError, TypeError, KeyError) as e:
-            log.error("Could not load %s", cls.__name__, exc_info=e)
-
-        return None
+        entry = super()._deserialize(raw_json, playlist, **kwargs)
+        # Only trust the saved file if the bot keeps its downloads.
+        if entry and not (
+            raw_json.get("downloaded") and entry.playlist.bot.config.save_videos
+        ):
+            entry.filename = ""
+        return entry
 
     async def _ensure_entry_info(self) -> None:
         """helper to ensure this entry object has critical information"""
@@ -805,22 +780,9 @@ class StreamPlaylistEntry(BasePlaylistEntry):
         :param: from_apl:  Flag this entry as automatic playback, not queued by a user.
         :param: meta:  a collection extra of key-values stored with the entry.
         """
-        super().__init__()
+        super().__init__(playlist, info, author, channel)
 
-        self.playlist: Playlist = playlist
-        self.info: YtdlpResponseDict = info
-
-        self.author: Optional[discord.Member] = author
-        self.channel: Optional[GuildMessageableChannels] = channel
-
-        self.filename: str = self.url
-
-    @property
-    def from_auto_playlist(self) -> bool:
-        """Returns true if the entry has an author or a channel."""
-        if self.author is not None or self.channel is not None:
-            return False
-        return True
+        self.filename = self.url
 
     @property
     def url(self) -> str:
@@ -842,30 +804,6 @@ class StreamPlaylistEntry(BasePlaylistEntry):
         return self.info.title or _X("Unknown")
 
     @property
-    def duration(self) -> Optional[float]:
-        """Gets available duration data or None"""
-        # duration can be 0, if so we make sure it returns None instead.
-        return self.info.get("duration", None) or None
-
-    @duration.setter
-    def duration(self, value: float) -> None:
-        self.info["duration"] = value
-
-    @property
-    def duration_td(self) -> datetime.timedelta:
-        """
-        Get timedelta object from any known duration data.
-        May contain a 0 second duration.
-        """
-        t = self.duration or 0
-        return datetime.timedelta(seconds=t)
-
-    @property
-    def thumbnail_url(self) -> str:
-        """Get available thumbnail from info or an empty string"""
-        return self.info.thumbnail_url
-
-    @property
     def playback_speed(self) -> float:
         """Playback speed for streamed entries cannot typically be adjusted."""
         return 1.0
@@ -880,90 +818,6 @@ class StreamPlaylistEntry(BasePlaylistEntry):
                 "channel_id": self.channel.id if self.channel else None,
             }
         )
-
-    @classmethod
-    def _deserialize(
-        cls,
-        raw_json: Dict[str, Any],
-        playlist: Optional["Playlist"] = None,
-        **kwargs: Any,
-    ) -> Optional["StreamPlaylistEntry"]:
-        assert playlist is not None, cls._bad("playlist")
-
-        vernum = raw_json.get("version", None)
-        if not vernum:
-            log.error("Entry data is missing version number, cannot deserialize.")
-            return None
-        if vernum != StreamPlaylistEntry.SERIAL_VERSION:
-            log.error("Entry data has the wrong version number, cannot deserialize.")
-            return None
-
-        try:
-            info = YtdlpResponseDict(raw_json["info"])
-            filename = raw_json["filename"]
-
-            channel_id = raw_json.get("channel_id", None)
-            if channel_id:
-                o_channel = playlist.bot.get_channel(int(channel_id))
-
-                if not o_channel:
-                    log.warning(
-                        "Deserialized StreamPlaylistEntry cannot find channel with ID:  %s",
-                        raw_json["channel_id"],
-                    )
-
-                if isinstance(
-                    o_channel,
-                    (
-                        discord.Thread,
-                        discord.TextChannel,
-                        discord.VoiceChannel,
-                        discord.StageChannel,
-                    ),
-                ):
-                    channel = o_channel
-                else:
-                    log.warning(
-                        "Deserialized StreamPlaylistEntry has the wrong channel type:  %s",
-                        type(o_channel),
-                    )
-                    channel = None
-            else:
-                channel = None
-
-            author_id = raw_json.get("author_id", None)
-            if author_id:
-                if isinstance(
-                    channel,
-                    (
-                        discord.Thread,
-                        discord.TextChannel,
-                        discord.VoiceChannel,
-                        discord.StageChannel,
-                    ),
-                ):
-                    author = channel.guild.get_member(int(author_id))
-
-                    if not author:
-                        log.warning(
-                            "Deserialized StreamPlaylistEntry cannot find author with ID:  %s",
-                            raw_json["author_id"],
-                        )
-                else:
-                    author = None
-                    log.warning(
-                        "Deserialized StreamPlaylistEntry has an author ID but no channel for lookup!",
-                    )
-            else:
-                author = None
-
-            entry = cls(playlist, info, author=author, channel=channel)
-            entry.filename = filename
-            return entry
-        except (ValueError, KeyError, TypeError) as e:
-            log.error("Could not load %s", cls.__name__, exc_info=e)
-
-        return None
 
     async def _download(self) -> None:
         log.debug("Getting ready for entry:  %r", self)
@@ -1011,97 +865,6 @@ class LocalFilePlaylistEntry(FilePlaylistEntry):
                 "aoptions": self.aoptions,
             }
         )
-
-    @classmethod
-    def _deserialize(
-        cls,
-        raw_json: Dict[str, Any],
-        playlist: Optional["Playlist"] = None,
-        **kwargs: Dict[str, Any],
-    ) -> Optional["LocalFilePlaylistEntry"]:
-        """
-        Handles converting from JSON to LocalFilePlaylistEntry.
-        """
-        # WARNING:  if you change data or keys here, you must increase SERIAL_VERSION.
-
-        # yes this is an Optional that is, in fact, not Optional. :)
-        assert playlist is not None, cls._bad("playlist")
-
-        vernum: Optional[int] = raw_json.get("version", None)
-        if not vernum:
-            log.error("Entry data is missing version number, cannot deserialize.")
-            return None
-        if vernum != LocalFilePlaylistEntry.SERIAL_VERSION:
-            log.error("Entry data has the wrong version number, cannot deserialize.")
-            return None
-
-        try:
-            info = YtdlpResponseDict(raw_json["info"])
-            filename = raw_json["filename"]
-
-            channel_id = raw_json.get("channel_id", None)
-            if channel_id:
-                o_channel = playlist.bot.get_channel(int(channel_id))
-
-                if not o_channel:
-                    log.warning(
-                        "Deserialized LocalFilePlaylistEntry cannot find channel with ID:  %s",
-                        raw_json["channel_id"],
-                    )
-
-                if isinstance(
-                    o_channel,
-                    (
-                        discord.Thread,
-                        discord.TextChannel,
-                        discord.VoiceChannel,
-                        discord.StageChannel,
-                    ),
-                ):
-                    channel = o_channel
-                else:
-                    log.warning(
-                        "Deserialized LocalFilePlaylistEntry has the wrong channel type:  %s",
-                        type(o_channel),
-                    )
-                    channel = None
-            else:
-                channel = None
-
-            author_id = raw_json.get("author_id", None)
-            if author_id:
-                if isinstance(
-                    channel,
-                    (
-                        discord.Thread,
-                        discord.TextChannel,
-                        discord.VoiceChannel,
-                        discord.StageChannel,
-                    ),
-                ):
-                    author = channel.guild.get_member(int(author_id))
-
-                    if not author:
-                        log.warning(
-                            "Deserialized LocalFilePlaylistEntry cannot find author with ID:  %s",
-                            raw_json["author_id"],
-                        )
-                else:
-                    author = None
-                    log.warning(
-                        "Deserialized LocalFilePlaylistEntry has an author ID but no channel for lookup!",
-                    )
-            else:
-                author = None
-
-            entry = cls(playlist, info, author=author, channel=channel)
-            entry.filename = filename
-
-            return entry
-        except (ValueError, TypeError, KeyError) as e:
-            log.error("Could not load %s", cls.__name__, exc_info=e)
-
-        return None
 
     async def _download(self) -> None:
         """

@@ -8,6 +8,7 @@ import threading
 from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import discord
 from discord import FFmpegPCMAudio
 
 from musicbot import exceptions
@@ -291,6 +292,33 @@ class SaveQueueTest(BotTestCase):
             self.assertEqual(self.queue_of(loaded), queue)
             if "local" in queue:
                 self.assertEqual(loaded.playlist.entries[0].filename, "a.mp3")
+
+    async def test_saved_entry_data(self) -> None:
+        player = self.make_player()
+        channel = MagicMock(spec=discord.TextChannel, id=5, guild=self.guild)
+        self.guild.get_member.side_effect = {self.user.id: self.user}.get
+        self.bot.get_channel = {5: channel, 6: MagicMock()}.get  # type: ignore
+        entry = URLPlaylistEntry(player.playlist, make_info("A"), self.user, channel)
+        entry.filename = "A.opus"
+        entry._is_downloaded = True
+        data = entry.__json__()["data"]
+        for changes, save_videos, expected in (
+            ({}, True, (self.user, channel, "A.opus")),
+            ({}, False, (self.user, channel, "")),
+            ({"downloaded": False}, True, (self.user, channel, "")),
+            ({"author_id": 99}, True, (None, channel, "A.opus")),
+            ({"channel_id": 6}, True, (None, None, "A.opus")),
+            ({"channel_id": None}, True, (None, None, "A.opus")),
+        ):
+            with self.subTest(changes=changes, save_videos=save_videos):
+                self.bot.config.save_videos = save_videos
+                loaded = URLPlaylistEntry._deserialize(
+                    {**data, **changes}, player.playlist
+                )
+                assert loaded is not None
+                self.assertEqual(
+                    (loaded.author, loaded.channel, loaded.filename), expected
+                )
 
 
 class AddSongTest(BotTestCase):
