@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 import discord
 from discord import app_commands
 
-from musicbot import exceptions
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import report_error
 
@@ -66,8 +65,4 @@ def setup(bot: "MusicBot") -> None:
         interaction: discord.Interaction,
         error: app_commands.AppCommandError,
     ) -> None:
-        original = getattr(error, "original", error)
-        # Let restart/terminate signals propagate to the main event loop.
-        if isinstance(original, (exceptions.RestartSignal, exceptions.TerminateSignal)):
-            raise original
         await report_error(interaction, error)

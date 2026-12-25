@@ -14,7 +14,7 @@ from discord import app_commands
 
 from musicbot import exceptions
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond
+from musicbot.slash.responses import defer, invoke_response, report_error, respond
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -33,6 +33,14 @@ class ShutdownConfirmView(discord.ui.View):
         super().__init__(timeout=30)
         self.bot = bot
         self.guild = guild
+
+    async def on_error(
+        self,
+        interaction: discord.Interaction,
+        error: Exception,
+        item: discord.ui.Item,
+    ) -> None:
+        await report_error(interaction, error)
 
     @discord.ui.button(label="Confirm Shutdown", style=discord.ButtonStyle.danger)
     async def confirm(

@@ -113,8 +113,16 @@ async def respond_error(
 
 
 async def report_error(interaction: discord.Interaction, error: Exception) -> None:
-    """Show an error from a command or button to the user who caused it."""
+    """
+    Show an error from a command or button to the user who caused it.
+    Restart and shutdown signals close the bot, as MusicBot.on_error does.
+    """
     original = getattr(error, "original", error)
+    if isinstance(original, exceptions.Signal):
+        interaction.client.exit_signal = original
+        await interaction.client.logout()
+        return
+
     if not isinstance(original, exceptions.MusicbotException):
         log.error("Unhandled slash command error", exc_info=error)
         await respond_error(interaction, "An unexpected error occurred.")
