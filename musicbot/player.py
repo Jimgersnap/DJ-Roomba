@@ -3,10 +3,8 @@ import io
 import json
 import logging
 import os
-import sys
 import time
 from enum import Enum
-from threading import Thread
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
 from discord import (
@@ -20,16 +18,12 @@ from discord import (
 from .constants import MUSICBOT_VOICE_MAX_KBITRATE
 from .constructs import Serializable, Serializer, SkipState
 from .entry import LocalFilePlaylistEntry, StreamPlaylistEntry, URLPlaylistEntry
-from .exceptions import FFmpegError, FFmpegWarning
+from .exceptions import FFmpegError
 from .lib.event_emitter import EventEmitter
 
 if TYPE_CHECKING:
     from .bot import MusicBot
     from .playlist import Playlist
-
-    AsyncFuture = asyncio.Future[Any]
-else:
-    AsyncFuture = asyncio.Future
 
 # Type alias
 EntryTypes = Union[URLPlaylistEntry, StreamPlaylistEntry, LocalFilePlaylistEntry]
@@ -72,6 +66,7 @@ class SourcePlaybackCounter(AudioSource):
         self._playback_speed: float = playback_speed
         self._is_opus_audio: bool = isinstance(source, FFmpegOpusAudio)
         # True if the source ended by itself without giving any audio.
+        # That is normal after a jump to the very end, so it's not set for those.
         self.is_broken: bool = False
 
     def is_opus(self) -> bool:
@@ -81,7 +76,7 @@ class SourcePlaybackCounter(AudioSource):
         res = self._source.read()
         if res:
             self._num_reads += 1
-        elif not self._num_reads:
+        elif not self._num_reads and not self._start_time:
             self.is_broken = True
         return res
 
@@ -146,7 +141,6 @@ class MusicPlayer(EventEmitter, Serializable):
         self._play_lock = asyncio.Lock()
         self._current_player: Optional[VoiceClient] = None
         self._current_entry: Optional[EntryTypes] = None
-        self._stderr_future: Optional[AsyncFuture] = None
 
         self._source: Optional[SourcePlaybackCounter] = None
 
@@ -281,13 +275,6 @@ class MusicPlayer(EventEmitter, Serializable):
 
         :param: error:  An exception, if any, raised by playback.
         """
-        # Ensure the stderr stream reader for ffmpeg is exited.
-        if (
-            isinstance(self._stderr_future, asyncio.Future)
-            and not self._stderr_future.done()
-        ):
-            self._stderr_future.set_result(True)
-
         entry = self._current_entry
         if entry is None:
             log.debug("Playback finished, but _current_entry is None.")
@@ -312,29 +299,16 @@ class MusicPlayer(EventEmitter, Serializable):
         self._source = None
         self.stop()
 
+        # delete the file after use, even if it could not be played.
+        if not self.bot.config.save_videos:
+            self.bot.create_task(
+                self._handle_file_cleanup(entry), name="MB_CacheCleanup"
+            )
+
         # if an error was set, report it and return...
         if error:
             self.emit("error", player=self, entry=entry, ex=error)
             return
-
-        # if a exception is found in the ffmpeg stderr stream, report it and return...
-        if (
-            isinstance(self._stderr_future, asyncio.Future)
-            and self._stderr_future.done()
-            and self._stderr_future.exception()
-        ):
-            # I'm not sure that this would ever not be done if it gets to this point
-            # unless ffmpeg is doing something highly questionable
-            self.emit(
-                "error", player=self, entry=entry, ex=self._stderr_future.exception()
-            )
-            return
-
-        # ensure file cleanup is handled if nothing was wrong with playback.
-        if not self.bot.config.save_videos and entry:
-            self.bot.create_task(
-                self._handle_file_cleanup(entry), name="MB_CacheCleanup"
-            )
 
         # finally, tell the rest of MusicBot that playback is done.
         self.emit("finished-playing", player=self, entry=entry)
@@ -485,11 +459,12 @@ class MusicPlayer(EventEmitter, Serializable):
                         self.volume,
                     )
 
-                self._source = SourcePlaybackCounter(
+                counter = SourcePlaybackCounter(
                     source,
                     start_time=entry.start_time,
                     playback_speed=entry.playback_speed,
                 )
+                self._source = counter
                 log.ffmpeg(  # type: ignore[attr-defined]
                     "Creating player with options: ffmpeg %(before)s -i %(input)s %(after)s",
                     {"before": boptions, "input": entry.filename, "after": aoptions},
@@ -503,7 +478,8 @@ class MusicPlayer(EventEmitter, Serializable):
                 self.voice_client.play(
                     self._source,
                     after=lambda error: self.loop.call_soon_threadsafe(
-                        self._playback_finished, error
+                        self._playback_finished,
+                        error or get_ffmpeg_error(counter, stderr_io, entry.filename),
                     ),
                 )
 
@@ -512,16 +488,6 @@ class MusicPlayer(EventEmitter, Serializable):
                 # I need to add ytdl hooks
                 self.state = MusicPlayerState.PLAYING
                 self._current_entry = entry
-
-                self._stderr_future = asyncio.Future()
-
-                stderr_thread = Thread(
-                    target=filter_stderr,
-                    args=(stderr_io, self._stderr_future),
-                    name="MB_FFmpegStdErrReader",
-                )
-
-                stderr_thread.start()
 
                 self.emit("play", player=self, entry=entry)
 
@@ -685,111 +651,28 @@ class MusicPlayer(EventEmitter, Serializable):
         return 0
 
 
-# TODO: I need to add a check if the event loop is closed?
-
-
-def filter_stderr(stderr: io.BytesIO, future: AsyncFuture) -> None:
+def get_ffmpeg_error(
+    source: SourcePlaybackCounter, stderr: io.BytesIO, filename: str
+) -> Optional[FFmpegError]:
     """
-    Consume a `stderr` bytes stream and check it for errors or warnings.
-    Set the given `future` with either an error found in the stream or
-    set the future with a successful result.
+    Find out why ffmpeg gave no audio for `filename`, or return None if it did.
+    This runs in the audio thread, where it can wait for the last messages.
     """
-    last_ex = None
-    while not future.done():
-        data = stderr.readline()
-        if data:
-            log.ffmpeg(  # type: ignore[attr-defined]
-                "Data from ffmpeg: %s",
-                repr(data),
-            )
-            try:
-                if check_stderr(data):
-                    sys.stderr.buffer.write(data)
-                    sys.stderr.buffer.flush()
+    if source.is_broken:
+        for _ in range(10):
+            if stderr.getvalue():
+                break
+            time.sleep(0.1)
 
-            except FFmpegError as e:
-                log.ffmpeg(  # type: ignore[attr-defined]
-                    "Error from ffmpeg: %s", str(e).strip()
-                )
-                last_ex = e
-                if not future.done():
-                    future.set_exception(e)
+    messages = stderr.getvalue().decode("utf8", "replace").strip()
+    if messages:
+        log.ffmpeg("Messages from ffmpeg:\n%s", messages)  # type: ignore[attr-defined]
 
-            except FFmpegWarning as e:
-                log.ffmpeg(  # type: ignore[attr-defined]
-                    "Warning from ffmpeg:  %s", str(e).strip()
-                )
-        else:
-            time.sleep(0.5)
+    if not source.is_broken:
+        return None
 
-    if not future.done():
-        if last_ex:
-            future.set_exception(last_ex)
-        else:
-            future.set_result(True)
-
-
-def check_stderr(data: bytes) -> bool:
-    """
-    Inspect `data` from a subprocess call's stderr output for specific
-    messages and raise them as a suitable exception.
-
-    :returns:  True if nothing was detected or nothing could be detected.
-
-    :raises: musicbot.exceptions.FFmpegWarning
-        If a warning level message was detected in the `data`
-    :raises: musicbot.exceptions.FFmpegError
-        If an error message was detected in the `data`
-    """
-    ddata = ""
-    try:
-        ddata = data.decode("utf8")
-    except UnicodeDecodeError:
-        log.ffmpeg(  # type: ignore[attr-defined]
-            "Unknown error decoding message from ffmpeg", exc_info=True
-        )
-        return True  # fuck it
-
-    log.ffmpeg("Decoded data from ffmpeg: %s", ddata)  # type: ignore[attr-defined]
-
-    # TODO: Regex
-    warnings = [
-        "Header missing",
-        "Estimating duration from birate, this may be inaccurate",
-        "Using AVStream.codec to pass codec parameters to muxers is deprecated, use AVStream.codecpar instead.",
-        "Application provided invalid, non monotonically increasing dts to muxer in stream",
-        "Last message repeated",
-        "Failed to send close message",
-        "decode_band_types: Input buffer exhausted before END element found",
-    ]
-    errors = [
-        "Invalid data found when processing input",  # need to regex this properly, its both a warning and an error
-    ]
-
-    if any(msg in ddata for msg in warnings):
-        raise FFmpegWarning(ddata)
-
-    if any(msg in ddata for msg in errors):
-        raise FFmpegError(ddata)
-
-    return True
-
-
-# if redistributing ffmpeg is an issue, it can be downloaded from here:
-#  - http://ffmpeg.zeranoe.com/builds/win32/static/ffmpeg-latest-win32-static.7z
-#  - http://ffmpeg.zeranoe.com/builds/win64/static/ffmpeg-latest-win64-static.7z
-#
-# Extracting bin/ffmpeg.exe, bin/ffplay.exe, and bin/ffprobe.exe should be fine
-# However, the files are in 7z format so meh
-# I don't know if we can even do this for the user, at most we open it in the browser
-# I can't imagine the user is so incompetent that they can't pull 3 files out of it...
-# ...
-# ...right?
-
-# Get duration with ffprobe
-#   ffprobe.exe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 -sexagesimal filename.mp3
-# This is also how I fix the format checking issue for now
-# ffprobe -v quiet -print_format json -show_format stream
-
-# Normalization filter
-# -af dynaudnorm
+    # the file name can contain private paths or links.
+    reason = messages.split("\n")[-1].replace(filename, "file")
+    return FFmpegError(
+        "FFmpeg could not play this song. %(reason)s", fmt_args={"reason": reason}
+    )

@@ -69,11 +69,6 @@ class FFmpegError(MusicbotException):
     pass
 
 
-# FFmpeg complained about something but we don't care
-class FFmpegWarning(MusicbotException):
-    pass
-
-
 # Some issue retrieving something from Spotify's API or processing it.
 class SpotifyError(ExtractionError):
     pass

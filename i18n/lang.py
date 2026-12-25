@@ -172,7 +172,6 @@ class LangTool:
             "--keyword=InvalidDataError",
             "--keyword=WrongEntryTypeError",
             "--keyword=FFmpegError",
-            "--keyword=FFmpegWarning",
             "--keyword=SpotifyError",
             "--keyword=PermissionsError",
             "--keyword=HelpfulError",

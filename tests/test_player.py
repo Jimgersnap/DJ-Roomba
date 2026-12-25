@@ -1,10 +1,14 @@
 """Queue, repeat and stop behaviour."""
 
 import asyncio
+import io
 import pathlib
+import sys
 import threading
 from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
+
+from discord import FFmpegPCMAudio
 
 from musicbot import exceptions
 from musicbot.constants import (
@@ -13,7 +17,7 @@ from musicbot.constants import (
     EMOJI_PREV_ICON,
 )
 from musicbot.entry import StreamPlaylistEntry, URLPlaylistEntry
-from musicbot.player import SourcePlaybackCounter
+from musicbot.player import SourcePlaybackCounter, get_ffmpeg_error
 
 from .helpers import BotTestCase, make_entry, make_info
 
@@ -26,7 +30,7 @@ class PlaybackEndTest(BotTestCase):
         player.playlist.get_next_entry = AsyncMock(return_value=make_entry("A"))
         player.voice_client.play = MagicMock()
         fakes = {"PCMVolumeTransformer": MagicMock(), "FFmpegPCMAudio": MagicMock()}
-        with patch.multiple("musicbot.player", Thread=MagicMock(), **fakes):
+        with patch.multiple("musicbot.player", **fakes):
             await player._play()
         self.assertEqual(player.current_entry.title, "A")
 
@@ -43,6 +47,30 @@ class PlaybackEndTest(BotTestCase):
         await asyncio.wait_for(finished.wait(), timeout=1)
         self.assertEqual(seen, [threading.main_thread()])
         self.assertIsNone(player.current_entry)
+
+
+class FFmpegErrorTest(BotTestCase):
+    async def test_reason_is_found(self) -> None:
+        """Python stands in for ffmpeg, which may not be installed."""
+        for code, is_error in (
+            ("sys.exit('/home/me/song.opus: Invalid data')", True),
+            ("print('x' * 9000); print('Header missing', file=sys.stderr)", False),
+        ):
+            stderr = io.BytesIO()
+            ffmpeg = FFmpegPCMAudio(
+                "/home/me/song.opus",
+                executable=sys.executable,
+                before_options=f'-c "import sys; {code}"',
+                stderr=stderr,
+            )
+            source = SourcePlaybackCounter(ffmpeg)
+            while source.read():
+                pass
+            error = get_ffmpeg_error(source, stderr, "/home/me/song.opus")
+            source.cleanup()
+            self.assertEqual(bool(error), is_error)
+            if error:
+                self.assertEqual(error.fmt_args, {"reason": "file: Invalid data"})
 
 
 class CleanupTest(BotTestCase):
