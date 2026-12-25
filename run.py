@@ -1219,6 +1219,7 @@ def main() -> None:
                 "Make sure the date and time of this computer are correct.",
                 e.verify_message,
             )
+            exit_signal = TerminateSignal(exit_code=1)
             break
 
         except SyntaxError:
@@ -1343,6 +1344,7 @@ def main() -> None:
 
         except Exception:  # pylint: disable=broad-exception-caught
             log.exception("Error starting bot")
+            exit_signal = TerminateSignal(exit_code=1)
             break
 
         finally:
