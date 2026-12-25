@@ -9290,8 +9290,8 @@ class MusicBot(discord.Client):
                             _D(
                                 "Left `%(guild)s` due to bot owner not being found in it.",
                                 None,
-                            ),
-                            fmt_args={"guild": guild.name},
+                            )
+                            % {"guild": guild.name},
                         ),
                     )
 

@@ -59,6 +59,20 @@ class SettingsTest(BotTestCase):
         self.assertEqual(ssd.command_prefix, default)
 
 
+class GuildTest(BotTestCase):
+    async def test_tells_owner_about_leaving(self) -> None:
+        bot: Any = self.bot
+        bot.config.leavenonowners = True
+        bot.config.data_path.mkdir(exist_ok=True)
+        bot._get_owner_member = MagicMock(return_value=self.owner)
+        bot.tree.sync = AsyncMock()
+        self.guild.get_member.return_value = None
+        await bot.on_guild_join(self.guild)
+        self.guild.leave.assert_awaited_once()
+        text = bot.safe_send_message.await_args.args[1].description
+        self.assertIn(self.guild.name, text)
+
+
 class AliasTest(BotTestCase):
     async def test_changes_survive_save_and_load(self) -> None:
         aliases = self.bot.aliases
