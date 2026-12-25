@@ -6291,6 +6291,9 @@ class MusicBot(discord.Client):
                 new_conf = Config(self._config_file)
                 await new_conf.async_validate(self)
 
+                # Spotify is only set up at startup, and may have failed then.
+                if not self.config.spotify_enabled:
+                    new_conf.spotify_enabled = False
                 self.config = new_conf
 
                 return Response(

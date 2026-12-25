@@ -43,7 +43,11 @@ I18n._i18n_compiled = True  # the tests use the English source text.
 I18n()
 
 from musicbot.bot import MusicBot  # noqa: E402
-from musicbot.config import ConfigDefaults, ExtendedConfigParser  # noqa: E402, F401
+from musicbot.config import (  # noqa: E402, F401
+    Config,
+    ConfigDefaults,
+    ExtendedConfigParser,
+)
 from musicbot.downloader import YtdlpResponseDict  # noqa: E402
 from musicbot.entry import LocalFilePlaylistEntry  # noqa: E402
 from musicbot.player import MusicPlayer, MusicPlayerState  # noqa: E402

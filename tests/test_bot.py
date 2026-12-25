@@ -3,6 +3,7 @@
 import configparser
 import copy
 import pathlib
+import re
 import shutil
 import unittest
 from typing import Any, List
@@ -16,6 +17,7 @@ from musicbot import exceptions
 
 from .helpers import (
     BotTestCase,
+    Config,
     ConfigDefaults,
     ExtendedConfigParser,
     MusicBot,
@@ -68,6 +70,19 @@ class SettingsTest(BotTestCase):
         self.bot.config.command_prefix = "$"
         self.assertEqual(ssd.command_prefix, "$")
         self.assertIs(self.bot.filecache.config, self.bot.config)
+
+    async def test_reload_does_not_enable_spotify(self) -> None:
+        file = pathlib.Path("spotify_options.ini")
+        text = self.bot.config.config_file.read_text(encoding="utf8")
+        text = re.sub(r"(Spotify_Client\w+) *=.*", r"\1 = x", text)
+        file.write_text(text, encoding="utf8")
+        self.bot._config_file = file
+        for enabled in (False, True):
+            self.bot.config.spotify_enabled = enabled
+            with patch.object(Config, "async_validate", AsyncMock()):
+                await self.bot.cmd_config(None, "reload", [])
+            self.assertEqual(self.bot.config.config_file, file)
+            self.assertEqual(self.bot.config.spotify_enabled, enabled)
 
     async def test_show_permission_values(self) -> None:
         group = self.bot.permissions.default_group
