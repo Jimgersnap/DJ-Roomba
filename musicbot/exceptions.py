@@ -22,8 +22,6 @@ class MusicbotException(Exception):
         delete_after: Union[None, float, int] = None,
         fmt_args: Optional[Dict[str, Any]] = None,
     ) -> None:
-        # This sets base exception args to the message.
-        # So str() will produce the raw, untranslated message only.
         if fmt_args:
             super().__init__(message, fmt_args)
         else:
@@ -32,6 +30,10 @@ class MusicbotException(Exception):
         self._message = message
         self._fmt_args = fmt_args if fmt_args is not None else {}
         self.delete_after = delete_after
+
+    def __str__(self) -> str:
+        """The complete message, but not translated."""
+        return self._message % self._fmt_args if self._fmt_args else self._message
 
     @property
     def message(self) -> str:

@@ -31,6 +31,7 @@ from .helpers import (
     GuildSpecificData,
     MusicBot,
     MusicPlayerState,
+    Permissions,
     Spotify,
     SpotifyPlaylist,
     UserBlocklist,
@@ -168,6 +169,18 @@ class SettingsTest(BotTestCase):
         self.bot.config.command_prefix = "$"
         self.assertEqual(ssd.command_prefix, "$")
         self.assertIs(self.bot.filecache.config, self.bot.config)
+
+    async def test_error_names_the_wrong_option(self) -> None:
+        for name, setting in (("options", "DefaultSpeed"), ("permissions", "MaxSongs")):
+            text = pathlib.Path(f"config/{name}.ini").read_text(encoding="utf8")
+            text = re.sub(rf"(?m)^{setting} *=.*", f"{setting} = many", text)
+            file = pathlib.Path(f"wrong_{name}.ini")
+            file.write_text(text, encoding="utf8")
+            with self.assertRaises(exceptions.HelpfulError) as caught:
+                (Config if name == "options" else Permissions)(file)
+            self.assertIn(
+                f"{setting} has an invalid value:  many", str(caught.exception)
+            )
 
     async def test_broken_server_options_are_kept(self) -> None:
         self.guild.id = 12

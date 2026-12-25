@@ -2064,7 +2064,25 @@ class ConfigOptionRegistry:
 
         # get the current config value.
         getfunc = getattr(self._parser, getter)
-        opt: RegTypes = getfunc(section, option, fallback=default)
+        try:
+            opt: RegTypes = getfunc(section, option, fallback=default)
+        except ValueError as e:
+            raise HelpfulError(
+                # fmt: off
+                "Error loading config value.\n"
+                "\n"
+                "Problem:\n"
+                "  The option [%(section)s] > %(option)s has an invalid value:  %(value)s\n"
+                "\n"
+                "Solution:\n"
+                "  Correct the value, or leave it empty to use the default.",
+                # fmt: on
+                fmt_args={
+                    "section": section,
+                    "option": option,
+                    "value": self._parser.get(section, option),
+                },
+            ) from e
 
         # sanity check that default actually matches the type from getter.
         if not isinstance(opt, type(default)):
