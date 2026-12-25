@@ -74,7 +74,7 @@ class Aliases:
         self.is_loaded = False
         # parse json
         try:
-            with self.aliases_file.open() as f:
+            with self.aliases_file.open(encoding="utf8") as f:
                 self.aliases_seed = json.load(f)
         except OSError as e:
             log.error(
@@ -84,7 +84,7 @@ class Aliases:
             )
             self.aliases_seed = AliasesDefault.aliases_seed
             return
-        except json.JSONDecodeError as e:
+        except ValueError as e:  # not valid JSON, or not UTF-8.
             log.error(
                 "Failed to parse aliases file:  %s\n"
                 "Ensure the file contains valid JSON and restart the bot.",
@@ -156,7 +156,7 @@ class Aliases:
                 "The aliases file could not be read. Fix the file and load it again."
             )
         try:
-            with self.aliases_file.open(mode="w") as f:
+            with self.aliases_file.open(mode="w", encoding="utf8") as f:
                 json.dump(self.aliases_seed, f, indent=4, sort_keys=True)
         except (ValueError, TypeError, RecursionError) as e:
             raise RuntimeError("JSON could not be saved.") from e

@@ -502,6 +502,13 @@ class AliasTest(BotTestCase):
         aliases = self.bot.aliases
         good = aliases.aliases_file.read_text(encoding="utf8")
         self.addCleanup(aliases.aliases_file.write_text, good, encoding="utf8")
+        aliases.aliases_file.write_bytes('{"play": ["é"]}'.encode("latin-1"))
+        aliases.load()
+        self.assertFalse(aliases.is_loaded)
+        aliases.aliases_file.write_text('{"play": ["é"]}', encoding="utf8")
+        aliases.load()
+        self.assertTrue(aliases.exists("é"))
+
         broken = '{"play": ["p"],}'
         aliases.aliases_file.write_text(broken, encoding="utf8")
         aliases.load()
