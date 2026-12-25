@@ -6626,22 +6626,20 @@ class MusicBot(discord.Client):
         guild: discord.Guild,
         channel: MessageableChannel,
         player: MusicPlayer,
-        page: str = "0",
+        page: str = "1",
         update_msg: Optional[discord.Message] = None,
     ) -> CommandResponse:
         """
         Interactive display for player queue, which expires after inactivity.
         """
 
-        # handle the page argument.
-        page_number = 0
-        if page:
-            try:
-                page_number = abs(int(page))
-            except (ValueError, TypeError) as e:
-                raise exceptions.CommandError(
-                    "Queue page argument must be a whole number.",
-                ) from e
+        # handle the page argument. Users count pages from 1, page_number is from 0.
+        try:
+            page_number = max(abs(int(page)), 1) - 1
+        except (ValueError, TypeError) as e:
+            raise exceptions.CommandError(
+                "Queue page argument must be a whole number.",
+            ) from e
 
         # check for no entries and nothing playing.
         total_entry_count = len(player.playlist.entries)
@@ -6652,8 +6650,11 @@ class MusicBot(discord.Client):
             )
 
         # now check if page number is out of bounds.
-        pages_total = math.ceil(total_entry_count / self.config.queue_length) if total_entry_count else 0
-        if page_number > pages_total:
+        pages_total = max(math.ceil(total_entry_count / self.config.queue_length), 1)
+        if update_msg:
+            # the queue may have become shorter since the message was posted.
+            page_number = min(page_number, pages_total - 1)
+        if page_number >= pages_total:
             raise exceptions.CommandError(
                 "Requested page number is out of bounds.\n"
                 "There are **%(total)s** pages.",
@@ -6760,14 +6761,10 @@ class MusicBot(discord.Client):
                 "I couldn't get a reference to the queue message. Please try again."
             )
 
-        # set up the page numbers to be used by reactions.
+        # set up the page arguments to be used by reactions.
         # this essentially make the pages wrap around.
-        prev_index = page_number - 1
-        next_index = page_number + 1
-        if prev_index < 0:
-            prev_index = pages_total
-        if next_index > pages_total:
-            next_index = 0
+        prev_page = str((page_number - 1) % pages_total + 1)
+        next_page = str((page_number + 1) % pages_total + 1)
 
         for r in [EMOJI_PREV_ICON, EMOJI_NEXT_ICON, EMOJI_CROSS_MARK_BUTTON]:
             await q_msg.add_reaction(r)
@@ -6786,15 +6783,11 @@ class MusicBot(discord.Client):
             )
             if reaction.emoji == EMOJI_NEXT_ICON:
                 await q_msg.clear_reactions()
-                await self.cmd_queue(
-                    ssd_, guild, channel, player, str(next_index), q_msg
-                )
+                await self.cmd_queue(ssd_, guild, channel, player, next_page, q_msg)
 
             if reaction.emoji == EMOJI_PREV_ICON:
                 await q_msg.clear_reactions()
-                await self.cmd_queue(
-                    ssd_, guild, channel, player, str(prev_index), q_msg
-                )
+                await self.cmd_queue(ssd_, guild, channel, player, prev_page, q_msg)
 
             if reaction.emoji == EMOJI_CROSS_MARK_BUTTON:
                 await self.safe_delete_message(q_msg)

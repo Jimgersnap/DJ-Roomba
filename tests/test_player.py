@@ -2,7 +2,11 @@
 
 import asyncio
 import threading
+from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
+
+from musicbot import exceptions
+from musicbot.constants import EMOJI_NEXT_ICON, EMOJI_PREV_ICON
 
 from .helpers import BotTestCase, FakeEntry
 
@@ -67,3 +71,38 @@ class RepeatTest(BotTestCase):
                 await self.bot.cmd_stop(None, player, self.user)
                 self.assertEqual(self.queue_of(player), [])
                 self.assertIsNone(player.current_entry)
+
+
+class QueuePageTest(BotTestCase):
+    async def pages(self, page: str, songs: int, *reactions: str) -> List[str]:
+        """Shows the queue at `page`, presses `reactions`, returns what was shown."""
+        self.bot.config.queue_length = 10
+        player = self.make_player("now", *(f"song{n}" for n in range(1, songs + 1)))
+        bot: Any = self.bot
+        bot.wait_for = AsyncMock(
+            side_effect=[(MagicMock(emoji=r), None) for r in reactions]
+            + [asyncio.TimeoutError()]
+        )
+        bot.safe_send_message = AsyncMock(return_value=AsyncMock())
+        bot.safe_edit_message = AsyncMock(return_value=AsyncMock())
+        bot.safe_delete_message = AsyncMock()
+        await bot.cmd_queue(None, self.guild, MagicMock(), player, page)
+        calls = bot.safe_send_message.await_args_list
+        calls += bot.safe_edit_message.await_args_list
+        texts = [call.args[1].description for call in calls]
+        return [t.split("\n\n")[1].split(" -- ")[0] + t[-9:].strip() for t in texts]
+
+    async def test_pages(self) -> None:
+        self.assertEqual(await self.pages("1", 20), ["1Page 1/2"])
+        self.assertEqual(await self.pages("2", 20), ["11Page 2/2"])
+        with self.assertRaises(exceptions.CommandError):
+            await self.pages("3", 20)
+
+    async def test_arrows_wrap_around(self) -> None:
+        self.assertEqual(
+            await self.pages("1", 20, EMOJI_NEXT_ICON, EMOJI_NEXT_ICON),
+            ["1Page 1/2", "11Page 2/2", "1Page 1/2"],
+        )
+        self.assertEqual(
+            await self.pages("1", 20, EMOJI_PREV_ICON), ["1Page 1/2", "11Page 2/2"]
+        )
