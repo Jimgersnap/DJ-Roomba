@@ -658,43 +658,33 @@ class MusicBot(discord.Client):
 
                 player = self.get_player_in(guild)
 
-                if player:
-                    log.info("Discarding MusicPlayer and making a new one...")
-                    await self.disconnect_voice_client(guild)
+                # one channel that fails must not stop the others.
+                try:
+                    if player:
+                        log.info("Discarding MusicPlayer and making a new one...")
+                        await self.disconnect_voice_client(guild)
 
-                    try:
-                        player = await self.get_player(
-                            channel,
-                            create=True,
-                            deserialize=self.config.persistent_queue,
-                        )
+                    player = await self.get_player(
+                        channel,
+                        create=True,
+                        deserialize=self.config.persistent_queue,
+                    )
 
-                        if player.is_stopped and len(player.playlist) > 0:
-                            player.play()
+                    if player.is_stopped and len(player.playlist) > 0:
+                        player.play()
 
-                        if self.config.auto_playlist and len(player.playlist) == 0:
-                            await self.on_player_finished_playing(player)
+                    if self.config.auto_playlist and len(player.playlist) == 0:
+                        await self.on_player_finished_playing(player)
 
-                    except (TypeError, exceptions.PermissionsError):
-                        continue
-
-                else:
-                    log.debug("DJ-Roomba will make a new MusicPlayer now...")
-                    try:
-                        player = await self.get_player(
-                            channel,
-                            create=True,
-                            deserialize=self.config.persistent_queue,
-                        )
-
-                        if player.is_stopped and len(player.playlist) > 0:
-                            player.play()
-
-                        if self.config.auto_playlist and len(player.playlist) == 0:
-                            await self.on_player_finished_playing(player)
-
-                    except (TypeError, exceptions.PermissionsError):
-                        continue
+                except (
+                    TypeError,
+                    exceptions.MusicbotException,
+                    discord.DiscordException,
+                ):
+                    log.warning(
+                        "Cannot auto join channel:  %s", channel, exc_info=True
+                    )
+                    continue
 
             if channel and not isinstance(
                 channel, (discord.VoiceChannel, discord.StageChannel)
@@ -9255,7 +9245,11 @@ class MusicBot(discord.Client):
                     if r_player.is_stopped:
                         r_player.play()
 
-                except (TypeError, exceptions.PermissionsError):
+                except (
+                    TypeError,
+                    exceptions.MusicbotException,
+                    discord.DiscordException,
+                ):
                     log.warning(
                         "Cannot auto join channel:  %s",
                         before.channel,

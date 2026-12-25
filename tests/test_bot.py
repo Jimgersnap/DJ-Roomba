@@ -2,7 +2,7 @@
 
 import pathlib
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 
@@ -80,6 +80,30 @@ class GuildTest(BotTestCase):
         self.guild.leave.assert_awaited_once()
         text = bot.safe_send_message.await_args.args[1].description
         self.assertIn(self.guild.name, text)
+
+
+class AutoJoinTest(BotTestCase):
+    async def test_one_failure_does_not_stop_the_others(self) -> None:
+        bot: Any = self.bot
+        errors = [
+            exceptions.CommandError("no connection"),
+            discord.ClientException("no connection"),
+            None,
+        ]
+        guilds = []
+        for n, _ in enumerate(errors):
+            guild = MagicMock(spec=discord.Guild, id=n, voice_client=None)
+            guild.unavailable = False
+            guild.me.voice = None
+            channel = MagicMock(spec=discord.VoiceChannel, guild=guild)
+            bot.server_data[n].auto_join_channel = channel
+            guilds.append(guild)
+        player = MagicMock()
+        bot.get_player = AsyncMock(side_effect=[e or player for e in errors])
+        bot.config.auto_playlist = bot.config.auto_summon = False
+        with patch.object(MusicBot, "guilds", guilds):
+            await bot._auto_join_channels()
+        self.assertEqual(bot.get_player.await_count, len(errors))
 
 
 class LocalMediaTest(BotTestCase):
