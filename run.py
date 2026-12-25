@@ -118,21 +118,20 @@ class GIT:
             return ""
 
     @classmethod
-    def check_updates(cls) -> Tuple[str, str]:
+    def check_updates(cls) -> Optional[Tuple[str, str]]:
         """
         Checks with git for updates and returns the current and the new commit ID.
-        If the command fails or no commit IDs are found, this
-        will return empty strings rather than raise errors.
+        Returns empty strings if there is no update, or None if the check failed.
         """
         git_bin = shutil.which("git")
         branch = cls.show_branch()
         if not git_bin or not branch:
-            return ("", "")
+            return None
         try:
             return check_bot_updates(git_bin, branch) or ("", "")
         except RuntimeError as e:
             log.warning("%s", e)
-            return ("", "")
+            return None
 
     @classmethod
     def run_upgrade_pull(cls) -> None:
@@ -233,10 +232,10 @@ class PIP:
             return False
 
     @classmethod
-    def check_updates(cls) -> List[Dict[str, Any]]:
+    def check_updates(cls) -> Optional[List[Dict[str, Any]]]:
         """
         Runs `pip install -U -r ./requirements.txt --quiet --dry-run --report -`
-        and returns the number of packages that could be updated.
+        and returns the packages that could be updated, or None if it failed.
         """
         updata = cls.run_install(
             "-U -r ./requirements.txt --quiet --dry-run --report -",
@@ -246,13 +245,12 @@ class PIP:
             if isinstance(updata, bytes):
                 pip_data = json.loads(updata.decode(errors="ignore"))
                 ilist = pip_data.get("install", [])
-                if not isinstance(ilist, list):
-                    return []
-                return ilist
+                if isinstance(ilist, list):
+                    return ilist
         except json.JSONDecodeError:
             log.warning("Could not decode pip update report JSON.")
 
-        return []
+        return None
 
     @classmethod
     def run_upgrade_requirements(
@@ -615,9 +613,10 @@ def opt_check_updates() -> None:
     """
     log.info("\nChecking for updates to DJ-Roomba or dependencies...")
     needs_update = False
-    if GIT.works():
+    commits = GIT.check_updates() if GIT.works() else None
+    if commits:
         git_branch = GIT.show_branch()
-        commit_at, commit_to = GIT.check_updates()
+        commit_at, commit_to = commits
         if commit_at and commit_to:
             log.warning(
                 (
@@ -636,8 +635,8 @@ def opt_check_updates() -> None:
             "Could not check for updates using `git` commands.  You should check manually."
         )
 
-    if PIP.works():
-        install_pkgs = PIP.check_updates()
+    install_pkgs = PIP.check_updates() if PIP.works() else None
+    if install_pkgs is not None:
         package_count = len(install_pkgs)
         if package_count:
             pkg_list = _L("The following packages can be updated:\n")

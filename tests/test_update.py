@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
+import run
 from update import check_bot_updates, get_bot_branch, update_deno
 
 GIT = shutil.which("git") or ""
@@ -37,6 +38,23 @@ class DenoTest(unittest.TestCase):
                 update_deno(MagicMock())
             self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
         self.assertEqual(ran, ["exit 0"])
+
+
+class StartCheckTest(unittest.TestCase):
+    def test_failed_check_is_not_reported_as_up_to_date(self) -> None:
+        git, pip = "run.GIT.check_updates", "run.PIP.run_install"
+        with patch("run.GIT.works", return_value=True), patch(
+            "run.PIP.works", return_value=True
+        ), patch("run.log") as log:
+            for commits, report, count in (
+                (("", ""), b'{"install": []}', 2),
+                (None, 1, 0),
+            ):
+                log.reset_mock()
+                with patch(git, return_value=commits), patch(pip, return_value=report):
+                    run.opt_check_updates()
+                messages = [call.args[0] for call in log.info.call_args_list]
+                self.assertEqual(sum(m.startswith("No ") for m in messages), count)
 
 
 @unittest.skipUnless(GIT, "needs git")
