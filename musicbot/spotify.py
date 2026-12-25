@@ -276,11 +276,9 @@ class SpotifyPlaylist(SpotifyObject):
             raise ValueError("Invalid playlist_data, missing items key in tracks")
 
         for item in items:
-            if "track" not in item:
-                raise ValueError("Invalid playlist_data, missing track key in items")
-
-            # the track is null if Spotify no longer has it.
-            track_data = item["track"] or {}
+            # this key was renamed from `track` to `item` in February 2026.
+            # the value is null if Spotify no longer has the song.
+            track_data = item.get("item") or item.get("track") or {}
             track_type = track_data.get("type", None)
             if track_type == "track":
                 self._track_objects.append(SpotifyTrack(track_data))
@@ -545,7 +543,13 @@ class Spotify:
 
     async def get_playlist(self, list_id: str) -> Dict[str, Any]:
         """Get a playlist's info from its Spotify ID"""
-        return await self.make_api_req(f"playlists/{list_id}")
+        data = await self.make_api_req(f"playlists/{list_id}")
+        # this key was renamed from `tracks` to `items` in February 2026.
+        if "tracks" not in data and "items" in data:
+            data["tracks"] = data.pop("items")
+        if not data.get("tracks"):
+            raise SpotifyError("Spotify does not share the songs of this playlist.")
+        return data
 
     async def make_api_req(self, endpoint: str) -> Dict[str, Any]:
         """Proxy method for making a Spotify request using the correct Auth headers"""

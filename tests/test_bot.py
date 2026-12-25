@@ -23,6 +23,8 @@ from .helpers import (
     ExtendedConfigParser,
     MusicBot,
     MusicPlayerState,
+    Spotify,
+    SpotifyPlaylist,
     make_entry,
     make_info,
 )
@@ -240,10 +242,34 @@ class AutoJoinTest(BotTestCase):
         self.assertEqual(bot.get_player.await_count, len(errors))
 
 
-class SpotifyTest(unittest.TestCase):
-    def test_playlist_with_a_removed_song(self) -> None:
-        from musicbot.spotify import SpotifyPlaylist
+class SpotifyTest(unittest.IsolatedAsyncioTestCase):
+    async def test_old_and_new_playlist_format(self) -> None:
+        url = "https://open.spotify.com/playlist/p"
+        spotify: Any = Spotify("id", "secret", MagicMock())
+        track = {"type": "track", "name": "A", "uri": "spotify:track:a"}
+        for songs, song in (("tracks", "track"), ("items", "item")):
+            pages = [
+                {
+                    "type": "playlist",
+                    "name": "list",
+                    "uri": "spotify:playlist:p",
+                    songs: {
+                        "total": 2,
+                        "next": Spotify.API_BASE + "page2",
+                        "items": [{song: track}],
+                    },
+                },
+                {"items": [{song: track}], "next": None},
+            ]
+            spotify.make_api_req = AsyncMock(side_effect=pages)
+            data = await spotify.get_spotify_ytdl_data(url, process=True)
+            self.assertEqual(len(data["entries"]), 2, songs)
 
+        spotify.make_api_req = AsyncMock(return_value={"type": "playlist"})
+        with self.assertRaises(exceptions.SpotifyError):
+            await spotify.get_spotify_ytdl_data(url, process=True)
+
+    def test_playlist_with_a_removed_song(self) -> None:
         track = {"type": "track", "name": "A"}
         items = [{"track": None}, {"track": track}]
         data = {"type": "playlist", "tracks": {"items": items}}

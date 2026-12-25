@@ -52,6 +52,7 @@ from musicbot.downloader import Downloader, YtdlpResponseDict  # noqa: E402, F40
 from musicbot.entry import LocalFilePlaylistEntry  # noqa: E402
 from musicbot.player import MusicPlayer, MusicPlayerState  # noqa: E402
 from musicbot.playlist import Playlist  # noqa: E402
+from musicbot.spotify import Spotify, SpotifyPlaylist  # noqa: E402, F401
 
 
 def make_info(title: str, **extra: Any) -> YtdlpResponseDict:
