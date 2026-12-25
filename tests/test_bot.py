@@ -449,6 +449,21 @@ class AutoPlaylistTest(BotTestCase):
         await MusicBot.on_player_finished_playing(bot, player, entry=make_entry("B"))
         self.assertEqual(player.autoplaylist_failures, 0)
 
+    async def test_failed_song_is_not_in_the_history(self) -> None:
+        self.bot.config.enable_queue_history_global = True
+        self.bot.config.auto_playlist = False
+        player = self.make_player()
+        ssd = self.bot.server_data[self.guild.id]
+        with patch.object(
+            self.bot.playlist_mgr.global_history, "add_track", AsyncMock()
+        ) as add_track:
+            for error in (exceptions.FFmpegError("x"), None):
+                ssd.current_playing_url = "https://example.com/A"
+                if error:
+                    await self.bot.on_player_error(player, make_entry("A"), error)
+                await self.bot.on_player_finished_playing(player)
+                self.assertEqual(add_track.await_count, 0 if error else 1)
+
     async def test_absent_requester_is_skipped(self) -> None:
         player = self.make_player("A", "B")
         player.voice_client.channel.members = [self.owner]

@@ -1614,6 +1614,9 @@ class MusicBot(discord.Client):
                 exc_info=ex,
             )
 
+        # Do not add the song to the play history.
+        self.server_data[player.voice_client.guild.id].current_playing_url = ""
+
         # Send a message to the calling channel if we can.
         if entry and entry.channel:
             ssd = self.server_data[player.voice_client.guild.id]
