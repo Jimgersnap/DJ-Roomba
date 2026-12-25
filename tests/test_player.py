@@ -394,6 +394,14 @@ class AddSongTest(BotTestCase):
         self.assertEqual(self.queue_of(player), ["A", "X", "B", "Y", "Z"])
         self.assertLessEqual(reorder.call_count, 2)
 
+    async def test_position_of_a_stream(self) -> None:
+        playlist = self.make_player("now", "A").playlist
+        for head, expected in ((True, 1), (False, 3)):
+            _, position = await playlist.add_stream_from_info(
+                make_info("stream"), head=head
+            )
+            self.assertEqual(position, expected)
+
     async def test_web_page_link_keeps_its_author(self) -> None:
         player = self.make_player()
         info = make_info("A", extractor="generic")

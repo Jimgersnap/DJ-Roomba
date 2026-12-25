@@ -141,7 +141,7 @@ class Playlist(EventEmitter, Serializable):
             channel=channel,
         )
         self._add_entry(entry, head=head, defer_serialize=defer_serialize)
-        return entry, len(self.entries)
+        return entry, (1 if head else len(self.entries))
 
     async def add_entry_from_info(
         self,
