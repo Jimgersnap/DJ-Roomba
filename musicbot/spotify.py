@@ -328,7 +328,6 @@ class SpotifyPlaylist(SpotifyObject):
 
 
 class Spotify:
-    WEB_TOKEN_URL = "https://open.spotify.com/get_access_token?reason=transport&productType=web_player"
     OAUTH_TOKEN_URL = "https://accounts.spotify.com/api/token"
     API_BASE = "https://api.spotify.com/v1/"
     # URL_REGEX allows missing protocol scheme and region code intentionally.
@@ -336,17 +335,16 @@ class Spotify:
 
     def __init__(
         self,
-        client_id: Optional[str],
-        client_secret: Optional[str],
+        client_id: str,
+        client_secret: str,
         aiosession: aiohttp.ClientSession,
         loop: Optional[asyncio.AbstractEventLoop] = None,
     ) -> None:
         """
         Manage data and state for this Spotify API session.
         """
-        self.client_id: str = client_id or ""
-        self.client_secret: str = client_secret or ""
-        self.guest_mode: bool = client_id is None or client_secret is None
+        self.client_id: str = client_id
+        self.client_secret: str = client_secret
 
         self.aiosession = aiosession
         self.loop = loop if loop else asyncio.get_event_loop()
@@ -652,40 +650,11 @@ class Spotify:
         if self._is_token_valid() and self._token:
             return str(self._token["access_token"])
 
-        if self.guest_mode:
-            token = await self._request_guest_token()
-            if not token:
-                raise SpotifyError(
-                    "Failed to get a guest token from Spotify, please try specifying client ID and client secret"
-                )
-            try:
-                self._token = {
-                    "access_token": token["accessToken"],
-                    "expires_at": int(token["accessTokenExpirationTimestampMs"]) / 1000,
-                }
-                log.debug("Created a new Guest Mode access token.")
-            except KeyError as e:
-                self._token = None
-                raise SpotifyError(
-                    "API response did not contain the expected data. Missing key: %(raw_error)s",
-                    fmt_args={"raw_error": e},
-                ) from e
-            except (ValueError, TypeError) as e:
-                self._token = None
-                raise SpotifyError(
-                    "API response contained unexpected data.\n%(raw_error)s",
-                    fmt_args={"raw_error": e},
-                ) from e
-        else:
-            token = await self._request_token()
-            if token is None:
-                raise SpotifyError(
-                    "Requested a token from Spotify, did not end up getting one"
-                )
-            token["expires_at"] = int(time.time()) + token["expires_in"]
-            self._token = token
-            log.debug("Created a new Client Mode access token.")
-        return str(self._token["access_token"])
+        token = await self._request_token()
+        token["expires_at"] = int(time.time()) + token["expires_in"]
+        self._token = token
+        log.debug("Created a new Spotify access token.")
+        return str(token["access_token"])
 
     async def _request_token(self) -> Dict[str, Any]:
         """Obtains a token from Spotify and returns it"""
@@ -696,45 +665,9 @@ class Spotify:
                 self.OAUTH_TOKEN_URL, payload=payload, headers=headers
             )
             return r
-        except asyncio.exceptions.CancelledError as e:  # see request_guest_token()
+        except asyncio.exceptions.CancelledError as e:
             if self.max_token_tries == 0:
                 raise e
 
             self.max_token_tries -= 1
             return await self._request_token()
-
-    async def _request_guest_token(self) -> Dict[str, Any]:
-        """Obtains a web player token from Spotify and returns it"""
-        try:
-            async with self.aiosession.get(self.WEB_TOKEN_URL) as r:
-                if r.status != 200:
-                    # Note:  when status == 429 we could check for "Retry*" headers.
-                    # however, this isn't an API endpoint, so we don't get Retry data.
-                    raise SpotifyError(
-                        "API response status is not OK: [%(status)s]  %(reason)s",
-                        fmt_args={"status": r.status, "reason": r.reason},
-                    )
-
-                data = await r.json()  # type: Dict[str, Any]
-                if not isinstance(data, dict):
-                    raise SpotifyError("Response JSON did not decode to a dict!")
-
-                return data
-        except (
-            aiohttp.ClientError,
-            aiohttp.ContentTypeError,
-            JSONDecodeError,
-            SpotifyError,
-        ) as e:
-            if log.getEffectiveLevel() <= logging.DEBUG:
-                log.exception("Failed to get Spotify Guest Token.")
-            else:
-                if isinstance(e, SpotifyError):
-                    error = _L(e.message) % e.fmt_args
-                else:
-                    error = str(e)
-                log.error(
-                    "Failed to get Guest Token due to: %(raw_error)s",
-                    {"raw_error": error},
-                )
-            return {}
