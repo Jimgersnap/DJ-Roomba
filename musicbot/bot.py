@@ -3160,6 +3160,10 @@ class MusicBot(discord.Client):
 
         new_player = await self.get_player(voice_channel, create=True)
         new_player.playlist.entries = deque(saved_entries)
+        new_player.volume = player.volume
+        new_player.repeatsong = player.repeatsong
+        new_player.loopqueue = player.loopqueue
+        new_player.karaoke_mode = player.karaoke_mode
         if saved_entries:
             new_player.play()
 

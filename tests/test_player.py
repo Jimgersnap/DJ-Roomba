@@ -181,6 +181,8 @@ class ReconnectTest(BotTestCase):
     async def test_current_song_continues(self) -> None:
         old = self.make_player("A", "B")
         old._source = MagicMock(progress=42.0)
+        old.volume = 0.01
+        old.repeatsong = old.loopqueue = old.karaoke_mode = True
         new = self.make_player()
         new.play = MagicMock()  # type: ignore[method-assign]
         self.bot.players[self.guild.id] = old
@@ -191,6 +193,8 @@ class ReconnectTest(BotTestCase):
             await bot.cmd_reconnect(None, self.guild, self.user, MagicMock())
         self.assertEqual(self.queue_of(new), ["A", "B"])
         self.assertEqual(new.playlist.entries[0].start_time, 42.0)
+        self.assertEqual(new.volume, 0.01)
+        self.assertTrue(new.repeatsong and new.loopqueue and new.karaoke_mode)
         new.play.assert_called_once()
 
 
