@@ -2861,7 +2861,8 @@ class Blocklist:
         try:
             # read the original file in and remove lines with our items.
             # this is done to preserve the comments and formatting.
-            lines = self._blocklist_file.read_text(encoding="utf8").split("\n")
+            text = self._blocklist_file.read_text(encoding="utf8")
+            lines = text.removesuffix("\n").split("\n")
             with open(self._blocklist_file, "w", encoding="utf8") as f:
                 for line in lines:
                     # strip comment from line.

@@ -245,6 +245,8 @@ class BlocklistTest(BotTestCase):
         file.write_text("111111", encoding="utf8")
         UserBlocklist(file).append_items(["222222"])
         self.assertEqual(UserBlocklist(file).items, {"111111", "222222"})
+        UserBlocklist(file).remove_items(["222222"])
+        self.assertEqual(file.read_text(encoding="utf8"), "111111\n")
 
 
 class GuildTest(BotTestCase):
