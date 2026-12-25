@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+import os
 import pathlib
 import sys
 import threading
@@ -308,16 +309,21 @@ class SaveQueueTest(BotTestCase):
         self.guild.get_member.side_effect = {self.user.id: self.user}.get
         self.bot.get_channel = {5: channel, 6: MagicMock()}.get  # type: ignore
         entry = URLPlaylistEntry(player.playlist, make_info("A"), self.user, channel)
-        entry.filename = "A.opus"
+        entry.filename = "saved.opus"
         entry._is_downloaded = True
+        # the cache deletes files of songs that are still in the queue.
+        self.assertFalse(entry.is_downloaded)
+        pathlib.Path(entry.filename).touch()
+        self.addCleanup(os.unlink, entry.filename)
+        self.assertTrue(entry.is_downloaded)
         data = entry.__json__()["data"]
         for changes, save_videos, expected in (
-            ({}, True, (self.user, channel, "A.opus")),
+            ({}, True, (self.user, channel, "saved.opus")),
             ({}, False, (self.user, channel, "")),
             ({"downloaded": False}, True, (self.user, channel, "")),
-            ({"author_id": 99}, True, (None, channel, "A.opus")),
-            ({"channel_id": 6}, True, (None, None, "A.opus")),
-            ({"channel_id": None}, True, (None, None, "A.opus")),
+            ({"author_id": 99}, True, (None, channel, "saved.opus")),
+            ({"channel_id": 6}, True, (None, None, "saved.opus")),
+            ({"channel_id": None}, True, (None, None, "saved.opus")),
         ):
             with self.subTest(changes=changes, save_videos=save_videos):
                 self.bot.config.save_videos = save_videos

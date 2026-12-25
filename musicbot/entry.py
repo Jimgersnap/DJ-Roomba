@@ -572,6 +572,11 @@ class URLPlaylistEntry(FilePlaylistEntry):
             entry.filename = ""
         return entry
 
+    @property
+    def is_downloaded(self) -> bool:
+        """The cache may have deleted the file while the song was in the queue."""
+        return super().is_downloaded and os.path.isfile(self.filename)
+
     async def _ensure_entry_info(self) -> None:
         """helper to ensure this entry object has critical information"""
 
