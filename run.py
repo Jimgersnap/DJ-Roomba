@@ -1214,6 +1214,13 @@ def main() -> None:
                 retries += 1
                 continue
 
+            log.critical(
+                "The certificate of the server was refused:  %s\n"
+                "Make sure the date and time of this computer are correct.",
+                e.verify_message,
+            )
+            break
+
         except SyntaxError:
             if "-modded" in BOTVERSION:
                 log.exception(
