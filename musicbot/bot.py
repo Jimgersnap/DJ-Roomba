@@ -3077,7 +3077,7 @@ class MusicBot(discord.Client):
                 delete_after=20,
             )
 
-        if not player.is_playing:
+        if not player.current_entry:
             raise exceptions.CommandError("I'm not playing anything right now.", delete_after=20)
 
         player.repeatsong = False

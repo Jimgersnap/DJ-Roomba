@@ -89,6 +89,15 @@ class RepeatTest(BotTestCase):
                 self.assertEqual(self.queue_of(player), [])
                 self.assertIsNone(player.current_entry)
 
+    async def test_stop_while_paused(self) -> None:
+        player = self.make_player("A", "B")
+        player.pause()
+        await self.bot.cmd_stop(None, player, self.user)
+        self.assertEqual(self.queue_of(player), [])
+        self.assertTrue(player.is_stopped)
+        with self.assertRaises(exceptions.CommandError):
+            await self.bot.cmd_stop(None, player, self.user)
+
 
 class QueuePageTest(BotTestCase):
     async def pages(self, page: str, songs: int, *reactions: str) -> List[str]:
