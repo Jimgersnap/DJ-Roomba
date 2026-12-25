@@ -345,14 +345,7 @@ class ConfigAssistantTextSystem:
         This usually gets skipped when text-input is active.
         """
         key = self.scr.getch()
-
-        def empty() -> None:
-            return
-
-        if remove_callback is None:
-            remove_callback = empty
-        if add_callback is None:
-            add_callback = empty
+        callback: Optional[Callable[..., None]] = None
 
         # select previous
         if key in KEYS_NAV_PREV:
@@ -395,22 +388,23 @@ class ConfigAssistantTextSystem:
 
         # Add data
         elif key == curses.KEY_F8:
-            add_callback()
+            callback = add_callback
 
         # Remove data
         elif key == curses.KEY_F7:
-            remove_callback()
+            callback = remove_callback
 
         # Reload data
         elif key == curses.KEY_F5:
-            reload_callback()
+            callback = reload_callback
 
         # Save data
         elif key == curses.KEY_F2:
-            save_callback()
+            callback = save_callback
 
         # Go back
         elif key == KEY_ESCAPE:
+            self.edit_error_msg = ""
             if self.edit_mode == MODE_PICK_SECTION:
                 self.opt_selno = 0
                 self.sct_selno = 0
@@ -422,6 +416,14 @@ class ConfigAssistantTextSystem:
         # handle resize
         elif key == curses.KEY_RESIZE:
             self._process_resize()
+
+        if callback:
+            self.edit_error_msg = ""
+            try:
+                callback()
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                # show it, as unsaved edits would be lost if the tool stops here.
+                self.edit_error_msg = " ".join(str(e).split())
 
         return False
 
@@ -1221,6 +1223,7 @@ class ConfigAssistantTextSystem:
                 self.opt_selno = 0
                 self.winaddstr(0, 15, "Add a new command alias.")
 
+            self.winaddstr(8, 15, self.edit_error_msg, curses.color_pair(12))
             self.win.refresh()
 
             # handle getting the edited string.
@@ -1336,7 +1339,12 @@ class ConfigAssistantTextSystem:
                         flags = curses.color_pair(14)
                     self.winaddstr(i + 2, 0, f" {srv.name[:12]} ", flags)
 
-            self.winaddstr(0, 1, f"Select a server to edit. [ID: {selected_srv.id}]")
+            if self.edit_error_msg:
+                self.winaddstr(0, 1, self.edit_error_msg, curses.color_pair(12))
+            else:
+                self.winaddstr(
+                    0, 1, f"Select a server to edit. [ID: {selected_srv.id}]"
+                )
             self.win.refresh()
 
             # build info display for selected alias.

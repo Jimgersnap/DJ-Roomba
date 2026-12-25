@@ -1,0 +1,77 @@
+"""Starts the real configure tool in a terminal and presses its keys."""
+
+import os
+import pathlib
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+try:
+    import pty
+except ImportError:  # Windows
+    pty = None  # type: ignore[assignment]
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ENTER, ESCAPE, RIGHT, DOWN = "\n", "\x1b", "\x1bOC", "\x1bOB"
+F2, F5, F7, F8 = "\x1bOQ", "\x1b[15~", "\x1b[18~", "\x1b[19~"
+PERMISSIONS, ALIASES, SERVERS = ([RIGHT] * n + [ENTER] for n in (1, 2, 3))
+
+
+@unittest.skipUnless(pty, "needs a unix terminal")
+class ConfigureTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name)
+        self.config = self.root / "config"
+        self.config.mkdir()
+        for name in ("options.ini", "permissions.ini", "aliases.json"):
+            shutil.copy(ROOT / "config" / f"example_{name}", self.config / name)
+
+    def press(self, *keys: str) -> str:
+        """Press the keys, leave the tool, and return everything it has shown."""
+        main, terminal = pty.openpty()
+        env = {**os.environ, "TERM": "xterm", "LINES": "40", "COLUMNS": "150"}
+        with subprocess.Popen(
+            [sys.executable, ROOT / "configure.py", "--write-dir", self.root],
+            cwd=self.root,  # some default paths start here.
+            env=env,
+            stdin=terminal,
+            stdout=terminal,
+            stderr=terminal,
+            start_new_session=True,
+        ) as tool:
+            os.close(terminal)
+            shown = ""
+            waiting = list(keys)
+            is_ready = False
+            end = time.monotonic() + 30
+            while time.monotonic() < end:
+                try:
+                    while select.select([main], [], [], 0.15)[0]:
+                        data = os.read(main, 65536)
+                        if not data:
+                            raise EOFError
+                        shown += data.decode("utf8", "replace")
+                except (EOFError, OSError):  # the tool is gone.
+                    break
+                is_ready = is_ready or "Select configuration" in shown
+                if is_ready and tool.poll() is None:
+                    os.write(main, (waiting.pop(0) if waiting else ESCAPE).encode())
+                elif is_ready:
+                    break
+            else:
+                tool.kill()
+            os.close(main)
+        self.assertEqual((tool.returncode, waiting), (0, []), shown[-2000:])
+        return shown
+
+    def test_broken_aliases_file(self) -> None:
+        file = self.config / "aliases.json"
+        file.write_text("{broken", encoding="utf8")
+        self.assertIn("could not be read", self.press(*ALIASES, F2))
+        self.assertEqual(file.read_text(encoding="utf8"), "{broken")
