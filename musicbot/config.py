@@ -4,7 +4,6 @@ import logging
 import os
 import pathlib
 import shutil
-import sys
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -1408,7 +1407,7 @@ class Config:
             try:
                 # Check for options.ini.ini because windows.
                 ini_file = self.config_file.with_suffix(".ini.ini")
-                if sys.platform == "nt" and ini_file.is_file():
+                if ini_file.is_file():
                     shutil.move(ini_file, self.config_file)
                     log.warning(
                         "Renaming %(ini_file)s to %(option_file)s, you should probably turn file extensions on.",

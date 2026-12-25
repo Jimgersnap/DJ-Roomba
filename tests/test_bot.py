@@ -3,6 +3,7 @@
 import configparser
 import copy
 import pathlib
+import shutil
 import unittest
 from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -102,6 +103,16 @@ class SettingsTest(BotTestCase):
         self.assertEqual(saved["Default"]["OldOption"], "x")
         self.assertNotIn("InstaSkip", saved["Default"])  # has the default value
         self.assertEqual(dict(saved["DJ"]), {"maxsongs": "2"})
+
+    async def test_config_with_a_double_ending_is_found(self) -> None:
+        """Windows can hide the '.ini' when someone renames the example file."""
+        wrong_name = pathlib.Path("other/options.ini.ini")
+        wrong_name.parent.mkdir()
+        shutil.copy(self.bot.config.config_file, wrong_name)
+        with patch.object(self.bot.config, "config_file", wrong_name.with_suffix("")):
+            self.bot.config.find_config()
+        self.assertTrue(wrong_name.with_suffix("").is_file())
+        self.assertFalse(wrong_name.exists())
 
     async def test_empty_numbers_use_the_default(self) -> None:
         parser = ExtendedConfigParser()
