@@ -8785,7 +8785,7 @@ class MusicBot(discord.Client):
             log.error(
                 "Exception while handling command: %(command)s",
                 {"command": command},
-                exc_info=self.config.debug_mode,
+                exc_info=True,
             )
             if self.config.debug_mode:
                 er = ErrorResponse(
@@ -8794,7 +8794,12 @@ class MusicBot(discord.Client):
                     title=_D("Exception Error", ssd),
                     reply_to=message,
                 )
-                await self.safe_send_message(message.channel, er)
+            else:
+                er = ErrorResponse(
+                    _D("Something went wrong. The bot's log has the details.", ssd),
+                    reply_to=message,
+                )
+            await self.safe_send_message(message.channel, er)
 
         finally:
             if self.config.delete_invoking:

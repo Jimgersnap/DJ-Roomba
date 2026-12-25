@@ -32,12 +32,14 @@ from .helpers import (
 
 
 class OnMessageTest(BotTestCase):
-    async def ran(self, text: str) -> bool:
+    async def ran(self, text: str, error: Any = None) -> bool:
         """True if the message `text` runs the shuffle command."""
         calls = []
 
         async def cmd_shuffle(guild: Any) -> None:
             calls.append(guild)
+            if error:
+                raise error
 
         bot: Any = self.bot
         bot.cmd_shuffle = cmd_shuffle
@@ -58,6 +60,16 @@ class OnMessageTest(BotTestCase):
             self.assertFalse(await self.ran("xshuffle"))
             self.assertFalse(await self.ran("shuffle"))
             self.assertEqual(await self.ran("<@99> shuffle"), mentions)
+
+    async def test_unexpected_error_is_answered(self) -> None:
+        self.bot.config.debug_mode = False
+        with patch("musicbot.bot.log") as log:
+            await self.ran(f"{self.bot.config.command_prefix}shuffle", KeyError("why"))
+        self.assertTrue(log.error.call_args.kwargs["exc_info"])
+        send: Any = self.bot.safe_send_message
+        text = send.await_args.args[1].description
+        self.assertIn("Something went wrong", text)
+        self.assertNotIn("why", text)
 
 
 class SettingsTest(BotTestCase):
