@@ -90,3 +90,15 @@ class ConfigureTest(unittest.TestCase):
         self.assertIn("[Friends]", file.read_text(encoding="utf8"))
         self.press(*PERMISSIONS, *[DOWN] * 5, F7, F2)
         self.assertEqual(file.read_text(encoding="utf8").strip(), old.strip())
+
+    def test_server_options(self) -> None:
+        file = self.root / "data" / "123" / "options.json"
+        file.parent.mkdir(parents=True)
+        change_prefix = (ENTER, ENTER, "?", ENTER, F2)
+        for text in ('{"language": "xx",}', '["xx"]'):
+            file.write_text(text, encoding="utf8")
+            self.assertIn("Repair this file", self.press(*SERVERS, *change_prefix))
+            self.assertEqual(file.read_text(encoding="utf8"), text)
+        file.write_text('{"command_prefix": null}', encoding="utf8")
+        self.press(*SERVERS, *change_prefix)
+        self.assertEqual(file.read_text(encoding="utf8"), '{"command_prefix": "?"}')

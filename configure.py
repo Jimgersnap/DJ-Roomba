@@ -96,6 +96,7 @@ class ServerData:
             guild_id, DATA_GUILD_FILE_OPTIONS
         )
         self._options: Dict[str, Any] = {}
+        self.error = ""  # set if the file cannot be used.
         self.load()
 
     @property
@@ -117,19 +118,23 @@ class ServerData:
 
     def load(self) -> None:
         """Read the options.json file."""
-        parsed: Dict[str, Any] = {}
-        if not self.path.is_file():
-            self._options = parsed
-            return
-        with open(self.path, "r", encoding="utf8") as fh:
-            parsed = json.load(fh)
-            if not isinstance(parsed, dict):
-                raise TypeError("Parsed information must be of type Dict[str, Any]")
+        self.error = ""
         self.edited = False
-        self._options = parsed
+        self._options = {}
+        if not self.path.is_file():
+            return
+        try:
+            parsed = json.loads(self.path.read_text(encoding="utf8"))
+            if not isinstance(parsed, dict):
+                raise TypeError("it must contain an object")
+            self._options = parsed
+        except (OSError, ValueError, TypeError) as e:
+            self.error = f"Repair this file and press F5: {self.path} ({e})"
 
     def save(self) -> None:
         """Save the options.json file"""
+        if self.error:
+            raise RuntimeError(self.error)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         write_file(self.path, json.dumps(self._options))
         self.edited = False
@@ -1347,8 +1352,9 @@ class ConfigAssistantTextSystem:
                         flags = curses.color_pair(14)
                     self.winaddstr(i + 2, 0, f" {srv.name[:12]} ", flags)
 
-            if self.edit_error_msg:
-                self.winaddstr(0, 1, self.edit_error_msg, curses.color_pair(12))
+            error = self.edit_error_msg or selected_srv.error
+            if error:
+                self.winaddstr(0, 1, error, curses.color_pair(12))
             else:
                 self.winaddstr(
                     0, 1, f"Select a server to edit. [ID: {selected_srv.id}]"
@@ -1357,7 +1363,7 @@ class ConfigAssistantTextSystem:
 
             # build info display for selected alias.
             # Command Prefix field
-            prefix = selected_srv.get("command_prefix", " ")
+            prefix = selected_srv.get("command_prefix", " ") or " "
             self.winaddstr(2, 16, "Command Prefix:", curses.A_BOLD)
             if self.edit_mode == MODE_PICK_FIELD and self.opt_selno == 0:
                 self.winaddstr(3, 18, prefix, curses.color_pair(1))
