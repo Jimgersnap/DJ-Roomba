@@ -363,25 +363,10 @@ def register(bot: "MusicBot") -> None:
     )
     @app_commands.describe(url="Direct URL to the new avatar image.")
     async def slash_setavatar(interaction: discord.Interaction, url: str) -> None:
+        ctx = SlashContext(interaction, bot)
         await defer(interaction)
-
-        import aiohttp
-        try:
-            async with bot.session.get(url) as resp:
-                if resp.status != 200:
-                    raise exceptions.CommandError("Could not fetch image from that URL.")
-                data = await resp.read()
-            if bot.user:
-                await bot.user.edit(avatar=data)
-        except exceptions.CommandError:
-            raise
-        except Exception as e:
-            raise exceptions.CommandError(
-                "Failed to change avatar: %(error)s",
-                fmt_args={"error": str(e)},
-            ) from e
-
-        await respond(interaction, "Changed the bot's avatar.")
+        response = await bot.cmd_setavatar(ssd_=ctx.ssd, message=None, av_url=url)
+        await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
     #  /language                                                         #

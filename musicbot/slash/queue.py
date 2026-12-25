@@ -283,34 +283,17 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, position: int
     ) -> None:
         ctx = SlashContext(interaction, bot)
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
         player = await ctx.get_player()
-
-        if not player.playlist.entries:
-            raise exceptions.CommandError("There's nothing in the queue to remove.")
-
-        if position < 1 or position > len(player.playlist.entries):
-            raise exceptions.CommandError(
-                f"Invalid position. The queue has **{len(player.playlist.entries)}** song(s)."
-            )
-
-        entry = player.playlist.get_entry_at_index(position - 1)
-
-        if not ctx.permissions.remove and entry.author != ctx.author:
-            raise exceptions.PermissionsError(
-                "You can only remove songs you added yourself."
-            )
-
-        player.playlist.delete_entry_at_index(position - 1)
-        added_by = f" added by **{entry.author.name}**" if entry.author else ""
-        await respond(
-            interaction, f"Removed **{entry.title}**{added_by} from the queue."
+        response = await bot.cmd_remove(
+            ssd_=ctx.ssd,
+            user_mentions=[],
+            author=ctx.author,
+            permissions=ctx.permissions,
+            player=player,
+            leftover_args=[],
+            position=str(position),
         )
+        await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
     #  /promote                                                          #
@@ -354,23 +337,10 @@ def register(bot: "MusicBot") -> None:
     ) -> None:
         ctx = SlashContext(interaction, bot)
         player = await ctx.get_player()
-        queue_len = len(player.playlist.entries)
-
-        if not player.current_entry:
-            raise exceptions.CommandError(
-                "There are no songs queued. Queue something with `/play`."
-            )
-
-        for pos, label in [(from_position, "from"), (to_position, "to")]:
-            if pos < 1 or pos > queue_len:
-                raise exceptions.CommandError(
-                    f"The {label} position ({pos}) is outside the queue range (1–{queue_len})."
-                )
-
-        song = player.playlist.delete_entry_at_index(from_position - 1)
-        player.playlist.insert_entry_at_index(to_position - 1, song)
-
-        await respond(
-            interaction,
-            f"Moved **{song.title}** from position {from_position} to {to_position}.",
+        response = await bot.cmd_move(
+            ssd_=ctx.ssd,
+            player=player,
+            command=str(from_position),
+            leftover_args=[str(to_position)],
         )
+        await invoke_response(interaction, response)

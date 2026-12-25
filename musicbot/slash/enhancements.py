@@ -84,62 +84,18 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(url="Stream URL to add to the queue.")
     async def slash_stream(interaction: discord.Interaction, url: str) -> None:
         ctx = SlashContext(interaction, bot)
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
         await defer(interaction)
-
         player = await ctx.get_player()
-
-        if (
-            ctx.permissions.max_songs
-            and player.playlist.count_for_user(ctx.author) >= ctx.permissions.max_songs
-        ):
-            raise exceptions.PermissionsError(
-                "You have reached your enqueued song limit (%(max)s)",
-                fmt_args={"max": ctx.permissions.max_songs},
-            )
-
-        if player.karaoke_mode and not ctx.permissions.bypass_karaoke_mode:
-            raise exceptions.PermissionsError(
-                "Karaoke mode is enabled, please try again when it's disabled."
-            )
-
-        try:
-            info = await bot.downloader.extract_info(
-                url, download=False, process=True, as_stream=True
-            )
-        except Exception as e:
-            log.exception("Failed to get info from stream: %s", url)
-            raise exceptions.CommandError(
-                "Failed to extract stream info: %(error)s",
-                fmt_args={"error": str(e)},
-            ) from e
-
-        if info.has_entries:
-            raise exceptions.CommandError("Streaming playlists is not supported.")
-
-        bot._do_song_blocklist_check(info.url)
-        if info.url != info.title:
-            bot._do_song_blocklist_check(info.title)
-
-        await player.playlist.add_stream_from_info(
-            info,
+        response = await bot.cmd_stream(
+            ssd_=ctx.ssd,
+            player=player,
             channel=interaction.channel,
             author=ctx.author,
-            head=False,
+            permissions=ctx.permissions,
+            message=None,
+            song_url=url,
         )
-
-        if player.is_stopped:
-            player.play()
-
-        await respond(
-            interaction,
-            f"Connected to the stream. **{info.title}**\n\nEnd the stream with `/skip`.",
-        )
+        await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
     #  /autoplaylist                                                     #

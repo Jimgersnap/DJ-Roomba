@@ -120,6 +120,19 @@ class FakeVoiceClient:
             after()
 
 
+class FakeTyping:
+    """Works with both `await` and `async with`, like the real one."""
+
+    def __await__(self) -> Any:
+        return iter(())
+
+    async def __aenter__(self) -> None:
+        pass
+
+    async def __aexit__(self, *_args: Any) -> None:
+        pass
+
+
 def make_member(user_id: int) -> Any:
     member = MagicMock(spec=discord.Member, id=user_id, roles=[], bot=False)
     member.name = f"user{user_id}"
@@ -135,7 +148,7 @@ def make_interaction(bot: MusicBot, user: Any, guild: Any, data: Dict[str, Any])
     inter.user = user
     inter.guild = guild
     inter.channel = MagicMock(spec=discord.TextChannel, id=5, guild=guild)
-    inter.channel.typing = AsyncMock()
+    inter.channel.typing.return_value = FakeTyping()
     inter.channel_id = 5
     inter.data = data
     inter.type = discord.InteractionType.application_command

@@ -82,6 +82,32 @@ class SlashSmokeTest(BotTestCase):
                     pass  # these are shown to the user, or close the bot.
 
 
+class QueueCommandTest(BotTestCase):
+    async def run_command(self, name: str, user: Any, **args: Any) -> str:
+        inter = make_interaction(self.bot, user, self.guild, {"name": name})
+        await self.bot.tree.get_command(name).callback(inter, **args)
+        return str(inter.sent[-1])
+
+    async def test_move_and_remove(self) -> None:
+        player = self.make_player("A", "B", "C", "D")
+        await self.run_command("move", self.user, from_position=3, to_position=1)
+        self.assertEqual(self.queue_of(player), ["D", "B", "C"])
+        await self.run_command("removequeue", self.user, position=2)
+        self.assertEqual(self.queue_of(player), ["D", "C"])
+
+    async def test_skip_needs_the_same_votes_as_the_button(self) -> None:
+        player = self.make_player("A", "B")
+        self.bot.config.skips_required = 3
+        self.bot.config.skip_ratio_required = 0.5
+        player.voice_client.channel.members = [make_member(n) for n in range(2, 7)]
+        # half of 5 people is rounded up to 3 votes.
+        for voter in player.voice_client.channel.members[:3]:
+            self.assertEqual(player.current_entry.title, "A")
+            voter.voice.channel = self.user.voice.channel
+            await self.run_command("skip", voter)
+        self.assertIsNone(player.current_entry)
+
+
 class PermissionTest(BotTestCase):
     async def check(self, name: str, user: Any, **data: Any) -> bool:
         inter = make_interaction(self.bot, user, self.guild, {"name": name, **data})

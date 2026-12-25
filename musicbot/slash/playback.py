@@ -98,27 +98,9 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_stop(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
         player = await ctx.get_player()
-
-        if not player.is_playing:
-            raise exceptions.CommandError("I'm not playing anything right now.")
-
-        player.repeatsong = False
-        player.loopqueue = False
-        player.skip()
-        player.playlist.clear()
-
-        await respond(
-            interaction,
-            f"Stopped playback and cleared the queue in `{player.voice_client.channel.name}`.\n"
-            "Start a new session with `/play`.",
-        )
+        response = await bot.cmd_stop(ssd_=ctx.ssd, player=player, author=ctx.author)
+        await invoke_response(interaction, response)
 
     # ------------------------------------------------------------------ #
     #  /skip                                                               #
@@ -133,102 +115,18 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, force: bool = False
     ) -> None:
         ctx = SlashContext(interaction, bot)
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
         player = await ctx.get_player()
-        ssd = ctx.ssd
-
-        if player.is_stopped:
-            raise exceptions.CommandError("I'm not playing anything to skip.")
-
-        if not player.current_entry:
-            next_entry = player.playlist.peek()
-            if next_entry:
-                if next_entry.is_downloading:
-                    raise exceptions.CommandError(
-                        f"**{next_entry.title}** is still downloading, please wait."
-                    )
-                if next_entry.is_downloaded:
-                    raise exceptions.CommandError(
-                        "The next song will be played shortly. Please wait."
-                    )
-            raise exceptions.CommandError(
-                "Something odd is happening. Try restarting the bot if this persists."
-            )
-
-        current_entry = player.current_entry
-        entry_author_id = current_entry.author.id if current_entry.author else 0
-
-        permission_force_skip = ctx.permissions.instaskip or (
-            bot.config.allow_author_skip and ctx.author.id == entry_author_id
+        response = await bot.cmd_skip(
+            ssd_=ctx.ssd,
+            guild=ctx.require_guild(),
+            player=player,
+            author=ctx.author,
+            message=None,
+            permissions=ctx.permissions,
+            voice_channel=player.voice_client.channel,
+            param="force" if force else "",
         )
-
-        if permission_force_skip and (force or bot.config.legacy_skip):
-            if not ctx.permissions.skip_looped and player.repeatsong:
-                raise exceptions.PermissionsError(
-                    "You do not have permission to force skip a looped song."
-                )
-
-            guild = ctx.require_guild()
-            if (
-                bot.config.enable_queue_history_global
-                or bot.config.enable_queue_history_guilds
-            ):
-                bot.server_data[guild.id].current_playing_url = ""
-
-            if player.repeatsong:
-                player.repeatsong = False
-            player.skip()
-            await respond(
-                interaction, f"Force skipped **{current_entry.title}**."
-            )
-            return
-
-        if not permission_force_skip and force:
-            raise exceptions.PermissionsError(
-                "You do not have permission to force skip."
-            )
-
-        # Vote skip — track by user ID only (no message reference for slash commands).
-        voice_channel = player.voice_client.channel
-        num_voice = sum(
-            1
-            for m in voice_channel.members
-            if not m.bot and not m.voice.deaf and not m.voice.self_deaf
-        ) or 1
-
-        player.skip_state.skippers.add(ctx.author.id)
-        num_skips = sum(
-            1
-            for m in voice_channel.members
-            if m.id in player.skip_state.skippers
-        )
-
-        skips_required = min(
-            bot.config.skips_required,
-            round(num_voice * bot.config.skip_ratio_required),
-        )
-
-        if num_skips >= skips_required:
-            if player.repeatsong:
-                player.repeatsong = False
-            player.skip()
-            await respond(
-                interaction,
-                f"Skipped **{current_entry.title}** — enough votes to skip "
-                f"({num_skips}/{skips_required}).",
-            )
-        else:
-            skips_remaining = skips_required - num_skips
-            await respond(
-                interaction,
-                f"Your vote to skip **{current_entry.title}** has been added.\n"
-                f"{skips_remaining} more vote(s) needed.",
-            )
+        await invoke_response(interaction, response)
 
     # ------------------------------------------------------------------ #
     #  /volume                                                             #

@@ -12,7 +12,7 @@ from discord import app_commands
 
 from musicbot import exceptions
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond
+from musicbot.slash.responses import defer, invoke_response
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -114,35 +114,13 @@ def register(bot: "MusicBot") -> None:
                 "This command requires you to be in a server."
             )
 
-        followed_user = bot.server_data[guild.id].follow_user
-
-        # If already following, toggle off or switch.
-        if followed_user is not None:
-            if followed_user.id == ctx.author.id:
-                bot.server_data[guild.id].follow_user = None
-                await respond(
-                    interaction,
-                    f"No longer following `{ctx.author.name}`.",
-                )
-                return
-
-            bot.server_data[guild.id].follow_user = ctx.author
-            await respond(
-                interaction,
-                f"Now following `{ctx.author.name}` between voice channels.",
-            )
-            return
-
-        # Owner can target another member; everyone else follows themselves.
-        target = ctx.author
-        if ctx.author.id == bot.config.owner_id and user is not None:
-            target = user
-
-        bot.server_data[guild.id].follow_user = target
-        await respond(
-            interaction,
-            f"Will follow `{target.name}` between voice channels.",
+        response = await bot.cmd_follow(
+            ssd_=ctx.ssd,
+            guild=guild,
+            author=ctx.author,
+            user_mentions=[user] if user else [],
         )
+        await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
     #  /karaoke                                                          #

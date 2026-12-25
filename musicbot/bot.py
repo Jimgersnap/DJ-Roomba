@@ -4397,8 +4397,6 @@ class MusicBot(discord.Client):
         self,
         ssd_: Optional[GuildSpecificData],
         player: MusicPlayer,
-        guild: discord.Guild,
-        channel: MessageableChannel,
         command: str,
         leftover_args: List[str],
     ) -> CommandResponse:
@@ -4427,21 +4425,16 @@ class MusicBot(discord.Client):
                     "That position is outside the queue range."
                 )
 
-        await self.safe_send_message(
-            channel,
-            Response(
-                _D(
-                    "Successfully moved song from position %(from)s in queue to position %(to)s!",
-                    self.server_data[guild.id],
-                )
-                % {"from": indexes[0] + 1, "to": indexes[1] + 1},
-            ),
-        )
-
         song = player.playlist.delete_entry_at_index(indexes[0])
 
         player.playlist.insert_entry_at_index(indexes[1], song)
-        return None
+        return Response(
+            _D(
+                "Successfully moved song from position %(from)s in queue to position %(to)s!",
+                ssd_,
+            )
+            % {"from": indexes[0] + 1, "to": indexes[1] + 1},
+        )
 
     # Not a command :)
     async def _cmd_play_compound_link(
@@ -7623,7 +7616,7 @@ class MusicBot(discord.Client):
     async def cmd_setavatar(
         self,
         ssd_: Optional[GuildSpecificData],
-        message: discord.Message,
+        message: Optional[discord.Message],
         av_url: str = "",
     ) -> CommandResponse:
         """
@@ -7631,7 +7624,7 @@ class MusicBot(discord.Client):
         """
 
         url = self.downloader.get_url_or_none(av_url)
-        if message.attachments:
+        if message and message.attachments:
             thing = message.attachments[0].url
         elif url:
             thing = url
