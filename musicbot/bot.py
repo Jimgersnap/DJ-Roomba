@@ -4920,7 +4920,7 @@ class MusicBot(discord.Client):
 
         if (
             permissions.max_songs
-            and player.playlist.count_for_user(author) > permissions.max_songs
+            and player.playlist.count_for_user(author) >= permissions.max_songs
         ):
             raise exceptions.PermissionsError(
                 "You have reached your playlist item limit (%(max)s)",

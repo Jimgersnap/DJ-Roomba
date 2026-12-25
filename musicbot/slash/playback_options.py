@@ -268,7 +268,7 @@ def register(bot: "MusicBot") -> None:
 
         if (
             ctx.permissions.max_songs
-            and player.playlist.count_for_user(ctx.author) > ctx.permissions.max_songs
+            and player.playlist.count_for_user(ctx.author) >= ctx.permissions.max_songs
         ):
             raise exceptions.PermissionsError(
                 "You have reached your playlist item limit (%(max)s)",

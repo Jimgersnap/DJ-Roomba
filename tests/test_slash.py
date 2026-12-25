@@ -144,6 +144,25 @@ class QueueCommandTest(BotTestCase):
         self.assertEqual(self.queue_of(player), ["B", "A"])
         self.assertEqual(song.start_time, 0)
 
+    async def test_search_stops_at_the_song_limit(self) -> None:
+        player = self.make_player("A", "B", "C")
+        permissions = self.bot.permissions.for_user(self.user)
+        permissions.max_songs = 2
+        text = "You have reached your playlist item limit"
+        with self.assertRaisesRegex(exceptions.PermissionsError, text):
+            await self.run_command("search", self.user, query="song")
+        with self.assertRaisesRegex(exceptions.PermissionsError, text):
+            await self.bot.cmd_search(
+                None,
+                MagicMock(),
+                player,
+                MagicMock(),
+                self.guild,
+                self.user,
+                permissions,
+                ["song"],
+            )
+
     async def test_song_length_limit(self) -> None:
         player = self.make_player("A")
         self.bot.permissions.for_user(self.user).max_song_length = 210
