@@ -3793,6 +3793,12 @@ class MusicBot(discord.Client):
                     player = await self.get_player(voice_channel, create=True)
                 else:
                     player = _player
+                permissions = self.permissions.for_user(author)
+                if player.karaoke_mode and not permissions.bypass_karaoke_mode:
+                    raise exceptions.PermissionsError(
+                        "Karaoke mode is enabled, please try again when its disabled!",
+                    )
+                await self._do_playlist_checks(player, author, info)
                 entries, _pos = await player.playlist.import_from_info(
                     info,
                     head=False,

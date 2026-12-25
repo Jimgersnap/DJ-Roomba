@@ -12,7 +12,7 @@ from aiohttp import web
 
 from musicbot import exceptions
 
-from .helpers import BotTestCase, MusicBot, make_entry, make_info
+from .helpers import BotTestCase, MusicBot, MusicPlayerState, make_entry, make_info
 
 
 class OnMessageTest(BotTestCase):
@@ -331,6 +331,46 @@ class AutoPlaylistTest(BotTestCase):
             file.read_text(encoding="utf8"),
             "# my songs\n# Removed # song1\n# Removed # song2\n",
         )
+
+    async def test_queue_respects_song_limits(self) -> None:
+        file = pathlib.Path("config/playlists/many.txt")
+        file.parent.mkdir(exist_ok=True)
+        urls = [f"https://youtu.be/{n:011d}" for n in range(20)]
+        file.write_text("\n".join(urls), encoding="utf8")
+        player = self.make_player()
+        player.state = MusicPlayerState.PLAYING
+        permissions = self.bot.permissions.for_user(self.user)
+
+        async def queue() -> None:
+            await self.bot.cmd_autoplaylist(
+                None,
+                self.guild,
+                self.user,
+                MagicMock(),
+                MagicMock(),
+                None,  # type: ignore[arg-type]
+                player,
+                player,
+                option="queue",
+                opt_url="many",
+            )
+
+        permissions.max_songs = 8
+        with self.assertRaises(exceptions.PermissionsError):
+            await queue()
+        permissions.max_songs = 20
+        permissions.allow_playlists = False
+        with self.assertRaises(exceptions.PermissionsError):
+            await queue()
+        permissions.allow_playlists = True
+        player.karaoke_mode = True
+        permissions.bypass_karaoke_mode = False
+        with self.assertRaises(exceptions.PermissionsError):
+            await queue()
+        self.assertEqual(self.queue_of(player), [])
+        player.karaoke_mode = False
+        await queue()
+        self.assertEqual(len(player.playlist.entries), 20)
 
     async def test_failed_downloads_keep_all_songs(self) -> None:
         self.bot.config.auto_playlist = True
