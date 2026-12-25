@@ -1193,7 +1193,11 @@ case $DISTRO_NAME in
 # Legacy installer, needs testing.
 *"Darwin"*)
     if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
-        /usr/bin/ruby -e "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install)"
+        if ! command -v brew > /dev/null ; then
+            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+            # brew is not in PATH yet:  /opt/homebrew is for Apple silicon, /usr/local for Intel.
+            eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
+        fi
         brew update
         xcode-select --install
         brew install python
