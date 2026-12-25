@@ -41,6 +41,15 @@ class OnMessageTest(BotTestCase):
 
 
 class SettingsTest(BotTestCase):
+    async def test_example_config_limits_the_cache(self) -> None:
+        from musicbot.config import ConfigDefaults as defaults
+
+        config = self.bot.config
+        self.assertEqual(config.storage_limit_bytes, 5 * 1024**3)
+        self.assertEqual(config.storage_limit_bytes, defaults.storage_limit_bytes)
+        self.assertFalse(config.storage_retain_autoplay)
+        self.assertFalse(defaults.storage_retain_autoplay)
+
     async def test_user_agent(self) -> None:
         headers = self.bot.downloader.http_req_headers
         for setting, is_kept in (("my agent", True), ("", False)):

@@ -1566,8 +1566,8 @@ class ConfigDefaults:
     skips_required: int = 4
     skip_ratio_required: float = 0.5
     save_videos: bool = True
-    storage_retain_autoplay: bool = True
-    storage_limit_bytes: int = 0
+    storage_retain_autoplay: bool = False
+    storage_limit_bytes: int = 5 * 1024**3
     storage_limit_days: int = 0
     now_playing_mentions: bool = False
     auto_summon: bool = True
