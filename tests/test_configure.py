@@ -75,3 +75,18 @@ class ConfigureTest(unittest.TestCase):
         file.write_text("{broken", encoding="utf8")
         self.assertIn("could not be read", self.press(*ALIASES, F2))
         self.assertEqual(file.read_text(encoding="utf8"), "{broken")
+
+    def test_add_permission_group(self) -> None:
+        file = self.config / "permissions.ini"
+        old = file.read_text(encoding="utf8")
+        for name in ("", "DEFAULT", "DJ"):
+            keys = [name] if name else []
+            self.assertIn("cannot be used", self.press(*PERMISSIONS, F8, *keys, ENTER))
+            self.assertEqual(file.read_text(encoding="utf8"), old)
+        self.press(*PERMISSIONS, F8, "Friends", ENTER)
+        self.assertIn("[Friends]", file.read_text(encoding="utf8"))
+        # a removed group is only gone after saving.
+        self.press(*PERMISSIONS, *[DOWN] * 5, F7)
+        self.assertIn("[Friends]", file.read_text(encoding="utf8"))
+        self.press(*PERMISSIONS, *[DOWN] * 5, F7, F2)
+        self.assertEqual(file.read_text(encoding="utf8").strip(), old.strip())

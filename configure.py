@@ -923,14 +923,22 @@ class ConfigAssistantTextSystem:
         def add_callback() -> None:
             if not self.mgr_perms:
                 return
+            # the file is loaded again after the new group was saved.
+            if self.edited_perms:
+                raise RuntimeError("Save or reload your changes first.")
             self.win.clear()
             self.winaddstr(0, 1, "Enter a name for the new group:", curses.A_BOLD)
             self.winaddstr(1, 1, " " * (max_x - 2))
             self.win.refresh()
             new_name = self.get_text_input(1, 40, 4, 1)
+            # DEFAULT has a special meaning in INI files.
+            if new_name in ("", "DEFAULT", *groups):
+                raise RuntimeError(f"This name cannot be used: '{new_name}'")
             self.mgr_perms.add_group(new_name)
-            self.mgr_perms.save_group(new_name)
+            is_saved = self.mgr_perms.save_group(new_name)
             reload_callback()
+            if not is_saved:
+                raise RuntimeError(f"The group could not be saved: {new_name}")
             self.sct_selno = groups.index(new_name)
 
         while True:
