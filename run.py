@@ -134,7 +134,10 @@ class GIT:
             if not git_bin:
                 return ("", "")
 
-            gitbytes = subprocess.check_output([git_bin, "fetch", "--dry-run"])
+            # git prints this to stderr.
+            gitbytes = subprocess.check_output(
+                [git_bin, "fetch", "--dry-run"], stderr=subprocess.STDOUT
+            )
             lines = gitbytes.decode("utf8").split("\n")
             for line in lines:
                 parts = line.split()
