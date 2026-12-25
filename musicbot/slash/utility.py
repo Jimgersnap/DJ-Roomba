@@ -13,7 +13,6 @@ from discord import app_commands
 from musicbot import exceptions
 from musicbot.constants import (
     VERSION as BOTVERSION,
-    DEFAULT_BOT_NAME,
     MUSICBOT_EMBED_COLOR_NORMAL,
 )
 from musicbot.entry import StreamPlaylistEntry

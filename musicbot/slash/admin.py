@@ -195,7 +195,7 @@ def register(bot: "MusicBot") -> None:
         mode: Optional[app_commands.Choice[str]] = None,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        guild = ctx.require_guild()
+        ctx.require_guild()
 
         opt = mode.value if mode else "soft"
         _player = ctx.get_player_in()

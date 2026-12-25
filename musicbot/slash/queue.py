@@ -14,7 +14,7 @@ from discord import app_commands
 from musicbot import exceptions
 from musicbot.constants import MUSICBOT_EMBED_COLOR_NORMAL
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, report_error, respond, respond_with_embed, schedule_delete
+from musicbot.slash.responses import invoke_response, report_error, respond, respond_with_embed, schedule_delete
 from musicbot.utils import format_song_duration
 
 if TYPE_CHECKING:

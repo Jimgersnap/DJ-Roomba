@@ -5,7 +5,7 @@ Slash commands — Phase 4: playback options.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, Optional
 
 import discord
 from discord import app_commands
@@ -13,7 +13,7 @@ from discord import app_commands
 from musicbot import exceptions
 from musicbot.constants import MUSICBOT_EMBED_COLOR_NORMAL
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond, schedule_delete
+from musicbot.slash.responses import defer, invoke_response, schedule_delete
 from musicbot.utils import format_song_duration
 
 if TYPE_CHECKING:

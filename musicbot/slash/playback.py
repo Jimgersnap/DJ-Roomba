@@ -12,7 +12,7 @@ from discord import app_commands
 
 from musicbot import exceptions
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond_error
+from musicbot.slash.responses import defer, invoke_response
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
