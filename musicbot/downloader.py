@@ -3,13 +3,16 @@ import copy
 import datetime
 import functools
 import hashlib
+import ipaddress
 import logging
 import os
 import pathlib
+import socket
 from collections import UserDict
 from concurrent.futures import ThreadPoolExecutor
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
+from urllib.parse import urljoin, urlparse
 
 import aiohttp
 import yt_dlp as youtube_dl  # type: ignore[import-untyped]
@@ -20,7 +23,7 @@ from yt_dlp.utils import DownloadError  # type: ignore[import-untyped]
 from yt_dlp.utils import UnsupportedError
 
 from .constants import DEFAULT_MAX_INFO_REQUEST_TIMEOUT
-from .exceptions import ExtractionError, MusicbotException
+from .exceptions import ExtractionError, MusicbotException, PermissionsError
 from .i18n import _L
 from .spotify import Spotify
 from .utils import check_extractor
@@ -288,22 +291,67 @@ class Downloader:
             headers = {"X-INVALID-URL": url}
         return headers
 
-    async def _get_headers(  # pylint: disable=dangerous-default-value
+    async def _check_host(self, url: str) -> None:
+        """
+        Refuse a link to this computer or its network, unless the config allows it.
+        Everyone in a server can send links, but not everyone should be able to
+        make the bot talk to the router or other devices at home.
+
+        :raises: musicbot.exceptions.PermissionsError
+        """
+        host = urlparse(url).hostname
+        if self.bot.config.allow_local_links or not host:
+            return
+        try:
+            found = await asyncio.get_running_loop().getaddrinfo(
+                host, None, type=socket.SOCK_STREAM
+            )
+        except (OSError, UnicodeError):
+            return  # there is no such host, so nothing can be reached.
+        for *_, address in found:
+            ip = ipaddress.ip_address(address[0])
+            ip = getattr(ip, "ipv4_mapped", None) or ip
+            if not ip.is_global:
+                raise PermissionsError(
+                    "Links to the home network of the bot are not allowed."
+                )
+
+    async def check_link(self, url: str) -> None:
+        """
+        Refuse a link that leads or redirects to the network of the bot.
+        A server can still answer yt-dlp in another way than this request, so
+        this is no complete protection against someone with their own server.
+
+        :raises: musicbot.exceptions.PermissionsError
+        """
+        if self.bot.config.allow_local_links or not self.bot.session:
+            return
+        try:
+            await self._get_headers(
+                self.bot.session, url, timeout=5, req_headers=self.http_req_headers
+            )
+        except (
+            asyncio.TimeoutError,
+            ExtractionError,
+            OSError,
+            ValueError,
+            aiohttp.ClientError,
+        ):
+            log.debug("Could not check link for redirects:  %s", url)
+
+    async def _get_headers(
         self,
         session: aiohttp.ClientSession,
         url: str,
         *,
-        timeout: int = 10,
-        allow_redirects: bool = True,
-        req_headers: Dict[str, Any] = {},
-    ) -> Union["CIMultiDictProxy[str]", None]:
+        timeout: int,
+        req_headers: Dict[str, Any],
+    ) -> "CIMultiDictProxy[str]":
         """
         Uses given aiohttp `session` to fetch HEAD of given `url` without making
-        any checks if the URL is valid.
-        If `headerfield` is set, only the given header field is returned.
+        any checks if the URL is valid. Redirects are followed.
 
         :param: timeout:  Set a different timeout for the HEAD request.
-        :param: allow_redirect:  Follow "Location" headers through, on by default.
         :param: req_headers:  Set a collection of headers to send with the HEAD request.
 
         :returns:  A case-insensitive multidict instance, not serializable.
@@ -312,16 +360,24 @@ class Downloader:
             For errors handled internally by aiohttp.
         :raises:  OSError
             For errors not handled by aiohttp.
+        :raises:  musicbot.exceptions.PermissionsError
+            If the link or a redirect leads to the network of the bot.
         """
         req_timeout = aiohttp.ClientTimeout(total=timeout)
-        async with session.head(
-            url,
-            timeout=req_timeout,
-            allow_redirects=allow_redirects,
-            headers=req_headers,
-            proxy=self.bot.config.ytdlp_proxy,
-        ) as response:
-            return response.headers
+        for _ in range(10):
+            await self._check_host(url)
+            async with session.head(
+                url,
+                timeout=req_timeout,
+                allow_redirects=False,
+                headers=req_headers,
+                proxy=self.bot.config.ytdlp_proxy,
+            ) as response:
+                location = response.headers.get("Location", "")
+                if response.status not in (301, 302, 303, 307, 308) or not location:
+                    return response.headers
+                url = urljoin(str(response.url), location)
+        raise ExtractionError("Too many redirects.")
 
     async def extract_info(
         self, song_subject: str, *args: Any, **kwargs: Any
@@ -355,6 +411,7 @@ class Downloader:
         :raises: yt_dlp.networking.exceptions.RequestError
             as a base exception for any networking errors raised by yt_dlp.
         """
+        # check_link() can also raise a PermissionsError here.
         # handle local media playback without ever touching ytdl and friends.
         # We do this here so auto playlist features can take advantage of this as well.
         if self.bot.config.enable_local_media and song_subject.lower().startswith(
@@ -365,6 +422,10 @@ class Downloader:
         if song_subject.lower().startswith("mbapl://"):
             log.debug("AutoPlaylist requested:  %s", song_subject)
             return await self._return_autoplaylist(song_subject)
+
+        link = self.get_url_or_none(song_subject)
+        if link:
+            await self.check_link(link)
 
         # Hash the URL for use as a unique ID in file paths.
         # but ignore services with multiple URLs for the same media.

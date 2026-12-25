@@ -609,6 +609,18 @@ class Config:
             ),
         )
 
+        self.allow_local_links: bool = self.register.init_option(
+            section="Playback",
+            option="AllowLocalNetworkLinks",
+            dest="allow_local_links",
+            default=ConfigDefaults.allow_local_links,
+            getter="getboolean",
+            comment=_Dd(
+                "Allow links to devices in the same network as DJ-Roomba, such as a home media server.\n"
+                "When enabled, everyone who can use the play command can reach those devices."
+            ),
+        )
+
         self.auto_unpause_on_play: bool = self.register.init_option(
             section="Playback",
             option="UnpausePlayerOnPlay",
@@ -1610,6 +1622,7 @@ class ConfigDefaults:
     defaultround_robin_queue: bool = False
     enable_network_checker: bool = False
     enable_local_media: bool = False
+    allow_local_links: bool = False
     enable_queue_history_global: bool = False
     enable_queue_history_guilds: bool = False
     auto_unpause_on_play: bool = False

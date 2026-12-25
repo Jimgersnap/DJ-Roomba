@@ -3,10 +3,12 @@
 import copy
 import pathlib
 import unittest
-from typing import Any
+from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import aiohttp
 import discord
+from aiohttp import web
 
 from musicbot import exceptions
 
@@ -143,6 +145,77 @@ class SpotifyTest(unittest.TestCase):
         items = [{"track": None}, {"track": track}]
         data = {"type": "playlist", "tracks": {"items": items}}
         self.assertEqual(SpotifyPlaylist(data).tracks_loaded, 1)
+
+
+class LocalNetworkTest(BotTestCase):
+    """The hosts `home` and `localhost` are in the network of the bot."""
+
+    async def asyncSetUp(self) -> None:
+        await super().asyncSetUp()
+        self.opened: List[str] = []
+        self.bot.downloader._filtered_extract_info = AsyncMock(  # type: ignore
+            side_effect=lambda url, **_: self.opened.append(url) or {"url": url}
+        )
+
+        async def answer(request: web.Request) -> web.Response:
+            headers = {"/bad": "http://home/admin", "/good": "/song"}
+            to = headers.get(request.path)
+            return web.Response(
+                status=302 if to else 200, headers={"Location": to or ""}
+            )
+
+        app = web.Application()
+        app.router.add_route("*", "/{path:.*}", answer)
+        self.runner = web.AppRunner(app)
+        await self.runner.setup()
+        site = web.TCPSite(self.runner, "127.0.0.1", 0)
+        await site.start()
+        # 127.0.0.1 plays the internet here.
+        self.server = f"http://127.0.0.1:{self.runner.addresses[0][1]}"
+        self.bot.session = aiohttp.ClientSession()
+
+        async def getaddrinfo(host: str, *_: Any, **__: Any) -> Any:
+            local = {"home": "192.168.1.1", "localhost": "::ffff:127.0.0.1"}
+            return [(0, 0, 0, "", (local.get(host, "8.8.8.8"), 0))]
+
+        self.bot.loop.getaddrinfo = getaddrinfo  # type: ignore
+
+    async def asyncTearDown(self) -> None:
+        await self.bot.session.close()
+        await self.runner.cleanup()
+
+    async def test_links(self) -> None:
+        for link, is_allowed in (
+            ("http://home/admin", False),
+            ("http://localhost/", False),
+            (f"{self.server}/song", True),
+            (f"{self.server}/good", True),
+            (f"{self.server}/bad", False),
+        ):
+            with self.subTest(link=link):
+                self.opened.clear()
+                try:
+                    await self.bot.downloader.extract_info(link, download=False)
+                except exceptions.PermissionsError:
+                    self.assertFalse(is_allowed)
+                self.assertEqual(self.opened, [link] if is_allowed else [])
+
+        self.bot.config.allow_local_links = True
+        self.bot.downloader.get_url_headers = AsyncMock()  # type: ignore
+        await self.bot.downloader.extract_info("http://home/admin", download=False)
+
+    async def test_stream_needs_a_link(self) -> None:
+        with self.assertRaises(exceptions.CommandError):
+            await self.bot.cmd_stream(
+                None,
+                self.make_player(),
+                MagicMock(),
+                self.user,
+                self.bot.permissions.for_user(self.user),
+                None,
+                "home/admin",
+            )
+        self.assertEqual(self.opened, [])
 
 
 class LocalMediaTest(BotTestCase):

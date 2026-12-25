@@ -1499,6 +1499,13 @@ class MusicBot(discord.Client):
                     failed.append((song_url, e))
                     continue
 
+                except exceptions.PermissionsError as e:
+                    log.warning(
+                        'Skipped auto playlist song "%(url)s":  %(reason)s',
+                        {"url": song_url, "reason": _L(e.message) % e.fmt_args},
+                    )
+                    continue
+
                 except exceptions.MusicbotException:
                     log.exception(
                         "DJ-Roomba needs to stop the auto playlist extraction and bail."
@@ -4797,6 +4804,12 @@ class MusicBot(discord.Client):
         """
         Tries to add media to the queue as a stream entry type.
         """
+
+        # yt-dlp guesses what other text means, and could open any address.
+        if not self.downloader.get_url_or_none(song_url) and not (
+            self.config.enable_local_media and song_url.lower().startswith("file://")
+        ):
+            raise exceptions.CommandError("The supplied song link is invalid")
 
         await self._do_cmd_unpause_check(player, channel, author, message)
 
