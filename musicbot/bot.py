@@ -8134,6 +8134,7 @@ class MusicBot(discord.Client):
         git_status = ""
         pip_status = ""
         updates = False
+        failed = False
 
         await channel.typing()
 
@@ -8159,6 +8160,7 @@ class MusicBot(discord.Client):
                 ) % {"branch": branch_name}
                 updates = True
         except (OSError, ValueError, ConnectionError, RuntimeError):
+            failed = True
             log.exception("Failed while checking for updates via git command.")
             git_status = _D("Error while checking, see logs for details.", ssd_)
 
@@ -8202,11 +8204,14 @@ class MusicBot(discord.Client):
             else:
                 pip_status = _D("No updates for dependencies found.", ssd_)
         except (OSError, ValueError, ConnectionError):
+            failed = True
             log.exception("Failed to get pip update status due to some error.")
             pip_status = _D("Error while checking, see logs for details.", ssd_)
 
         if updates:
             header = _D("There are updates for DJ-Roomba available for download.", ssd_)
+        elif failed:
+            header = _D("Could not check for all updates.", ssd_)
         else:
             header = _D("DJ-Roomba is totally up-to-date!", ssd_)
 

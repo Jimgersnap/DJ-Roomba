@@ -78,6 +78,20 @@ class OnMessageTest(BotTestCase):
         self.assertNotIn("why", text)
 
 
+class CheckUpdatesTest(BotTestCase):
+    async def test_failed_check_is_not_up_to_date(self) -> None:
+        pip = MagicMock()
+        pip.communicate = AsyncMock(return_value=(b'{"install": []}', b""))
+        for error, expected in ((None, True), (RuntimeError("offline"), False)):
+            with patch(
+                "asyncio.create_subprocess_exec", AsyncMock(return_value=pip)
+            ), patch(
+                "musicbot.bot.check_bot_updates", side_effect=error, return_value=None
+            ):
+                response: Any = await self.bot.cmd_checkupdates(None, AsyncMock())
+            self.assertEqual("up-to-date" in response.description, expected)
+
+
 class LogTest(unittest.TestCase):
     def test_logs_use_the_write_folder(self) -> None:
         code = (

@@ -129,6 +129,8 @@ def check_bot_updates(git_bin: str, branch_name: str) -> Optional[Tuple[str, str
     Attempt a dry-run with git fetch to detect updates on remote.
     Falls back to status -b to check if the current branch is behind.
     Returns a tuple of commit IDs if an update is detected, or None otherwise.
+
+    :raises: RuntimeError if git could not check, for example without internet.
     """
     try:
         # git prints this to stderr.
@@ -155,7 +157,7 @@ def check_bot_updates(git_bin: str, branch_name: str) -> Optional[Tuple[str, str
             )
             return (commit_at, commit_to)
     except (subprocess.SubprocessError, OSError, ValueError) as e:
-        print(f"Failed checking for updates due to:  {str(e)}")
+        raise RuntimeError(f"Failed checking for updates due to:  {str(e)}") from e
     return None
 
 
@@ -791,10 +793,14 @@ def main() -> None:
 
     # Check for bot git updates.
     print("Checking remote repo for bot updates...")
-    updates = check_bot_updates(git_bin, branch_name)
-    if not updates:
-        print("No updates found for bot source code.")
-    else:
+    updates = None
+    try:
+        updates = check_bot_updates(git_bin, branch_name)
+        if not updates:
+            print("No updates found for bot source code.")
+    except RuntimeError as e:
+        print(e)
+    if updates:
         print(f"Updates are available, latest commit ID is:  {updates[1]}")
         do_bot_upgrade = yes_or_no_input("Would you like to update?", cli_args.q_bot)
         if do_bot_upgrade:

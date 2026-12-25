@@ -47,6 +47,11 @@ class UpdateCheckTest(unittest.TestCase):
         self.commit("first")
         self.git("", "clone", "origin.git", "bot")
 
+    def test_failed_check_is_not_up_to_date(self) -> None:
+        shutil.rmtree(self.root / "origin.git")
+        with self.assertRaises(RuntimeError):
+            self.check()
+
     def test_check(self) -> None:
         self.assertEqual(self.check(), "")
         for name, args in (("new commit", []), ("forced push", ["--amend"])):

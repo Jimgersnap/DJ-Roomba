@@ -128,7 +128,11 @@ class GIT:
         branch = cls.show_branch()
         if not git_bin or not branch:
             return ("", "")
-        return check_bot_updates(git_bin, branch) or ("", "")
+        try:
+            return check_bot_updates(git_bin, branch) or ("", "")
+        except RuntimeError as e:
+            log.warning("%s", e)
+            return ("", "")
 
     @classmethod
     def run_upgrade_pull(cls) -> None:
