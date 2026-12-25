@@ -9279,6 +9279,7 @@ class MusicBot(discord.Client):
                             % {"guild": guild.name},
                         ),
                     )
+                    return
 
         log.debug("Creating data folder for guild %s", guild.id)
         self.config.data_path.joinpath(str(guild.id)).mkdir(exist_ok=True)

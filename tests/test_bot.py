@@ -254,6 +254,7 @@ class GuildTest(BotTestCase):
         bot: Any = self.bot
         bot.config.leavenonowners = True
         bot.config.data_path.mkdir(exist_ok=True)
+        self.guild.id = 11  # other tests make the folder of the usual one.
         bot._get_owner_member = MagicMock(return_value=self.owner)
         bot.tree.sync = AsyncMock()
         self.guild.get_member.return_value = None
@@ -261,6 +262,7 @@ class GuildTest(BotTestCase):
         self.guild.leave.assert_awaited_once()
         text = bot.safe_send_message.await_args.args[1].description
         self.assertIn(self.guild.name, text)
+        self.assertFalse(bot.config.data_path.joinpath(str(self.guild.id)).exists())
 
 
 class LeaveServerTest(BotTestCase):
