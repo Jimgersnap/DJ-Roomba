@@ -3056,6 +3056,7 @@ class MusicBot(discord.Client):
             entries_list.insert(0, entry)
 
         player.playlist.entries = deque(entries_list)
+        await self.serialize_queue(player.voice_client.guild)
 
         try:
             time_until = await player.playlist.estimate_time_until(1, player)
@@ -4435,6 +4436,7 @@ class MusicBot(discord.Client):
         song = player.playlist.delete_entry_at_index(indexes[0])
 
         player.playlist.insert_entry_at_index(indexes[1], song)
+        await self.serialize_queue(player.voice_client.guild)
         return Response(
             _D(
                 "Successfully moved song from position %(from)s in queue to position %(to)s!",
@@ -5534,6 +5536,7 @@ class MusicBot(discord.Client):
         """
 
         player.playlist.shuffle()
+        await self.serialize_queue(player.voice_client.guild)
 
         cards = [
             "\N{BLACK SPADE SUIT}",
@@ -5687,6 +5690,7 @@ class MusicBot(discord.Client):
                 )
 
             player.playlist.removerange(indexes[0], indexes[1])
+            await self.serialize_queue(player.voice_client.guild)
 
             return Response(
                 _D(
@@ -5706,6 +5710,7 @@ class MusicBot(discord.Client):
                         ]
                         for entry in entry_indexes:
                             player.playlist.entries.remove(entry)
+                        await self.serialize_queue(player.voice_client.guild)
                         entry_text = f"{len(entry_indexes)} item"
                         if len(entry_indexes) > 1:
                             entry_text += "s"
@@ -5749,6 +5754,7 @@ class MusicBot(discord.Client):
             or author == player.playlist.get_entry_at_index(idx - 1).author
         ):
             entry = player.playlist.delete_entry_at_index((idx - 1))
+            await self.serialize_queue(player.voice_client.guild)
             if entry.channel and entry.author:
                 return Response(
                     _D("Removed **%(track)s** added by **%(user)s** from the queue.", ssd_)

@@ -187,6 +187,7 @@ def register(bot: "MusicBot") -> None:
             raise exceptions.CommandError("There's nothing in the queue to shuffle.")
 
         player.playlist.shuffle()
+        await bot.serialize_queue(player.voice_client.guild)
         await respond(interaction, "The queue has been shuffled.")
 
     # ---------------------------------------------------------------- #

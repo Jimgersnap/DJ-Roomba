@@ -109,6 +109,11 @@ class QueueCommandTest(BotTestCase):
         self.assertEqual(self.queue_of(player), ["D", "B", "C"])
         await self.run_command("removequeue", self.user, position=2)
         self.assertEqual(self.queue_of(player), ["D", "C"])
+        await self.run_command("promote", self.user)
+        self.assertEqual(self.queue_of(player), ["C", "D"])
+        await self.run_command("shufflequeue", self.user)
+        save: Any = self.bot.serialize_queue
+        self.assertEqual(save.await_count, 4)
 
     async def test_block_and_unblock_a_user(self) -> None:
         """Blocking the owner is refused, and names in the file can be removed."""
