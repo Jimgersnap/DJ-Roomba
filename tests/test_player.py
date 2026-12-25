@@ -7,8 +7,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from musicbot import exceptions
 from musicbot.constants import EMOJI_NEXT_ICON, EMOJI_PREV_ICON
+from musicbot.entry import StreamPlaylistEntry
 
-from .helpers import BotTestCase, make_entry
+from .helpers import BotTestCase, make_entry, make_info
 
 
 class PlaybackEndTest(BotTestCase):
@@ -97,6 +98,19 @@ class RepeatTest(BotTestCase):
         self.assertTrue(player.is_stopped)
         with self.assertRaises(exceptions.CommandError):
             await self.bot.cmd_stop(None, player, self.user)
+
+
+class AddSongTest(BotTestCase):
+    async def test_web_page_link_keeps_its_author(self) -> None:
+        player = self.make_player()
+        info = make_info("A", extractor="generic")
+        info["__header_data"] = {"CONTENT-TYPE": "text/html"}
+        entry, _ = await player.playlist.add_entry_from_info(
+            info, author=self.user, channel=MagicMock()
+        )
+        self.assertIsInstance(entry, StreamPlaylistEntry)
+        self.assertEqual(entry.author, self.user)
+        self.assertIsNotNone(entry.channel)
 
 
 class QueuePageTest(BotTestCase):
