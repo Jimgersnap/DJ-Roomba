@@ -1,5 +1,6 @@
 """Prefix commands and events."""
 
+import copy
 import pathlib
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -49,6 +50,13 @@ class SettingsTest(BotTestCase):
         self.assertEqual(config.storage_limit_bytes, defaults.storage_limit_bytes)
         self.assertFalse(config.storage_retain_autoplay)
         self.assertFalse(defaults.storage_retain_autoplay)
+
+    async def test_new_config_is_used_everywhere(self) -> None:
+        ssd = self.bot.server_data[self.guild.id]
+        self.bot.config = copy.copy(self.bot.config)
+        self.bot.config.command_prefix = "$"
+        self.assertEqual(ssd.command_prefix, "$")
+        self.assertIs(self.bot.filecache.config, self.bot.config)
 
     async def test_user_agent(self) -> None:
         headers = self.bot.downloader.http_req_headers

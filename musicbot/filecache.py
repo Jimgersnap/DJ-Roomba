@@ -31,7 +31,6 @@ class AudioFileCache:
         file count, file paths, and synchronization locks.
         """
         self.bot: MusicBot = bot
-        self.config: Config = bot.config
         self.cache_path: pathlib.Path = bot.config.audio_cache_path
         self.cachemap_file = write_path(DEFAULT_DATA_DIR).joinpath(DATA_FILE_CACHEMAP)
 
@@ -45,6 +44,11 @@ class AudioFileCache:
 
         if self.config.auto_playlist:
             self.load_autoplay_cachemap()
+
+    @property
+    def config(self) -> "Config":
+        """The current config. The config command can replace it at any time."""
+        return self.bot.config
 
     def get_if_cached(self, filename: str, ignore_ext: bool = True) -> str:
         """

@@ -33,7 +33,6 @@ log = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from .autoplaylist import AutoPlaylist
     from .bot import MusicBot
-    from .config import Config
     from .slash.utility import NowPlayingView
 
 DiscordChannels = Union[
@@ -81,7 +80,6 @@ class GuildSpecificData:
         """
         # Members for internal use only.
         self._ssd: DefaultDict[int, GuildSpecificData] = bot.server_data
-        self._bot_config: Config = bot.config
         self._bot: MusicBot = bot
         self._guild_id: int = 0
         self._guild_name: str = ""
@@ -188,10 +186,10 @@ class GuildSpecificData:
         command prefix, it will be returned.
         Otherwise the default command prefix is returned from MusicBot config.
         """
-        if self._bot_config.enable_options_per_guild:
+        if self._bot.config.enable_options_per_guild:
             if self._command_prefix:
                 return self._command_prefix
-        return self._bot_config.command_prefix
+        return self._bot.config.command_prefix
 
     @command_prefix.setter
     def command_prefix(self, value: str) -> None:
@@ -201,7 +199,7 @@ class GuildSpecificData:
 
         # update prefix history
         if not self._command_prefix:
-            self._prefix_history.add(self._bot_config.command_prefix)
+            self._prefix_history.add(self._bot.config.command_prefix)
         else:
             self._prefix_history.add(self._command_prefix)
 
@@ -227,14 +225,14 @@ class GuildSpecificData:
         history = list(self._prefix_history)
 
         # add self mention to invoke list.
-        if self._bot_config.commands_via_mention and self._bot.user:
+        if self._bot.config.commands_via_mention and self._bot.user:
             history.append(f"<@{self._bot.user.id}>")
 
         # Add current prefix to list.
         if self._command_prefix:
             history = [self._command_prefix] + history
         else:
-            history = [self._bot_config.command_prefix] + history
+            history = [self._bot.config.command_prefix] + history
 
         return history
 
@@ -262,7 +260,7 @@ class GuildSpecificData:
                     )
                     return
 
-            opt_file = self._bot_config.data_path.joinpath(
+            opt_file = self._bot.config.data_path.joinpath(
                 str(self._guild_id), DATA_GUILD_FILE_OPTIONS
             )
             if not opt_file.is_file():
@@ -320,7 +318,7 @@ class GuildSpecificData:
             )
             return
 
-        opt_file = self._bot_config.data_path.joinpath(
+        opt_file = self._bot.config.data_path.joinpath(
             str(self._guild_id), DATA_GUILD_FILE_OPTIONS
         )
 
