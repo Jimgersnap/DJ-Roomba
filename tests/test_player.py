@@ -56,6 +56,36 @@ class PlaybackEndTest(BotTestCase):
         self.assertIsNone(player.current_entry)
 
 
+class FailedStartTest(BotTestCase):
+    async def test_failed_start_is_reported(self) -> None:
+        self.bot.config.use_opus_audio = self.bot.config.use_opus_probe = False
+        fakes = {"PCMVolumeTransformer": MagicMock(), "FFmpegPCMAudio": MagicMock()}
+        for connected, left in ((True, ["B"]), (False, ["A", "B"])):
+            player = self.make_player()
+            player.playlist.entries.extend(make_entry(t, self.user) for t in "AB")
+            for entry in player.playlist.entries:
+                entry._is_downloaded = True
+            voice: Any = player.voice_client
+            voice.play = MagicMock(side_effect=discord.ClientException("no voice"))
+            voice.is_connected = MagicMock(return_value=connected)
+            errors: List[Any] = []
+            player.on("error", lambda **kwargs: errors.append(kwargs["entry"].title))
+            with patch.multiple("musicbot.player", **fakes):
+                await player._play()
+                await asyncio.sleep(0)
+            self.assertEqual(self.queue_of(player), left)
+            self.assertEqual(errors, ["A"])
+            self.assertTrue(player.is_stopped)
+            self.assertIsNone(player.current_entry)
+
+            # only go on with the next song if it has a chance to work.
+            with patch.object(player, "play") as play:
+                await self.bot.on_player_error(
+                    player, make_entry("A", self.user), Exception("no voice")
+                )
+            self.assertEqual(play.called, connected)
+
+
 class FFmpegErrorTest(BotTestCase):
     async def test_reason_is_found(self) -> None:
         """Python stands in for ffmpeg, which may not be installed."""

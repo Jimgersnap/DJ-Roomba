@@ -413,104 +413,122 @@ class MusicPlayer(EventEmitter, Serializable):
                     self.stop()
                     return
 
-                # In-case there was a player, kill it. RIP.
-                self._kill_current_player()
-
-                boptions = "-nostdin"
-                aoptions = "-vn -sn -dn"  # "-b:a 192k"
-                if isinstance(entry, (URLPlaylistEntry, LocalFilePlaylistEntry)):
-                    if self.bot.config.use_opus_audio:
-                        entry.set_audio_filter("volume", f"{self.volume:.2f}")
-                    # check for after-options, usually filters for speed and EQ.
-                    if entry.aoptions and not self.bot.config.use_opus_probe:
-                        aoptions += f" {entry.aoptions}"
-                    # check for before options, currently just -ss here.
-                    if entry.boptions:
-                        boptions += f" {entry.boptions}"
-                elif (
-                    isinstance(entry, StreamPlaylistEntry)
-                    and self.bot.config.use_opus_audio
-                ):
-                    entry.set_audio_filter("volume", f"{self.volume:.2f}")
-                    aoptions += f" {entry.get_audio_filters()}"
-
-                stderr_io = io.BytesIO()
-
-                if self.bot.config.use_opus_probe or self.bot.config.use_opus_audio:
-                    # Note: ffmpeg filters require encoding to work.
-                    # So copy codec will not allow speed, volume or other filters.
-                    if (
-                        self.bot.config.use_opus_probe and not entry.probed_codec
-                    ) or not entry.probed_bitrate:
-                        codec, bitrate = await FFmpegOpusAudio.probe(
-                            entry.filename,
-                            method="native",
+                try:
+                    await self._start(entry)
+                except Exception as e:  # pylint: disable=broad-exception-caught
+                    log.warning("Failed to start playback.", exc_info=e)
+                    self._source = None
+                    if not self.voice_client.is_connected():
+                        # the song is fine, so keep it until we are connected.
+                        self.playlist.entries.appendleft(entry)
+                    elif not self.bot.config.save_videos:
+                        self.bot.create_task(
+                            self._handle_file_cleanup(entry), name="MB_CacheCleanup"
                         )
-                        log.everything(  # type: ignore[attr-defined]
-                            "Probed codec and bitrate: %(name)s at %(rate)s kbps",
-                            {"name": codec, "rate": bitrate},
-                        )
-                    if self.bot.config.use_opus_probe and not entry.probed_codec:
-                        # If the probe returned opus, libopus, or copy, copy is used.
-                        entry.probed_codec = codec
-
-                    if not entry.probed_bitrate:
-                        entry.probed_bitrate = bitrate
-
-                    # Determine bitrate to use based on probe, channel setting, and bot limit.
-                    vc_kbitrate = self.voice_client.channel.bitrate / 1000
-                    kbitrate = min(vc_kbitrate, entry.probed_bitrate)
-                    kbitrate = min(kbitrate, MUSICBOT_VOICE_MAX_KBITRATE)
-                    source: FFmpegSources = FFmpegOpusAudio(
-                        entry.filename,
-                        codec=entry.probed_codec,
-                        bitrate=kbitrate,
-                        before_options=boptions,
-                        options=aoptions,
-                        stderr=stderr_io,
-                    )
-                else:
-                    source = PCMVolumeTransformer(
-                        FFmpegPCMAudio(
-                            entry.filename,
-                            before_options=boptions,
-                            options=aoptions,
-                            stderr=stderr_io,
-                        ),
-                        self.volume,
-                    )
-
-                counter = SourcePlaybackCounter(
-                    source,
-                    start_time=entry.start_time,
-                    playback_speed=entry.playback_speed,
-                )
-                self._source = counter
-                log.ffmpeg(  # type: ignore[attr-defined]
-                    "Creating player with options: ffmpeg %(before)s -i %(input)s %(after)s",
-                    {"before": boptions, "input": entry.filename, "after": aoptions},
-                )
-                log.voicedebug(  # type: ignore[attr-defined]
-                    "Playing %(source)r using %(client)r",
-                    {"source": self._source, "client": self.voice_client},
-                )
-                # discord.py calls `after` from its audio thread, but events and
-                # tasks may only be made from the thread of the event loop.
-                self.voice_client.play(
-                    self._source,
-                    after=lambda error: self.loop.call_soon_threadsafe(
-                        self._playback_finished,
-                        error or get_ffmpeg_error(counter, stderr_io, entry.filename),
-                    ),
-                )
-
-                self._current_player = self.voice_client
-
-                # I need to add ytdl hooks
-                self.state = MusicPlayerState.PLAYING
-                self._current_entry = entry
+                    self.stop()
+                    self.emit("error", player=self, entry=entry, ex=e)
+                    return
 
                 self.emit("play", player=self, entry=entry)
+
+    async def _start(self, entry: EntryTypes) -> None:
+        """Create the FFmpeg process for `entry` and start to play it."""
+        # In-case there was a player, kill it. RIP.
+        self._kill_current_player()
+
+        boptions = "-nostdin"
+        aoptions = "-vn -sn -dn"  # "-b:a 192k"
+        if isinstance(entry, (URLPlaylistEntry, LocalFilePlaylistEntry)):
+            if self.bot.config.use_opus_audio:
+                entry.set_audio_filter("volume", f"{self.volume:.2f}")
+            # check for after-options, usually filters for speed and EQ.
+            if entry.aoptions and not self.bot.config.use_opus_probe:
+                aoptions += f" {entry.aoptions}"
+            # check for before options, currently just -ss here.
+            if entry.boptions:
+                boptions += f" {entry.boptions}"
+        elif (
+            isinstance(entry, StreamPlaylistEntry)
+            and self.bot.config.use_opus_audio
+        ):
+            entry.set_audio_filter("volume", f"{self.volume:.2f}")
+            aoptions += f" {entry.get_audio_filters()}"
+
+        stderr_io = io.BytesIO()
+
+        if self.bot.config.use_opus_probe or self.bot.config.use_opus_audio:
+            # Note: ffmpeg filters require encoding to work.
+            # So copy codec will not allow speed, volume or other filters.
+            if (
+                self.bot.config.use_opus_probe and not entry.probed_codec
+            ) or not entry.probed_bitrate:
+                codec, bitrate = await FFmpegOpusAudio.probe(
+                    entry.filename,
+                    method="native",
+                )
+                log.everything(  # type: ignore[attr-defined]
+                    "Probed codec and bitrate: %(name)s at %(rate)s kbps",
+                    {"name": codec, "rate": bitrate},
+                )
+            if self.bot.config.use_opus_probe and not entry.probed_codec:
+                # If the probe returned opus, libopus, or copy, copy is used.
+                entry.probed_codec = codec
+
+            if not entry.probed_bitrate:
+                entry.probed_bitrate = bitrate
+
+            # Determine bitrate to use based on probe, channel setting, and bot limit.
+            vc_kbitrate = self.voice_client.channel.bitrate / 1000
+            kbitrate = min(vc_kbitrate, entry.probed_bitrate)
+            kbitrate = min(kbitrate, MUSICBOT_VOICE_MAX_KBITRATE)
+            source: FFmpegSources = FFmpegOpusAudio(
+                entry.filename,
+                codec=entry.probed_codec,
+                bitrate=kbitrate,
+                before_options=boptions,
+                options=aoptions,
+                stderr=stderr_io,
+            )
+        else:
+            source = PCMVolumeTransformer(
+                FFmpegPCMAudio(
+                    entry.filename,
+                    before_options=boptions,
+                    options=aoptions,
+                    stderr=stderr_io,
+                ),
+                self.volume,
+            )
+
+        counter = SourcePlaybackCounter(
+            source,
+            start_time=entry.start_time,
+            playback_speed=entry.playback_speed,
+        )
+        self._source = counter
+        log.ffmpeg(  # type: ignore[attr-defined]
+            "Creating player with options: ffmpeg %(before)s -i %(input)s %(after)s",
+            {"before": boptions, "input": entry.filename, "after": aoptions},
+        )
+        log.voicedebug(  # type: ignore[attr-defined]
+            "Playing %(source)r using %(client)r",
+            {"source": self._source, "client": self.voice_client},
+        )
+        # discord.py calls `after` from its audio thread, but events and
+        # tasks may only be made from the thread of the event loop.
+        self.voice_client.play(
+            self._source,
+            after=lambda error: self.loop.call_soon_threadsafe(
+                self._playback_finished,
+                error or get_ffmpeg_error(counter, stderr_io, entry.filename),
+            ),
+        )
+
+        self._current_player = self.voice_client
+
+        # I need to add ytdl hooks
+        self.state = MusicPlayerState.PLAYING
+        self._current_entry = entry
 
     async def _handle_file_cleanup(self, entry: EntryTypes) -> None:
         """

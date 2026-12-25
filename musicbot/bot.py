@@ -1642,6 +1642,11 @@ class MusicBot(discord.Client):
             log.info("Auto playlist track could not be played:  %r", entry)
             player.autoplaylist_failures += 1
 
+        # The next song would fail too, and the queue would be empty soon.
+        if not player.voice_client.is_connected():
+            log.warning("Not connected to voice, the queue is on hold.")
+            return
+
         # If the party isn't rockin', don't bother knockin on my door.
         if not player.is_dead:
             if len(player.playlist):
