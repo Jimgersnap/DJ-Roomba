@@ -41,6 +41,14 @@ class OnMessageTest(BotTestCase):
 
 
 class SettingsTest(BotTestCase):
+    async def test_user_agent(self) -> None:
+        headers = self.bot.downloader.http_req_headers
+        for setting, is_kept in (("my agent", True), ("", False)):
+            headers["User-Agent"] = "my agent"
+            self.bot.config.ytdlp_user_agent = setting
+            self.bot.downloader.randomize_user_agent_string()
+            self.assertEqual(headers["User-Agent"] == "my agent", is_kept)
+
     async def test_clear_server_prefix(self) -> None:
         self.bot.config.enable_options_per_guild = True
         ssd = self.bot.server_data[self.guild.id]

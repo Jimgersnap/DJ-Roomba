@@ -228,7 +228,7 @@ class Downloader:
         objects and header check requests.
         """
         # ignore this call if static UA is configured.
-        if not self.bot.config.ytdlp_user_agent:
+        if self.bot.config.ytdlp_user_agent:
             return
 
         new_ua = youtube_dl.utils.networking.random_user_agent()
