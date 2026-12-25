@@ -8,7 +8,7 @@ import os
 import pathlib
 import subprocess
 import sys
-from typing import TYPE_CHECKING, Any, Dict, List, NoReturn, Optional, Union
+from typing import TYPE_CHECKING, Dict, List, NoReturn, Optional, Union
 
 from .constants import (
     DEFAULT_I18N_DIR,
@@ -223,10 +223,6 @@ class I18n:
         Creates a stand alone, mostly silent, ArgumentParser to find command line
         args related to i18n as early as possible.
         """
-        args39plus: Dict[str, Any] = {}
-        if sys.version_info >= (3, 9):
-            args39plus = {"exit_on_error": False}
-
         ap = argparse.ArgumentParser(
             formatter_class=argparse.RawDescriptionHelpFormatter,
             usage="",
@@ -234,7 +230,7 @@ class I18n:
             epilog="",
             allow_abbrev=False,
             add_help=False,
-            **args39plus,
+            exit_on_error=False,
         )
 
         # Make sure argparser does not exit or print.

@@ -1,7 +1,6 @@
 import argparse
 import pathlib
-import sys
-from typing import Any, Dict, NoReturn, Union
+from typing import NoReturn, Union
 
 BASE_WRITE_PATH: str = ""
 
@@ -10,10 +9,6 @@ def parse_write_base_arg() -> None:
     """
     Handles command line arguments for base directory early.
     """
-    arg39: Dict[str, Any] = {}
-    if sys.version_info >= (3, 9):
-        arg39 = {"exit_on_error": False}
-
     ap = argparse.ArgumentParser(
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description="",
@@ -21,7 +16,7 @@ def parse_write_base_arg() -> None:
         usage="",
         add_help=False,
         allow_abbrev=False,
-        **arg39,
+        exit_on_error=False,
     )
 
     # Make sure argparser does not exit or print.

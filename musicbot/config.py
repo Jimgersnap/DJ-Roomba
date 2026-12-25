@@ -1411,11 +1411,7 @@ class Config:
                 # Check for options.ini.ini because windows.
                 ini_file = self.config_file.with_suffix(".ini.ini")
                 if sys.platform == "nt" and ini_file.is_file():
-                    # shutil.move in 3.8 expects str and not path-like.
-                    if sys.version_info >= (3, 9):
-                        shutil.move(ini_file, self.config_file)
-                    else:
-                        shutil.move(str(ini_file), str(self.config_file))
+                    shutil.move(ini_file, self.config_file)
                     log.warning(
                         "Renaming %(ini_file)s to %(option_file)s, you should probably turn file extensions on.",
                         {"ini_file": ini_file, "option_file": self.config_file},
