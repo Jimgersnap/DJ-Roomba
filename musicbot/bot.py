@@ -17,7 +17,17 @@ import traceback
 import uuid
 from collections import defaultdict, deque
 from io import BytesIO, StringIO
-from typing import TYPE_CHECKING, Any, DefaultDict, Dict, List, Optional, Set, Union
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    DefaultDict,
+    Dict,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Union,
+)
 
 import aiohttp
 import certifi
@@ -139,6 +149,9 @@ EntryTypes = Union[URLPlaylistEntry, StreamPlaylistEntry, LocalFilePlaylistEntry
 CommandResponse = Union[None, MusicBotResponse, Response, ErrorResponse]
 
 log = logging.getLogger(__name__)
+
+# Stop looking for an auto playlist song after this many failures in a row.
+MAX_AUTOPLAYLIST_FAILURES = 3
 
 # Set up discord permissions needed by the bot. Used in auth/invite links.
 # We could use the bitmask to save lines, but this documents which perms are needed.
@@ -1421,10 +1434,7 @@ class MusicBot(discord.Client):
             #  remove event, but no link will be removed since none will match.
             if not player.autoplaylist:
                 if not self.server_data[guild.id].autoplaylist:
-                    log.warning(
-                        "No playable songs in the Guild autoplaylist, disabling."
-                    )
-                    self.config.auto_playlist = False
+                    log.warning("No playable songs in the Guild autoplaylist.")
                 else:
                     log.debug(
                         "No content in current autoplaylist. Filling with new music..."
@@ -1433,10 +1443,20 @@ class MusicBot(discord.Client):
                         self.server_data[player.voice_client.guild.id].autoplaylist
                     )
 
+            # Songs that failed since the last one that worked.
+            failed: List[Tuple[str, Exception]] = []
             while player.autoplaylist:
                 log.everything(  # type: ignore[attr-defined]
                     "Looping over player autoplaylist..."
                 )
+
+                # Several failures in a row are more likely an outage than bad songs.
+                if len(failed) >= MAX_AUTOPLAYLIST_FAILURES:
+                    log.error(
+                        "Auto playlist stopped, %s songs in a row could not be loaded. No songs were removed.",
+                        len(failed),
+                    )
+                    break
 
                 if not self.loop or (self.loop and self.loop.is_closed()):
                     log.debug("Event loop is closed, nothing else to do here.")
@@ -1479,10 +1499,7 @@ class MusicBot(discord.Client):
                         'Error while processing song "%(url)s":  %(raw_error)s',
                         {"url": song_url, "raw_error": e},
                     )
-
-                    await self.server_data[guild.id].autoplaylist.remove_track(
-                        song_url, ex=e, delete_from_ap=self.config.remove_ap
-                    )
+                    failed.append((song_url, e))
                     continue
 
                 except exceptions.ExtractionError as e:
@@ -1494,10 +1511,7 @@ class MusicBot(discord.Client):
                         },
                         exc_info=True,
                     )
-
-                    await self.server_data[guild.id].autoplaylist.remove_track(
-                        song_url, ex=e, delete_from_ap=self.config.remove_ap
-                    )
+                    failed.append((song_url, e))
                     continue
 
                 except exceptions.MusicbotException:
@@ -1510,6 +1524,14 @@ class MusicBot(discord.Client):
                         "DJ-Roomba got an unhandled exception in player finished event."
                     )
                     break
+
+                # This song loaded, so the ones before it really are unplayable.
+                if self.config.remove_ap:
+                    for bad_url, ex in failed:
+                        await self.server_data[guild.id].autoplaylist.remove_track(
+                            bad_url, ex=ex, delete_from_ap=True
+                        )
+                failed.clear()
 
                 if info.has_entries:
                     log.info(
@@ -1544,10 +1566,6 @@ class MusicBot(discord.Client):
                     continue
                 break
             # end of autoplaylist loop.
-
-            if not self.server_data[guild.id].autoplaylist:
-                log.warning("No playable songs in the autoplaylist, disabling.")
-                self.config.auto_playlist = False
 
         else:  # Don't serialize for autoplaylist events
             await self.serialize_queue(guild)
@@ -1628,9 +1646,10 @@ class MusicBot(discord.Client):
         if entry and entry.from_auto_playlist:
             log.info("Auto playlist track could not be played:  %r", entry)
             guild = player.voice_client.guild
-            await self.server_data[guild.id].autoplaylist.remove_track(
-                entry.info.input_subject, ex=ex, delete_from_ap=self.config.remove_ap
-            )
+            if self.config.remove_ap:
+                await self.server_data[guild.id].autoplaylist.remove_track(
+                    entry.info.input_subject, ex=ex, delete_from_ap=True
+                )
 
         # If the party isn't rockin', don't bother knockin on my door.
         if not player.is_dead:
