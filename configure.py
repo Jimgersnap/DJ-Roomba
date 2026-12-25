@@ -1347,7 +1347,7 @@ class ConfigAssistantTextSystem:
                 self.winaddstr(3, 18, prefix)
 
             # Playlist field
-            playlist = selected_srv.get("auto_playlist", " ")
+            playlist = selected_srv.get("auto_playlist", " ") or " "
             self.winaddstr(4, 16, "Playlist File:", curses.A_BOLD)
             if self.edit_mode == MODE_PICK_FIELD and self.opt_selno == 1:
                 self.winaddstr(5, 18, playlist, curses.color_pair(1))
