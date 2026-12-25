@@ -213,9 +213,14 @@ class ViewTest(BotTestCase):
             self.bot.permissions.for_user(self.user),
         )
         bot: Any = self.bot
-        bot._cmd_play = AsyncMock()
+        bot._cmd_play = AsyncMock(side_effect=exceptions.CommandError("too long"))
         inter = make_interaction(self.bot, self.user, self.guild, {"values": ["0"]})
         inter.message = AsyncMock(spec=discord.Message)
+        await view._scheduled_task(view.result_select, inter)
+        self.assertEqual(inter.sent, ["too long"])
+        self.assertFalse(view.is_finished(), "another song can be picked")
+
+        bot._cmd_play = AsyncMock()
         await view._scheduled_task(view.result_select, inter)
         bot._cmd_play.assert_awaited_once()
         self.assertTrue(view.is_finished())

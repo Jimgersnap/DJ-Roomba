@@ -13,7 +13,12 @@ from discord import app_commands
 from musicbot import exceptions
 from musicbot.constants import MUSICBOT_EMBED_COLOR_NORMAL
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, schedule_delete
+from musicbot.slash.responses import (
+    defer,
+    invoke_response,
+    report_error,
+    schedule_delete,
+)
 from musicbot.utils import format_song_duration
 
 if TYPE_CHECKING:
@@ -64,6 +69,14 @@ class SearchView(discord.ui.View):
             )
 
         self.result_select.options = options
+
+    async def on_error(
+        self,
+        interaction: discord.Interaction,
+        error: Exception,
+        item: discord.ui.Item,
+    ) -> None:
+        await report_error(interaction, error)
 
     async def on_timeout(self) -> None:
         self.result_select.disabled = True
