@@ -1351,19 +1351,17 @@ class MusicBot(discord.Client):
             )
             return
 
-        if self.config.leave_after_queue_empty:
-            guild = player.voice_client.guild
-            if len(player.playlist.entries) == 0:
-                log.info("Player finished and queue is empty, leaving voice channel...")
-                await self.disconnect_voice_client(guild)
-
         # delete last_np_msg somewhere if we have cached it
         if self.config.delete_nowplaying:
-            guild = player.voice_client.guild
             last_np_msg = self.server_data[guild.id].last_np_msg
             if last_np_msg:
                 await self.safe_delete_message(last_np_msg)
                 self.server_data[guild.id].last_np_msg = None
+
+        if self.config.leave_after_queue_empty and not player.playlist.entries:
+            log.info("Player finished and queue is empty, leaving voice channel...")
+            await self.disconnect_voice_client(guild)
+            return
 
         # avoid downloading the next entries if the user is absent and we are configured to skip.
         notice_sent = False  # set a flag to avoid message spam.

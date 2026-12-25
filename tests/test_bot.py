@@ -633,6 +633,16 @@ class AutoPlaylistTest(BotTestCase):
             self.assertEqual(self.queue_of(player), expected)
             self.assertEqual(play.called, bool(expected))
 
+    async def test_leaves_without_looking_for_a_song(self) -> None:
+        bot: Any = self.bot
+        bot.config.auto_playlist = bot.config.leave_after_queue_empty = True
+        bot.server_data[self.guild.id].autoplaylist.data = ["https://example.com/A"]
+        bot.downloader.extract_info = AsyncMock()
+        bot.disconnect_voice_client = AsyncMock()
+        await bot.on_player_finished_playing(self.make_player())
+        bot.disconnect_voice_client.assert_awaited_once()
+        bot.downloader.extract_info.assert_not_awaited()
+
     async def test_song_of_a_user_goes_first(self) -> None:
         bot: Any = self.bot
         bot.config.auto_playlist = True
