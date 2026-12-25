@@ -132,12 +132,19 @@ class QueueCommandTest(BotTestCase):
 
     async def test_skip_needs_the_same_votes_as_the_button(self) -> None:
         player = self.make_player("A", "B")
+        player.repeatsong = True
+        group = self.bot.permissions.for_user(self.user)
+        with self.assertRaises(exceptions.PermissionsError):
+            await self.run_command("skip", self.user)
+        self.assertFalse(player.skip_state.skippers, "no vote without permission")
+        group.skip_looped = True
         self.bot.config.skips_required = 3
         self.bot.config.skip_ratio_required = 0.5
         player.voice_client.channel.members = [make_member(n) for n in range(2, 7)]
         # half of 5 people is rounded up to 3 votes.
         for voter in player.voice_client.channel.members[:3]:
             self.assertEqual(player.current_entry.title, "A")
+            self.assertTrue(player.repeatsong)
             voter.voice.channel = self.user.voice.channel
             await self.run_command("skip", voter)
         self.assertIsNone(player.current_entry)

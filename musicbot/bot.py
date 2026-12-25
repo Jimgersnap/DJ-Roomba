@@ -5820,6 +5820,11 @@ class MusicBot(discord.Client):
                 "You do not have permission to force skip."
             )
 
+        if not permissions.skip_looped and player.repeatsong:
+            raise exceptions.PermissionsError(
+                "You do not have permission to skip a looped song.",
+            )
+
         # get the number of users in the channel who are not deaf, exclude bots with exceptions.
         num_voice = count_members_in_voice(
             voice_channel,
@@ -5852,13 +5857,7 @@ class MusicBot(discord.Client):
         )
 
         if skips_remaining <= 0:
-            if not permissions.skip_looped and player.repeatsong:
-                raise exceptions.PermissionsError(
-                    "You do not have permission to skip a looped song.",
-                )
-
-            if player.repeatsong:
-                player.repeatsong = False
+            player.repeatsong = False
 
             # handle history playlist updates.
             if (
@@ -5885,13 +5884,6 @@ class MusicBot(discord.Client):
             )
 
         # TODO: When a song gets skipped, delete the old x needed to skip messages
-        if not permissions.skip_looped and player.repeatsong:
-            raise exceptions.PermissionsError(
-                "You do not have permission to skip a looped song.",
-            )
-
-        if player.repeatsong:
-            player.repeatsong = False
         return Response(
             _D(
                 "Your skip for **%(track)s** was acknowledged.\n"
