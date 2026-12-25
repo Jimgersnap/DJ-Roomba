@@ -121,7 +121,7 @@ These commands require elevated permissions (owner or configured permission grou
 | `blockuser <@user>` | Block a user from using the bot. |
 | `blocksong <url>` | Block a song or URL from being queued. |
 | `setperms` **†** | Manage user and role permissions. |
-| `setalias <command> <alias>` **†** | Create a command alias. |
+| `setalias add <alias> <command>` **†** | Create a command alias. |
 | `setprefix <prefix>` **†** | Change the command prefix. |
 | `setname <name>` | Change the bot's username. |
 | `setnick <nick>` | Change the bot's server nickname. |
