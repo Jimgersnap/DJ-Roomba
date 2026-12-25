@@ -109,6 +109,7 @@ class SearchView(discord.ui.View):
             color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
         )
         await interaction.message.edit(embed=result_embed, view=None)
+        self.stop()
         cfg = getattr(interaction.client, "config", None)
         if cfg is not None and getattr(cfg, "delete_messages", False):
             schedule_delete(interaction.message, cfg.delete_delay_short)

@@ -9,6 +9,7 @@ from discord import AppCommandOptionType as OptionType, app_commands
 
 from musicbot import exceptions
 from musicbot.slash import PREFIX_NAMES
+from musicbot.slash.playback_options import SearchView
 from musicbot.slash.utility import NowPlayingView
 
 from .helpers import BotTestCase, make_info, make_interaction, make_member
@@ -185,6 +186,27 @@ class PermissionTest(BotTestCase):
         self.assertFalse(await self.check("play", self.user))
         self.bot.config.bound_channels = {5}
         self.assertTrue(await self.check("play", self.user))
+
+
+class ViewTest(BotTestCase):
+    async def test_search_view_stops_after_a_pick(self) -> None:
+        """Otherwise its timeout puts the menu back after a minute."""
+        view = SearchView(
+            self.bot,
+            self.make_player("A"),
+            [make_info("B")],
+            MagicMock(),
+            self.guild,
+            self.user,
+            self.bot.permissions.for_user(self.user),
+        )
+        bot: Any = self.bot
+        bot._cmd_play = AsyncMock()
+        inter = make_interaction(self.bot, self.user, self.guild, {"values": ["0"]})
+        inter.message = AsyncMock(spec=discord.Message)
+        await view._scheduled_task(view.result_select, inter)
+        bot._cmd_play.assert_awaited_once()
+        self.assertTrue(view.is_finished())
 
 
 class ButtonTest(BotTestCase):
