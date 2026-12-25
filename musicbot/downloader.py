@@ -72,7 +72,6 @@ ytdl_format_options_immutable = MappingProxyType(
         "outtmpl": "%(extractor)s-%(id)s-%(title).64B-%(qhash)s.%(ext)s",
         "restrictfilenames": True,
         "noplaylist": True,
-        "nocheckcertificate": True,
         "ignoreerrors": False,
         "logtostderr": False,
         "quiet": True,
