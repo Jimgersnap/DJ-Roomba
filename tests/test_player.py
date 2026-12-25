@@ -6,7 +6,11 @@ from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from musicbot import exceptions
-from musicbot.constants import EMOJI_NEXT_ICON, EMOJI_PREV_ICON
+from musicbot.constants import (
+    DATA_GUILD_FILE_QUEUE,
+    EMOJI_NEXT_ICON,
+    EMOJI_PREV_ICON,
+)
 from musicbot.entry import StreamPlaylistEntry
 
 from .helpers import BotTestCase, make_entry, make_info
@@ -117,6 +121,22 @@ class RepeatTest(BotTestCase):
         self.assertTrue(player.is_stopped)
         with self.assertRaises(exceptions.CommandError):
             await self.bot.cmd_stop(None, player, self.user)
+
+
+class SaveQueueTest(BotTestCase):
+    async def test_failed_save_keeps_the_old_file(self) -> None:
+        del self.bot.serialize_queue  # use the real one.
+        self.bot.config.persistent_queue = True
+        folder = self.bot.config.data_path / str(self.guild.id)
+        folder.mkdir(parents=True, exist_ok=True)
+        player = self.make_player()
+        await self.bot.serialize_queue(self.guild)
+        files = {f.name: f.read_text() for f in folder.iterdir()}
+        self.assertIn(DATA_GUILD_FILE_QUEUE, files)
+        player.serialize = MagicMock(side_effect=TypeError)  # type: ignore
+        with self.assertRaises(TypeError):
+            await self.bot.serialize_queue(self.guild)
+        self.assertEqual(files, {f.name: f.read_text() for f in folder.iterdir()})
 
 
 class AddSongTest(BotTestCase):

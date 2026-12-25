@@ -1783,8 +1783,11 @@ class MusicBot(discord.Client):
         async with self.aiolocks["queue_serialization" + ":" + str(guild.id)]:
             log.debug("Serializing queue for %s", guild.id)
 
-            with open(path, "w", encoding="utf8") as f:
-                f.write(player.serialize(sort_keys=True))
+            # never leave a half-written file if this fails or the bot is killed.
+            data = player.serialize(sort_keys=True)
+            tmp_path = path.with_suffix(".tmp")
+            tmp_path.write_text(data, encoding="utf8")
+            os.replace(tmp_path, path)
 
     async def deserialize_queue(
         self,
