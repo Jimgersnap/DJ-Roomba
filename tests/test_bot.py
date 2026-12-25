@@ -77,6 +77,22 @@ class SettingsTest(BotTestCase):
             )
             self.assertIn(f"Current Value:  `{value}`", response.description)
 
+    async def test_language_is_saved(self) -> None:
+        (self.bot.config.data_path / str(self.guild.id)).mkdir(
+            parents=True, exist_ok=True
+        )
+        file = pathlib.Path("i18n/xx/LC_MESSAGES/test.mo")
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.touch()
+        ssd = self.bot.server_data[self.guild.id]
+        with patch.object(ssd, "_guild_id", self.guild.id):
+            with patch("musicbot.bot.DEFAULT_I18N_DIR", "i18n"):
+                for args, code in ((("set", "xx"), "xx"), (("reset",), "")):
+                    await self.bot.cmd_language(ssd, *args)
+                    ssd.lang_code = "not loaded"
+                    await ssd.load_guild_options_file()
+                    self.assertEqual(ssd.lang_code, code)
+
     async def test_user_agent(self) -> None:
         headers = self.bot.downloader.http_req_headers
         for setting, is_kept in (("my agent", True), ("", False)):
