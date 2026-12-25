@@ -78,6 +78,18 @@ class OnMessageTest(BotTestCase):
         self.assertNotIn("why", text)
 
 
+class TaskTest(BotTestCase):
+    async def test_cancelled_task_is_cleaned_up(self) -> None:
+        errors: List[Any] = []
+        loop = asyncio.get_running_loop()
+        loop.set_exception_handler(lambda _loop, context: errors.append(context))
+        self.bot.create_task(asyncio.sleep(9))
+        (task,) = self.bot.task_pool
+        task.cancel()
+        await asyncio.sleep(0.01)
+        self.assertEqual((errors, self.bot.task_pool), ([], set()))
+
+
 class CheckUpdatesTest(BotTestCase):
     async def test_failed_check_is_not_up_to_date(self) -> None:
         pip = MagicMock()

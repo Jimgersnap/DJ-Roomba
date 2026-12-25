@@ -281,6 +281,9 @@ class MusicBot(discord.Client):
 
         def discard_task(task: asyncio.Task[Any]) -> None:
             """Clean up the spawned task and handle its exceptions."""
+            self.task_pool.discard(task)
+            if task.cancelled():
+                return
             ex = task.exception()
             if ex:
                 if log.getEffectiveLevel() <= logging.DEBUG:
@@ -292,8 +295,6 @@ class MusicBot(discord.Client):
                         "Unhandled exception for task:  %(task)r  --  %(raw_error)s",
                         {"task": task, "raw_error": str(ex)},
                     )
-
-            self.task_pool.discard(task)
 
         t.add_done_callback(discard_task)
 
