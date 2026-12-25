@@ -609,7 +609,7 @@ class Downloader:
         # This prevents single-entry searches being processed like a playlist later.
         # However we must preserve the list behavior when using cmd_search.
         if (
-            check_extractor(data.get("extractor", ""), "search")
+            check_extractor(data.get("extractor") or "", "search")
             and len(data.get("entries", [])) == 1
             and isinstance(data.get("entries", None), list)
             and data.get("playlist_count", 0) == 1

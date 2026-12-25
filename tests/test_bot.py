@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import aiohttp
 import discord
 from aiohttp import web
+from yt_dlp.utils import DownloadError, UnsupportedError
 
 from musicbot import exceptions
 
@@ -490,6 +491,21 @@ class LocalNetworkTest(BotTestCase):
                 "home/admin",
             )
         self.assertEqual(self.opened, [])
+
+
+class DownloaderTest(BotTestCase):
+    async def test_unknown_link_can_be_a_stream(self) -> None:
+        link = "https://radio.example/live"
+        downloader = self.bot.downloader
+        cause = UnsupportedError(link)
+        error = DownloadError("unsupported", (type(cause), cause, None))
+        with patch.object(
+            downloader.unsafe_ytdl, "extract_info", side_effect=error
+        ), patch.object(downloader, "_check_host", AsyncMock()), patch.object(
+            downloader, "get_url_headers", AsyncMock(return_value={})
+        ):
+            info = await downloader.extract_info(link, download=False, as_stream=True)
+        self.assertEqual((info.url, info.title), (link, link))
 
 
 class LocalMediaTest(BotTestCase):
