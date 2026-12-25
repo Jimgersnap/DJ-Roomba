@@ -10,6 +10,7 @@ from discord import AppCommandOptionType as OptionType, app_commands
 from musicbot import exceptions
 from musicbot.slash import PREFIX_NAMES
 from musicbot.slash.playback_options import SearchView
+from musicbot.slash.queue import QueueView
 from musicbot.slash.utility import NowPlayingView
 
 from .helpers import BotTestCase, make_info, make_interaction, make_member
@@ -207,6 +208,17 @@ class ViewTest(BotTestCase):
         await view._scheduled_task(view.result_select, inter)
         bot._cmd_play.assert_awaited_once()
         self.assertTrue(view.is_finished())
+
+    async def test_queue_view_follows_a_shorter_queue(self) -> None:
+        self.bot.config.queue_length = 1
+        player = self.make_player("now", "A", "B", "C", "D")
+        view = QueueView(self.bot, player, page=2, pages_total=3)
+        for _ in range(2):
+            player.playlist.entries.pop()
+        inter = make_interaction(self.bot, self.user, self.guild, {})
+        await view._scheduled_task(view.next_btn, inter)
+        self.assertIn("**B**", inter.sent[0])
+        self.assertIn("Page 2/2", inter.sent[0])
 
 
 class ButtonTest(BotTestCase):

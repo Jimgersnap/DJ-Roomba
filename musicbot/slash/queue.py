@@ -117,6 +117,10 @@ class QueueView(discord.ui.View):
 
     async def _update(self, interaction: discord.Interaction) -> None:
         embed, self.pages_total = _build_queue_embed(self.bot, self.player, self.page)
+        if self.page > self.pages_total:
+            # the queue became shorter since the last update.
+            self.page = self.pages_total
+            embed, _ = _build_queue_embed(self.bot, self.player, self.page)
         if self.pages_total == 0:
             self.prev_btn.disabled = True
             self.next_btn.disabled = True
