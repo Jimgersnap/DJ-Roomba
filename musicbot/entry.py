@@ -227,8 +227,8 @@ async def run_command(command: List[str]) -> bytes:
     return stdout + stderr
 
 
-class URLPlaylistEntry(BasePlaylistEntry):
-    SERIAL_VERSION: int = 3  # version for serial data checks.
+class FilePlaylistEntry(BasePlaylistEntry):
+    """Shared parts of entries that are played from a file, downloaded or not."""
 
     def __init__(
         self,
@@ -238,8 +238,6 @@ class URLPlaylistEntry(BasePlaylistEntry):
         channel: Optional[GuildMessageableChannels] = None,
     ) -> None:
         """
-        Create URL Playlist entry that will be downloaded for playback.
-
         :param: playlist:  The playlist object this entry should belong to.
         :param: info:  A YtdlResponseDict from downloader.extract_info()
         """
@@ -248,19 +246,7 @@ class URLPlaylistEntry(BasePlaylistEntry):
         self._start_time: Optional[float] = None
         self._playback_rate: Optional[float] = None
         self.playlist: Playlist = playlist
-        self.downloader: Downloader = playlist.bot.downloader
-        self.filecache: AudioFileCache = playlist.bot.filecache
-
         self.info: YtdlpResponseDict = info
-
-        if self.duration is None:
-            log.info(
-                "Extraction did not provide a duration for this entry.\n"
-                "DJ-Roomba cannot estimate queue times until it is downloaded.\n"
-                "Entry name:  %s",
-                self.title,
-            )
-
         self.author: Optional[discord.Member] = author
         self.channel: Optional[GuildMessageableChannels] = channel
 
@@ -327,117 +313,6 @@ class URLPlaylistEntry(BasePlaylistEntry):
         """Get the expected filename from info if available or None"""
         return self.info.get("__expected_filename", None)
 
-    def __json__(self) -> Dict[str, Any]:
-        """
-        Handles representing this object as JSON.
-        """
-        # WARNING:  if you change data or keys here, you must increase SERIAL_VERSION.
-        return self._enclose_json(
-            {
-                "version": URLPlaylistEntry.SERIAL_VERSION,
-                "info": self.info.data,
-                "downloaded": self.is_downloaded,
-                "filename": self.filename,
-                "author_id": self.author.id if self.author else None,
-                "channel_id": self.channel.id if self.channel else None,
-                "aoptions": self.aoptions,
-            }
-        )
-
-    @classmethod
-    def _deserialize(
-        cls,
-        raw_json: Dict[str, Any],
-        playlist: Optional["Playlist"] = None,
-        **kwargs: Dict[str, Any],
-    ) -> Optional["URLPlaylistEntry"]:
-        """
-        Handles converting from JSON to URLPlaylistEntry.
-        """
-        # WARNING:  if you change data or keys here, you must increase SERIAL_VERSION.
-
-        # yes this is an Optional that is, in fact, not Optional. :)
-        assert playlist is not None, cls._bad("playlist")
-
-        vernum: Optional[int] = raw_json.get("version", None)
-        if not vernum:
-            log.error("Entry data is missing version number, cannot deserialize.")
-            return None
-        if vernum != URLPlaylistEntry.SERIAL_VERSION:
-            log.error("Entry data has the wrong version number, cannot deserialize.")
-            return None
-
-        try:
-            info = YtdlpResponseDict(raw_json["info"])
-            downloaded = (
-                raw_json["downloaded"] if playlist.bot.config.save_videos else False
-            )
-            filename = raw_json["filename"] if downloaded else ""
-
-            channel_id = raw_json.get("channel_id", None)
-            if channel_id:
-                o_channel = playlist.bot.get_channel(int(channel_id))
-
-                if not o_channel:
-                    log.warning(
-                        "Deserialized URLPlaylistEntry cannot find channel with ID:  %s",
-                        raw_json["channel_id"],
-                    )
-
-                if isinstance(
-                    o_channel,
-                    (
-                        discord.Thread,
-                        discord.TextChannel,
-                        discord.VoiceChannel,
-                        discord.StageChannel,
-                    ),
-                ):
-                    channel = o_channel
-                else:
-                    log.warning(
-                        "Deserialized URLPlaylistEntry has the wrong channel type:  %s",
-                        type(o_channel),
-                    )
-                    channel = None
-            else:
-                channel = None
-
-            author_id = raw_json.get("author_id", None)
-            if author_id:
-                if isinstance(
-                    channel,
-                    (
-                        discord.Thread,
-                        discord.TextChannel,
-                        discord.VoiceChannel,
-                        discord.StageChannel,
-                    ),
-                ):
-                    author = channel.guild.get_member(int(author_id))
-
-                    if not author:
-                        log.warning(
-                            "Deserialized URLPlaylistEntry cannot find author with ID:  %s",
-                            raw_json["author_id"],
-                        )
-                else:
-                    author = None
-                    log.warning(
-                        "Deserialized URLPlaylistEntry has an author ID but no channel for lookup!",
-                    )
-            else:
-                author = None
-
-            entry = cls(playlist, info, author=author, channel=channel)
-            entry.filename = filename
-
-            return entry
-        except (ValueError, TypeError, KeyError) as e:
-            log.error("Could not load %s", cls.__name__, exc_info=e)
-
-        return None
-
     @property
     def start_time(self) -> float:
         if self._start_time is not None:
@@ -458,116 +333,6 @@ class URLPlaylistEntry(BasePlaylistEntry):
     def set_playback_speed(self, speed: float) -> None:
         """Set the playback speed to be used with ffmpeg -af:atempo filter."""
         self._playback_rate = speed
-
-    async def _ensure_entry_info(self) -> None:
-        """helper to ensure this entry object has critical information"""
-
-        # handle some extra extraction here so we can allow spotify links in the queue.
-        if "open.spotify.com" in self.url.lower() and Spotify.is_url_supported(
-            self.url
-        ):
-            info = await self.downloader.extract_info(self.url, download=False)
-            if info.ytdl_type == "url":
-                self.info = info
-            else:
-                raise InvalidDataError(
-                    "Cannot download Spotify links, processing error with type: %(type)s",
-                    fmt_args={"type": info.ytdl_type},
-                )
-
-        # if this isn't set this entry is probably from a playlist and needs more info.
-        if not self.expected_filename:
-            new_info = await self.downloader.extract_info(self.url, download=False)
-            self.info.data = {**self.info.data, **new_info.data}
-
-    async def _download(self) -> None:
-        if self._is_downloading:
-            return
-        log.debug("Getting ready for entry:  %r", self)
-
-        self._is_downloading = True
-        try:
-            # Ensure any late-extraction links, like Spotify tracks, get processed.
-            await self._ensure_entry_info()
-
-            # Ensure the folder that we're going to move into exists.
-            self.filecache.ensure_cache_dir_exists()
-
-            # check and see if the expected file already exists in cache.
-            if self.expected_filename:
-                # get an existing cache path if we have one.
-                file_cache_path = self.filecache.get_if_cached(self.expected_filename)
-
-                # win a cookie if cache worked but extension was different.
-                if file_cache_path and self.expected_filename != file_cache_path:
-                    log.warning("Download cached with different extension...")
-
-                # check if cache size matches remote, basic validation.
-                if file_cache_path:
-                    local_size = os.path.getsize(file_cache_path)
-                    remote_size = int(self.info.http_header("CONTENT-LENGTH", 0))
-
-                    if local_size != remote_size:
-                        log.debug(
-                            "Local size different from remote size. Re-downloading..."
-                        )
-                        await self._really_download()
-                    else:
-                        log.debug("Download already cached at:  %s", file_cache_path)
-                        self.filename = file_cache_path
-                        self._is_downloaded = True
-
-                # nothing cached, time to download for real.
-                else:
-                    await self._really_download()
-
-            # check for duration and attempt to extract it if missing.
-            if self.duration is None:
-                # optional pymediainfo over ffprobe?
-                if pymediainfo:
-                    self.duration = self._get_duration_pymedia(self.filename)
-
-                # no matter what, ffprobe should be available.
-                if self.duration is None:
-                    self.duration = await self._get_duration_ffprobe(self.filename)
-
-                if not self.duration:
-                    log.error(
-                        "DJ-Roomba could not get duration data for this entry.\n"
-                        "Queue time estimation may be unavailable until this track is cleared.\n"
-                        "Entry file: %s",
-                        self.filename,
-                    )
-                else:
-                    log.debug(
-                        "Got duration of %(time)s seconds for file:  %(file)s",
-                        {"time": self.duration, "file": self.filename},
-                    )
-
-            if self.playlist.bot.config.use_experimental_equalization:
-                try:
-                    await self.get_mean_volume(self.filename)
-
-                # Unfortunate evil that we abide for now...
-                except Exception:  # pylint: disable=broad-exception-caught
-                    log.error(
-                        "There as a problem with working out EQ, likely caused by a strange installation of FFmpeg. "
-                        "This has not impacted the ability for the bot to work, but will mean your tracks will not be equalized.",
-                        exc_info=True,
-                    )
-
-            # Trigger ready callbacks.
-            self._for_each_future(lambda future: future.set_result(self))
-
-        # Flake8 thinks 'e' is never used, and later undefined. Maybe the lambda is too much.
-        except Exception as e:  # pylint: disable=broad-exception-caught
-            ex = e
-            if log.getEffectiveLevel() <= logging.DEBUG:
-                log.error("Exception while checking entry data.")
-            self._for_each_future(lambda future: future.set_exception(ex))
-
-        finally:
-            self._is_downloading = False
 
     def _get_duration_pymedia(self, input_file: str) -> Optional[float]:
         """
@@ -697,6 +462,257 @@ class URLPlaylistEntry(BasePlaylistEntry):
             f"offset={offset}"
         )
         self.set_audio_filter("loudnorm", loudnorm_opts)
+
+
+class URLPlaylistEntry(FilePlaylistEntry):
+    SERIAL_VERSION: int = 3  # version for serial data checks.
+
+    def __init__(
+        self,
+        playlist: "Playlist",
+        info: YtdlpResponseDict,
+        author: Optional["discord.Member"] = None,
+        channel: Optional[GuildMessageableChannels] = None,
+    ) -> None:
+        """
+        Create URL Playlist entry that will be downloaded for playback.
+
+        :param: playlist:  The playlist object this entry should belong to.
+        :param: info:  A YtdlResponseDict from downloader.extract_info()
+        """
+        super().__init__(playlist, info, author, channel)
+
+        self.downloader: Downloader = playlist.bot.downloader
+        self.filecache: AudioFileCache = playlist.bot.filecache
+
+        if self.duration is None:
+            log.info(
+                "Extraction did not provide a duration for this entry.\n"
+                "DJ-Roomba cannot estimate queue times until it is downloaded.\n"
+                "Entry name:  %s",
+                self.title,
+            )
+
+    def __json__(self) -> Dict[str, Any]:
+        """
+        Handles representing this object as JSON.
+        """
+        # WARNING:  if you change data or keys here, you must increase SERIAL_VERSION.
+        return self._enclose_json(
+            {
+                "version": URLPlaylistEntry.SERIAL_VERSION,
+                "info": self.info.data,
+                "downloaded": self.is_downloaded,
+                "filename": self.filename,
+                "author_id": self.author.id if self.author else None,
+                "channel_id": self.channel.id if self.channel else None,
+                "aoptions": self.aoptions,
+            }
+        )
+
+    @classmethod
+    def _deserialize(
+        cls,
+        raw_json: Dict[str, Any],
+        playlist: Optional["Playlist"] = None,
+        **kwargs: Dict[str, Any],
+    ) -> Optional["URLPlaylistEntry"]:
+        """
+        Handles converting from JSON to URLPlaylistEntry.
+        """
+        # WARNING:  if you change data or keys here, you must increase SERIAL_VERSION.
+
+        # yes this is an Optional that is, in fact, not Optional. :)
+        assert playlist is not None, cls._bad("playlist")
+
+        vernum: Optional[int] = raw_json.get("version", None)
+        if not vernum:
+            log.error("Entry data is missing version number, cannot deserialize.")
+            return None
+        if vernum != URLPlaylistEntry.SERIAL_VERSION:
+            log.error("Entry data has the wrong version number, cannot deserialize.")
+            return None
+
+        try:
+            info = YtdlpResponseDict(raw_json["info"])
+            downloaded = (
+                raw_json["downloaded"] if playlist.bot.config.save_videos else False
+            )
+            filename = raw_json["filename"] if downloaded else ""
+
+            channel_id = raw_json.get("channel_id", None)
+            if channel_id:
+                o_channel = playlist.bot.get_channel(int(channel_id))
+
+                if not o_channel:
+                    log.warning(
+                        "Deserialized URLPlaylistEntry cannot find channel with ID:  %s",
+                        raw_json["channel_id"],
+                    )
+
+                if isinstance(
+                    o_channel,
+                    (
+                        discord.Thread,
+                        discord.TextChannel,
+                        discord.VoiceChannel,
+                        discord.StageChannel,
+                    ),
+                ):
+                    channel = o_channel
+                else:
+                    log.warning(
+                        "Deserialized URLPlaylistEntry has the wrong channel type:  %s",
+                        type(o_channel),
+                    )
+                    channel = None
+            else:
+                channel = None
+
+            author_id = raw_json.get("author_id", None)
+            if author_id:
+                if isinstance(
+                    channel,
+                    (
+                        discord.Thread,
+                        discord.TextChannel,
+                        discord.VoiceChannel,
+                        discord.StageChannel,
+                    ),
+                ):
+                    author = channel.guild.get_member(int(author_id))
+
+                    if not author:
+                        log.warning(
+                            "Deserialized URLPlaylistEntry cannot find author with ID:  %s",
+                            raw_json["author_id"],
+                        )
+                else:
+                    author = None
+                    log.warning(
+                        "Deserialized URLPlaylistEntry has an author ID but no channel for lookup!",
+                    )
+            else:
+                author = None
+
+            entry = cls(playlist, info, author=author, channel=channel)
+            entry.filename = filename
+
+            return entry
+        except (ValueError, TypeError, KeyError) as e:
+            log.error("Could not load %s", cls.__name__, exc_info=e)
+
+        return None
+
+    async def _ensure_entry_info(self) -> None:
+        """helper to ensure this entry object has critical information"""
+
+        # handle some extra extraction here so we can allow spotify links in the queue.
+        if "open.spotify.com" in self.url.lower() and Spotify.is_url_supported(
+            self.url
+        ):
+            info = await self.downloader.extract_info(self.url, download=False)
+            if info.ytdl_type == "url":
+                self.info = info
+            else:
+                raise InvalidDataError(
+                    "Cannot download Spotify links, processing error with type: %(type)s",
+                    fmt_args={"type": info.ytdl_type},
+                )
+
+        # if this isn't set this entry is probably from a playlist and needs more info.
+        if not self.expected_filename:
+            new_info = await self.downloader.extract_info(self.url, download=False)
+            self.info.data = {**self.info.data, **new_info.data}
+
+    async def _download(self) -> None:
+        if self._is_downloading:
+            return
+        log.debug("Getting ready for entry:  %r", self)
+
+        self._is_downloading = True
+        try:
+            # Ensure any late-extraction links, like Spotify tracks, get processed.
+            await self._ensure_entry_info()
+
+            # Ensure the folder that we're going to move into exists.
+            self.filecache.ensure_cache_dir_exists()
+
+            # check and see if the expected file already exists in cache.
+            if self.expected_filename:
+                # get an existing cache path if we have one.
+                file_cache_path = self.filecache.get_if_cached(self.expected_filename)
+
+                # win a cookie if cache worked but extension was different.
+                if file_cache_path and self.expected_filename != file_cache_path:
+                    log.warning("Download cached with different extension...")
+
+                # check if cache size matches remote, basic validation.
+                if file_cache_path:
+                    local_size = os.path.getsize(file_cache_path)
+                    remote_size = int(self.info.http_header("CONTENT-LENGTH", 0))
+
+                    if local_size != remote_size:
+                        log.debug(
+                            "Local size different from remote size. Re-downloading..."
+                        )
+                        await self._really_download()
+                    else:
+                        log.debug("Download already cached at:  %s", file_cache_path)
+                        self.filename = file_cache_path
+                        self._is_downloaded = True
+
+                # nothing cached, time to download for real.
+                else:
+                    await self._really_download()
+
+            # check for duration and attempt to extract it if missing.
+            if self.duration is None:
+                # optional pymediainfo over ffprobe?
+                if pymediainfo:
+                    self.duration = self._get_duration_pymedia(self.filename)
+
+                # no matter what, ffprobe should be available.
+                if self.duration is None:
+                    self.duration = await self._get_duration_ffprobe(self.filename)
+
+                if not self.duration:
+                    log.error(
+                        "DJ-Roomba could not get duration data for this entry.\n"
+                        "Queue time estimation may be unavailable until this track is cleared.\n"
+                        "Entry file: %s",
+                        self.filename,
+                    )
+                else:
+                    log.debug(
+                        "Got duration of %(time)s seconds for file:  %(file)s",
+                        {"time": self.duration, "file": self.filename},
+                    )
+
+            if self.playlist.bot.config.use_experimental_equalization:
+                try:
+                    await self.get_mean_volume(self.filename)
+
+                # Unfortunate evil that we abide for now...
+                except Exception:  # pylint: disable=broad-exception-caught
+                    log.error(
+                        "There as a problem with working out EQ, likely caused by a strange installation of FFmpeg. "
+                        "This has not impacted the ability for the bot to work, but will mean your tracks will not be equalized.",
+                        exc_info=True,
+                    )
+
+            # Trigger ready callbacks.
+            self._for_each_future(lambda future: future.set_result(self))
+
+        # Flake8 thinks 'e' is never used, and later undefined. Maybe the lambda is too much.
+        except Exception as e:  # pylint: disable=broad-exception-caught
+            ex = e
+            if log.getEffectiveLevel() <= logging.DEBUG:
+                log.error("Exception while checking entry data.")
+            self._for_each_future(lambda future: future.set_exception(ex))
+
+        finally:
+            self._is_downloading = False
 
     async def _really_download(self) -> None:
         """
@@ -959,7 +975,7 @@ class StreamPlaylistEntry(BasePlaylistEntry):
         self._for_each_future(lambda future: future.set_result(self))
 
 
-class LocalFilePlaylistEntry(BasePlaylistEntry):
+class LocalFilePlaylistEntry(FilePlaylistEntry):
     SERIAL_VERSION: int = 1
 
     def __init__(
@@ -975,83 +991,10 @@ class LocalFilePlaylistEntry(BasePlaylistEntry):
         :param: playlist:  The playlist object this entry should belong to.
         :param: info:  A YtdlResponseDict from downloader.extract_info()
         """
-        super().__init__()
-
-        self._start_time: Optional[float] = None
-        self._playback_rate: Optional[float] = None
-        self.playlist: Playlist = playlist
-
-        self.info: YtdlpResponseDict = info
-        self.filename = self.expected_filename or ""
+        super().__init__(playlist, info, author, channel)
 
         # TODO: maybe it is worth getting duration as early as possible...
-
-        self.author: Optional[discord.Member] = author
-        self.channel: Optional[GuildMessageableChannels] = channel
-
-        self._aopt_eq: str = ""
-
-    @property
-    def aoptions(self) -> str:
-        """After input options for ffmpeg to use with this entry."""
-        # Set playback speed options if needed.
-        if self._playback_rate is not None or self.playback_speed != 1.0:
-            self.set_audio_filter("atempo", f"{self.playback_speed:.3f}")
-
-        return self.get_audio_filters()
-
-    @property
-    def boptions(self) -> str:
-        """Before input options for ffmpeg to use with this entry."""
-        if self._start_time is not None:
-            return f"-ss {self._start_time}"
-        return ""
-
-    @property
-    def from_auto_playlist(self) -> bool:
-        """Returns true if the entry has an author or a channel."""
-        if self.author is not None or self.channel is not None:
-            return False
-        return True
-
-    @property
-    def url(self) -> str:
-        """Gets a playable URL from this entries info."""
-        return self.info.get_playable_url()
-
-    @property
-    def title(self) -> str:
-        """Gets a title string from entry info or 'Unknown'"""
-        return self.info.title or _X("Unknown")
-
-    @property
-    def duration(self) -> Optional[float]:
-        """Gets available duration data or None"""
-        # duration can be 0, if so we make sure it returns None instead.
-        return self.info.get("duration", None) or None
-
-    @duration.setter
-    def duration(self, value: float) -> None:
-        self.info["duration"] = value
-
-    @property
-    def duration_td(self) -> datetime.timedelta:
-        """
-        Returns duration as a datetime.timedelta object.
-        May contain 0 seconds duration.
-        """
-        t = self.duration or 0
-        return datetime.timedelta(seconds=t)
-
-    @property
-    def thumbnail_url(self) -> str:
-        """Get available thumbnail from info or an empty string"""
-        return self.info.thumbnail_url
-
-    @property
-    def expected_filename(self) -> Optional[str]:
-        """Get the expected filename from info if available or None"""
-        return self.info.get("__expected_filename", None)
+        self.filename = self.expected_filename or ""
 
     def __json__(self) -> Dict[str, Any]:
         """
@@ -1163,27 +1106,6 @@ class LocalFilePlaylistEntry(BasePlaylistEntry):
 
         return None
 
-    @property
-    def start_time(self) -> float:
-        if self._start_time is not None:
-            return self._start_time
-        return 0
-
-    def set_start_time(self, start_time: float) -> None:
-        """Sets a start time in seconds to use with the ffmpeg -ss flag."""
-        self._start_time = start_time
-
-    @property
-    def playback_speed(self) -> float:
-        """Get the current playback speed if one was set, or return 1.0 for normal playback."""
-        if self._playback_rate is not None:
-            return self._playback_rate
-        return self.playlist.bot.config.default_speed or 1.0
-
-    def set_playback_speed(self, speed: float) -> None:
-        """Set the playback speed to be used with ffmpeg -af:atempo filter."""
-        self._playback_rate = speed
-
     async def _download(self) -> None:
         """
         Handle readying the local media file, by extracting info like duration
@@ -1244,132 +1166,3 @@ class LocalFilePlaylistEntry(BasePlaylistEntry):
 
         finally:
             self._is_downloading = False
-
-    def _get_duration_pymedia(self, input_file: str) -> Optional[float]:
-        """
-        Tries to use pymediainfo module to extract duration, if the module is available.
-        """
-        if pymediainfo:
-            log.debug("Trying to get duration via pymediainfo for:  %s", input_file)
-            try:
-                mediainfo = pymediainfo.MediaInfo.parse(input_file)
-                if mediainfo.tracks:
-                    return int(mediainfo.tracks[0].duration) / 1000
-            except (FileNotFoundError, OSError, RuntimeError, ValueError, TypeError):
-                log.exception("Failed to get duration via pymediainfo.")
-        return None
-
-    async def _get_duration_ffprobe(self, input_file: str) -> Optional[float]:
-        """
-        Tries to use ffprobe to extract duration from media if possible.
-        """
-        log.debug("Trying to get duration via ffprobe for:  %s", input_file)
-        ffprobe_bin = shutil.which("ffprobe")
-        if not ffprobe_bin:
-            log.error("Could not locate ffprobe in your path!")
-            return None
-
-        ffprobe_cmd = [
-            ffprobe_bin,
-            "-i",
-            self.filename,
-            "-show_entries",
-            "format=duration",
-            "-v",
-            "quiet",
-            "-of",
-            "csv=p=0",
-        ]
-
-        try:
-            raw_output = await run_command(ffprobe_cmd)
-            output = raw_output.decode("utf8")
-            return float(output)
-        except (ValueError, UnicodeError):
-            log.error(
-                "ffprobe returned something that could not be used.", exc_info=True
-            )
-        except Exception:  # pylint: disable=broad-exception-caught
-            log.exception("ffprobe could not be executed for some reason.")
-
-        return None
-
-    async def get_mean_volume(self, input_file: str) -> None:
-        """
-        Attempt to calculate the mean volume of the `input_file` by using
-        output from ffmpeg to provide values which can be used by command
-        arguments sent to ffmpeg during playback.
-        """
-        log.debug("Calculating mean volume of:  %s", input_file)
-        ffmpeg_bin = shutil.which("ffmpeg")
-        if not ffmpeg_bin:
-            log.error("Could not locate ffmpeg on your path!")
-            return
-
-        # NOTE: this command should contain JSON, but I have no idea how to make
-        # ffmpeg spit out only the JSON.
-        ffmpeg_cmd = [
-            ffmpeg_bin,
-            "-i",
-            input_file,
-            "-af",
-            "loudnorm=I=-24.0:LRA=7.0:TP=-2.0:linear=true:print_format=json",
-            "-f",
-            "null",
-            "/dev/null",
-            "-hide_banner",
-            "-nostats",
-        ]
-
-        raw_output = await run_command(ffmpeg_cmd)
-        output = raw_output.decode("utf-8")
-
-        i_matches = re.findall(r'"input_i" : "(-?([0-9]*\.[0-9]+))",', output)
-        if i_matches:
-            # log.debug("i_matches=%s", i_matches[0][0])
-            i_value = float(i_matches[0][0])
-        else:
-            log.debug("Could not parse 'I' in normalize json.")
-            i_value = float(0)
-
-        lra_matches = re.findall(r'"input_lra" : "(-?([0-9]*\.[0-9]+))",', output)
-        if lra_matches:
-            # log.debug("lra_matches=%s", lra_matches[0][0])
-            lra_value = float(lra_matches[0][0])
-        else:
-            log.debug("Could not parse 'LRA' in normalize json.")
-            lra_value = float(0)
-
-        tp_matches = re.findall(r'"input_tp" : "(-?([0-9]*\.[0-9]+))",', output)
-        if tp_matches:
-            # log.debug("tp_matches=%s", tp_matches[0][0])
-            tp_value = float(tp_matches[0][0])
-        else:
-            log.debug("Could not parse 'TP' in normalize json.")
-            tp_value = float(0)
-
-        thresh_matches = re.findall(r'"input_thresh" : "(-?([0-9]*\.[0-9]+))",', output)
-        if thresh_matches:
-            # log.debug("thresh_matches=%s", thresh_matches[0][0])
-            thresh = float(thresh_matches[0][0])
-        else:
-            log.debug("Could not parse 'thresh' in normalize json.")
-            thresh = float(0)
-
-        offset_matches = re.findall(r'"target_offset" : "(-?([0-9]*\.[0-9]+))', output)
-        if offset_matches:
-            # log.debug("offset_matches=%s", offset_matches[0][0])
-            offset = float(offset_matches[0][0])
-        else:
-            log.debug("Could not parse 'offset' in normalize json.")
-            offset = float(0)
-
-        loudnorm_opts = (
-            "I=-24.0:LRA=7.0:TP=-2.0:linear=true:"
-            f"measured_I={i_value}:"
-            f"measured_LRA={lra_value}:"
-            f"measured_TP={tp_value}:"
-            f"measured_thresh={thresh}:"
-            f"offset={offset}"
-        )
-        self.set_audio_filter("loudnorm", loudnorm_opts)
