@@ -217,30 +217,7 @@ def register(bot: "MusicBot") -> None:
     )
     @app_commands.describe(query="Song name, URL, or playlist link.")
     async def slash_playnext(interaction: discord.Interaction, query: str) -> None:
-        ctx = SlashContext(interaction, bot)
-
-        await defer(interaction)
-        guild = ctx.require_guild()
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
-        player = await ctx.get_player()
-
-        response = await bot._cmd_play(
-            None,
-            player,
-            interaction.channel,
-            guild,
-            ctx.author,
-            ctx.permissions,
-            [],
-            query,
-            head=True,
-        )
-        await invoke_response(interaction, response)
+        await SlashContext(interaction, bot).play(query, head=True)
 
     # ---------------------------------------------------------------- #
     #  /playnow                                                          #
@@ -252,31 +229,7 @@ def register(bot: "MusicBot") -> None:
     )
     @app_commands.describe(query="Song name, URL, or playlist link.")
     async def slash_playnow(interaction: discord.Interaction, query: str) -> None:
-        ctx = SlashContext(interaction, bot)
-
-        await defer(interaction)
-        guild = ctx.require_guild()
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
-        player = await ctx.get_player()
-
-        response = await bot._cmd_play(
-            None,
-            player,
-            interaction.channel,
-            guild,
-            ctx.author,
-            ctx.permissions,
-            [],
-            query,
-            head=True,
-            skip_playing=True,
-        )
-        await invoke_response(interaction, response)
+        await SlashContext(interaction, bot).play(query, head=True, skip_playing=True)
 
     # ---------------------------------------------------------------- #
     #  /shuffleplay                                                      #
@@ -289,30 +242,7 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(query="Playlist URL or search terms.")
     async def slash_shuffleplay(interaction: discord.Interaction, query: str) -> None:
         ctx = SlashContext(interaction, bot)
-
-        await defer(interaction)
-        guild = ctx.require_guild()
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
-        player = await ctx.get_player()
-
-        response = await bot._cmd_play(
-            None,
-            player,
-            interaction.channel,
-            guild,
-            ctx.author,
-            ctx.permissions,
-            [],
-            query,
-            head=False,
-            shuffle_entries=True,
-        )
-        await invoke_response(interaction, response)
+        await ctx.play(query, head=False, shuffle_entries=True)
 
     # ---------------------------------------------------------------- #
     #  /search                                                           #

@@ -97,14 +97,16 @@ class QueueCommandTest(BotTestCase):
         await self.run_command("removequeue", self.user, position=2)
         self.assertEqual(self.queue_of(player), ["D", "C"])
 
-    async def test_play_while_paused_still_adds_the_song(self) -> None:
-        player = self.make_player("A")
-        player.pause()
-        self.bot.config.auto_unpause_on_play = True
+    async def test_play_commands_resume_a_paused_player(self) -> None:
         self.bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
-        await self.run_command("play", self.user, query="https://example.com/B")
-        self.assertEqual(self.queue_of(player), ["B"])
-        self.assertTrue(player.is_playing)
+        for name in ("play", "playnext", "shuffleplay"):
+            for option in (True, False):
+                self.bot.config.auto_unpause_on_play = option
+                player = self.make_player("A")
+                player.pause()
+                await self.run_command(name, self.user, query="https://example.com/B")
+                self.assertEqual(self.queue_of(player), ["B"], name)
+                self.assertEqual(player.is_playing, option, name)
 
     async def test_song_length_limit(self) -> None:
         player = self.make_player("A")

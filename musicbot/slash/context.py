@@ -5,12 +5,13 @@ objects (guild, author, player, permissions) that cmd_ methods use.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, Any, Optional, Union
 
 import discord
 
 from musicbot import exceptions
 from musicbot.permissions import PermissionGroup
+from musicbot.slash.responses import defer, invoke_response
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -107,3 +108,29 @@ class SlashContext:
             self.author.voice.channel,
             create=self.permissions.summonplay,
         )
+
+    async def play(self, query: str, **options: Any) -> None:
+        """
+        Add a song or playlist to the queue, and tell the user about it.
+
+        :param: options:  Passed to MusicBot._cmd_play, such as `head`.
+        """
+        # Finding the song can take longer than Discord waits for an answer.
+        await defer(self.interaction)
+        player = await self.get_player()
+
+        if self.bot.config.auto_unpause_on_play and player.is_paused:
+            player.resume()
+
+        response = await self.bot._cmd_play(
+            None,  # message, slash commands don't have one.
+            player,
+            self.channel,
+            self.guild,
+            self.author,
+            self.permissions,
+            [],  # leftover_args
+            query,
+            **options,
+        )
+        await invoke_response(self.interaction, response)

@@ -10,9 +10,8 @@ from typing import TYPE_CHECKING, Optional
 import discord
 from discord import app_commands
 
-from musicbot import exceptions
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response
+from musicbot.slash.responses import invoke_response
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -33,36 +32,7 @@ def register(bot: "MusicBot") -> None:
     )
     @app_commands.describe(query="Song name, URL, or playlist link")
     async def slash_play(interaction: discord.Interaction, query: str) -> None:
-        ctx = SlashContext(interaction, bot)
-
-        # Defer immediately — extraction and download can take several seconds.
-        await defer(interaction)
-
-        guild = ctx.require_guild()
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
-        player = await ctx.get_player()
-        channel = interaction.channel
-
-        # Replicate auto-unpause behaviour from _do_cmd_unpause_check.
-        if bot.config.auto_unpause_on_play and player.is_paused:
-            player.resume()
-
-        response = await bot._cmd_play(
-            None,           # message — not needed for slash commands
-            player,
-            channel,
-            guild,
-            ctx.author,
-            ctx.permissions,
-            [],             # leftover_args
-            query,
-            head=False,
-        )
-        await invoke_response(interaction, response)
+        await SlashContext(interaction, bot).play(query, head=False)
 
     # ------------------------------------------------------------------ #
     #  /pause                                                              #

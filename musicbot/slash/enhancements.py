@@ -39,13 +39,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, message: discord.Message
     ) -> None:
         """Right-click any message → Apps → Add to Queue."""
-        ctx = SlashContext(interaction, bot)
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a server."
-            )
-
         # Extract the first URL from the message.
         match = _URL_RE.search(message.content)
         if not match:
@@ -55,23 +48,7 @@ def register(bot: "MusicBot") -> None:
             return
 
         url = match.group(0).rstrip(".,;!?)")  # strip common trailing punctuation
-        guild = ctx.require_guild()
-
-        await defer(interaction)
-        player = await ctx.get_player()
-
-        response = await bot._cmd_play(
-            None,
-            player,
-            interaction.channel,
-            guild,
-            ctx.author,
-            ctx.permissions,
-            [],
-            url,
-            head=False,
-        )
-        await invoke_response(interaction, response)
+        await SlashContext(interaction, bot).play(url, head=False)
 
     # ---------------------------------------------------------------- #
     #  /stream                                                           #
