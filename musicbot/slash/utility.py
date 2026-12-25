@@ -47,6 +47,7 @@ class NowPlayingView(discord.ui.View):
         self.player = player
         self.message: Optional[discord.Message] = None
         self._refresh_pause_label()
+        self._refresh_repeat_label()
 
     @classmethod
     async def replace_last(

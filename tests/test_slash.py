@@ -357,6 +357,12 @@ class ViewTest(BotTestCase):
         old.message.edit.assert_awaited_once_with(view=None)
         self.assertFalse(new.is_finished())
 
+    async def test_repeat_button_shows_the_state(self) -> None:
+        player = self.make_player("A")
+        for player.repeatsong in (True, False):
+            label = str(NowPlayingView(self.bot, player).repeat_btn.label)
+            self.assertEqual("(on)" in label, player.repeatsong)
+
 
 class ButtonTest(BotTestCase):
     async def press(self, view: Any, button: Any, user: Any) -> Any:
