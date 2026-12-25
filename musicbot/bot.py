@@ -4482,7 +4482,12 @@ class MusicBot(discord.Client):
                 await msg.add_reaction(r)
 
             def _check_react(reaction: discord.Reaction, user: discord.Member) -> bool:
-                return msg == reaction.message and author == user
+                return (
+                    msg == reaction.message
+                    and author == user
+                    and reaction.emoji
+                    in (EMOJI_CHECK_MARK_BUTTON, EMOJI_CROSS_MARK_BUTTON)
+                )
 
             try:
                 reaction, _user = await self.wait_for(
@@ -6809,7 +6814,12 @@ class MusicBot(discord.Client):
             # Do not check for the requesting author, any reaction is valid.
             if not self.user:
                 return False
-            return q_msg.id == reaction.message.id and user.id != self.user.id
+            return (
+                q_msg.id == reaction.message.id
+                and user.id != self.user.id
+                and reaction.emoji
+                in (EMOJI_PREV_ICON, EMOJI_NEXT_ICON, EMOJI_CROSS_MARK_BUTTON)
+            )
 
         try:
             reaction, _user = await self.wait_for(

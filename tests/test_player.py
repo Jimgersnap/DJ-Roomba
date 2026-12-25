@@ -414,7 +414,7 @@ class QueuePageTest(BotTestCase):
         bot: Any = self.bot
         bot.wait_for = AsyncMock(
             side_effect=[(MagicMock(emoji=r), None) for r in reactions]
-            + [asyncio.TimeoutError()]
+            + [asyncio.TimeoutError()] * 2
         )
         bot.safe_send_message = AsyncMock(return_value=AsyncMock())
         bot.safe_edit_message = AsyncMock(return_value=AsyncMock())
@@ -435,6 +435,19 @@ class QueuePageTest(BotTestCase):
         self.bot.config.queue_length = 0
         player = self.make_player("now", "A", "B")
         self.assertEqual(self.bot.get_queue_page(None, player, 0)[2], 2)
+
+    async def test_other_emojis_are_ignored(self) -> None:
+        await self.pages("1", 20)
+        bot: Any = self.bot
+        bot._connection.user = MagicMock(spec=discord.ClientUser, id=99)
+        await bot.cmd_queue(
+            None, self.guild, MagicMock(), self.make_player("now", *"ABCDEFGHIJKL")
+        )
+        check = bot.wait_for.await_args.kwargs["check"]
+        message = bot.safe_send_message.return_value
+        for emoji, expected in ((EMOJI_NEXT_ICON, True), ("\N{THUMBS UP SIGN}", False)):
+            reaction = MagicMock(emoji=emoji, message=message)
+            self.assertEqual(check(reaction, self.user), expected)
 
     async def test_arrows_wrap_around(self) -> None:
         self.assertEqual(
