@@ -186,6 +186,23 @@ class QueueCommandTest(BotTestCase):
                 ["song"],
             )
 
+    async def test_search_limit_applies_to_the_default(self) -> None:
+        self.bot.config.defaultsearchresults = 50
+        permissions = self.bot.permissions.for_user(self.user)
+        permissions.max_search_items = 5
+        extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
+        await self.bot.cmd_search(
+            None,
+            MagicMock(),
+            self.make_player(),
+            AsyncMock(),
+            self.guild,
+            self.user,
+            permissions,
+            ["song"],
+        )
+        self.assertIn("search5:song", extract_info.await_args.args[0])
+
     async def test_song_length_limit(self) -> None:
         player = self.make_player("A")
         self.bot.permissions.for_user(self.user).max_song_length = 210
