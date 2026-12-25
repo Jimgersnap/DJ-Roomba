@@ -8,10 +8,12 @@ import logging
 import os
 import pathlib
 import socket
+import sys
+import threading
 from collections import UserDict
 from concurrent.futures import ThreadPoolExecutor
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlparse
 
 import aiohttp
@@ -106,7 +108,48 @@ youtube_dl.utils.bug_reports_message = _ytdlp_bug_msg
 """
 
 
+def is_local_address(address: str) -> bool:
+    """True for an IP address of this computer or its network."""
+    ip = ipaddress.ip_address(address)
+    return not (getattr(ip, "ipv4_mapped", None) or ip).is_global
+
+
+def refuse_local_connections(event: str, args: Tuple[Any, ...]) -> None:
+    """
+    An audit hook, called by python right before each connection is opened.
+    It stops yt-dlp when a website redirects it to the network of the bot.
+    FFmpeg and other programs open their own connections and are not covered.
+    """
+    # yt-dlp runs in threads. The rest of the bot connects from the main thread.
+    if (
+        event != "socket.connect"
+        or threading.current_thread() is threading.main_thread()
+    ):
+        return
+    downloader = Downloader.current
+    if (
+        not downloader
+        or downloader.bot.config.allow_local_links
+        # a proxy opens the connections for us, and may be in our network.
+        or set(downloader.unsafe_ytdl.proxies) - {"no"}
+        or not isinstance(args[1], tuple)
+        or not is_local_address(args[1][0])
+    ):
+        return
+    log.warning(
+        "Stopped yt-dlp from connecting to %s in the network of the bot. "
+        "If you need this, enable the option AllowLocalNetworkLinks.",
+        args[1][0],
+    )
+    raise ConnectionRefusedError("The home network of the bot is not allowed.")
+
+
+sys.addaudithook(refuse_local_connections)
+
+
 class Downloader:
+    current: Optional["Downloader"] = None
+
     def __init__(self, bot: "MusicBot") -> None:
         """
         Set up YoutubeDL and related config as well as a thread pool executor
@@ -189,6 +232,7 @@ class Downloader:
         self.safe_ytdl = youtube_dl.YoutubeDL(
             {**ytdl_format_options, "ignoreerrors": True}
         )
+        Downloader.current = self
 
     @property
     def ytdl(self) -> youtube_dl.YoutubeDL:
@@ -303,36 +347,10 @@ class Downloader:
             )
         except (OSError, UnicodeError):
             return  # there is no such host, so nothing can be reached.
-        for *_, address in found:
-            ip = ipaddress.ip_address(address[0])
-            ip = getattr(ip, "ipv4_mapped", None) or ip
-            if not ip.is_global:
-                raise PermissionsError(
-                    "Links to the home network of the bot are not allowed."
-                )
-
-    async def check_link(self, url: str) -> None:
-        """
-        Refuse a link that leads or redirects to the network of the bot.
-        A server can still answer yt-dlp in another way than this request, so
-        this is no complete protection against someone with their own server.
-
-        :raises: musicbot.exceptions.PermissionsError
-        """
-        if self.bot.config.allow_local_links or not self.bot.session:
-            return
-        try:
-            await self._get_headers(
-                self.bot.session, url, timeout=5, req_headers=self.http_req_headers
+        if any(is_local_address(address[0]) for *_, address in found):
+            raise PermissionsError(
+                "Links to the home network of the bot are not allowed."
             )
-        except (
-            asyncio.TimeoutError,
-            ExtractionError,
-            OSError,
-            ValueError,
-            aiohttp.ClientError,
-        ):
-            log.debug("Could not check link for redirects:  %s", url)
 
     async def _get_headers(
         self,
@@ -406,7 +424,7 @@ class Downloader:
         :raises: yt_dlp.networking.exceptions.RequestError
             as a base exception for any networking errors raised by yt_dlp.
         """
-        # check_link() can also raise a PermissionsError here.
+        # _check_host() and get_url_headers() can also raise a PermissionsError here.
         # handle local media playback without ever touching ytdl and friends.
         # We do this here so auto playlist features can take advantage of this as well.
         if self.bot.config.enable_local_media and song_subject.lower().startswith(
@@ -420,7 +438,7 @@ class Downloader:
 
         link = self.get_url_or_none(song_subject)
         if link:
-            await self.check_link(link)
+            await self._check_host(link)
 
         # Hash the URL for use as a unique ID in file paths.
         # but ignore services with multiple URLs for the same media.

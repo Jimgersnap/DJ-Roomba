@@ -19,6 +19,7 @@ from .helpers import (
     BotTestCase,
     Config,
     ConfigDefaults,
+    Downloader,
     ExtendedConfigParser,
     MusicBot,
     MusicPlayerState,
@@ -300,11 +301,51 @@ class LocalNetworkTest(BotTestCase):
                     await self.bot.downloader.extract_info(link, download=False)
                 except exceptions.PermissionsError:
                     self.assertFalse(is_allowed)
-                self.assertEqual(self.opened, [link] if is_allowed else [])
+                else:
+                    self.assertTrue(is_allowed)
+                self.assertEqual(bool(self.opened), link.startswith(self.server))
 
         self.bot.config.allow_local_links = True
         self.bot.downloader.get_url_headers = AsyncMock()  # type: ignore
         await self.bot.downloader.extract_info("http://home/admin", download=False)
+
+    async def test_yt_dlp_is_stopped_at_the_home_network(self) -> None:
+        """A server can answer our check in one way and yt-dlp in another."""
+        hits: List[str] = []
+        home = ""
+
+        async def answer(request: web.Request) -> web.Response:
+            hits.append(f"{request.method} {request.path}")
+            if request.method == "GET" and request.path == "/trick":
+                raise web.HTTPFound(home)
+            return web.Response(text="secret", content_type="text/html")
+
+        app = web.Application()
+        app.router.add_route("*", "/{path:.*}", answer)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        self.addAsyncCleanup(runner.cleanup)
+        for address in ("127.0.0.1", "::1"):
+            await web.TCPSite(runner, address, 0).start()
+        ports = [address[1] for address in runner.addresses]
+        home = f"http://[::1]:{ports[1]}/admin"
+
+        downloader = Downloader(self.bot)
+        for allowed in (False, True):
+            self.bot.config.allow_local_links = allowed
+            hits.clear()
+            error = ""
+            # 127.0.0.1 plays the internet, and ::1 is at home.
+            with patch("musicbot.downloader.is_local_address", lambda ip: ip == "::1"):
+                try:
+                    await downloader.extract_info(
+                        f"http://127.0.0.1:{ports[0]}/trick", download=False
+                    )
+                except exceptions.ExtractionError as e:
+                    error = str(e)
+            self.assertIn("GET /trick", hits)
+            self.assertEqual("GET /admin" in hits, allowed)
+            self.assertEqual("home network" in error, not allowed)
 
     async def test_stream_needs_a_link(self) -> None:
         with self.assertRaises(exceptions.CommandError):
