@@ -557,7 +557,8 @@ def req_ensure_env() -> None:
         if sys.platform.startswith("win"):
             log.info(
                 "On Windows, you can add a pre-compiled EXE to the DJ-Roomba `bin` folder,\n"
-                "or you can install FFmpeg system-wide using WinGet or by running the install.bat file."
+                "or run the update.bat file to download it there.\n"
+                "You can also install FFmpeg system-wide using WinGet or by running the install.bat file."
             )
         elif sys.platform.startswith("darwin"):
             log.info(

@@ -368,6 +368,7 @@ def get_remote_ffmpeg_version() -> Optional[Tuple[str, str]]:
 def dl_windows_ffmpeg() -> None:
     """Handle fetching and extracting ffmpeg binaries."""
     bins_path = os.path.abspath("bin")
+    os.makedirs(bins_path, exist_ok=True)
     lp_ffmpeg = os.path.join(bins_path, "ffmpeg.exe")
     lp_ffprobe = os.path.join(bins_path, "ffprobe.exe")
     print(
@@ -438,10 +439,15 @@ def update_ffmpeg(cli_args: argparse.Namespace) -> None:
     ffmpeg_bin = shutil.which("ffmpeg")
     if not ffmpeg_bin:
         print("Could not locate ffmpeg in your environment.")
-    else:
-        localver = get_local_ffmpeg_version(ffmpeg_bin)
-        print(f"Found FFmpeg EXE at:  {ffmpeg_bin}")
-        print(f"Current {localver}")
+        if yes_or_no_input(
+            "Should we download FFmpeg into the bin folder? [Y/n]", cli_args.q_ffmpeg
+        ):
+            dl_windows_ffmpeg()
+        return
+
+    localver = get_local_ffmpeg_version(ffmpeg_bin)
+    print(f"Found FFmpeg EXE at:  {ffmpeg_bin}")
+    print(f"Current {localver}")
 
     # only query remote version if we are updating bundled exe.
     if ffmpeg_bin.lower() == bundle_ffmpeg_bin.lower():
