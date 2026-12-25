@@ -507,6 +507,32 @@ class DownloaderTest(BotTestCase):
             info = await downloader.extract_info(link, download=False, as_stream=True)
         self.assertEqual((info.url, info.title), (link, link))
 
+    async def test_cookies_change_without_a_restart(self) -> None:
+        self.bot.config.data_path.mkdir(exist_ok=True)
+        downloader = self.bot.downloader
+
+        def used() -> List[str]:
+            jars = (downloader.safe_ytdl.cookiejar, downloader.unsafe_ytdl.cookiejar)
+            return [cookie.value for jar in jars for cookie in jar]
+
+        async def save(path: pathlib.Path) -> None:
+            text = "# Netscape HTTP Cookie File\n"
+            text += f".example.com\tTRUE\t/\tTRUE\t4000000000\tSID\t{value}\n"
+            path.write_text(text, encoding="utf8")
+
+        message = MagicMock(author=self.owner)
+        message.attachments = [MagicMock(save=save)]
+        self.assertEqual(used(), [])
+        for value in ("first", "second"):
+            await self.bot.cmd_setcookies(None, message)
+            self.assertEqual(used(), [value, value])
+        await self.bot.cmd_setcookies(None, message, "off")
+        self.assertEqual(used(), [])
+        await self.bot.cmd_setcookies(None, message, "on")
+        self.assertEqual(used(), ["second", "second"])
+        await self.bot.cmd_setcookies(None, message, "off")
+        self.bot.config.disabled_cookies_path.unlink()
+
 
 class LocalMediaTest(BotTestCase):
     async def test_only_files_in_the_media_folder(self) -> None:

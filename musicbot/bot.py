@@ -8455,9 +8455,8 @@ class MusicBot(discord.Client):
                 fmt_args={"raw_error": e},
             ) from e
 
-        # enable cookies if it is not already.
-        if not self.downloader.cookies_enabled:
-            self.downloader.enable_ytdl_cookies()
+        # this also replaces older cookies.
+        self.downloader.enable_ytdl_cookies()
 
         return Response(_D("Cookies uploaded and enabled.", ssd_))
 

@@ -228,11 +228,16 @@ class Downloader:
                 self.download_folder, str(otmpl)
             )
 
-        self.unsafe_ytdl = youtube_dl.YoutubeDL(ytdl_format_options)
-        self.safe_ytdl = youtube_dl.YoutubeDL(
-            {**ytdl_format_options, "ignoreerrors": True}
-        )
+        self._ytdl_options = ytdl_format_options
+        self._create_ytdl()
         Downloader.current = self
+
+    def _create_ytdl(self) -> None:
+        """Create the ytdl objects. They read the cookies only once."""
+        self.unsafe_ytdl = youtube_dl.YoutubeDL({**self._ytdl_options})
+        self.safe_ytdl = youtube_dl.YoutubeDL(
+            {**self._ytdl_options, "ignoreerrors": True}
+        )
 
     @property
     def ytdl(self) -> youtube_dl.YoutubeDL:
@@ -250,17 +255,17 @@ class Downloader:
 
     def enable_ytdl_cookies(self) -> None:
         """
-        Set the cookiefile option on the ytdl objects.
+        Use the cookies file, or read it again if it has changed.
         """
-        self.safe_ytdl.params["cookiefile"] = self.bot.config.cookies_path
-        self.unsafe_ytdl.params["cookiefile"] = self.bot.config.cookies_path
+        self._ytdl_options["cookiefile"] = self.bot.config.cookies_path
+        self._create_ytdl()
 
     def disable_ytdl_cookies(self) -> None:
         """
-        Remove the cookiefile option on the ytdl objects.
+        Stop using cookies.
         """
-        del self.safe_ytdl.params["cookiefile"]
-        del self.unsafe_ytdl.params["cookiefile"]
+        self._ytdl_options.pop("cookiefile", None)
+        self._create_ytdl()
 
     def randomize_user_agent_string(self) -> None:
         """
