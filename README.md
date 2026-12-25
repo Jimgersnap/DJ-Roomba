@@ -93,7 +93,7 @@ Every command is also available as a **prefix command** for those who prefer it.
 | `disconnect` | Disconnect the bot from voice. |
 | `reconnect` | Reconnect the bot to voice, preserving the queue. |
 | `follow [@user]` | Have the bot follow you (or another user) between voice channels. |
-| `karaoke` | Toggle karaoke mode: lowers music volume when someone speaks. |
+| `karaoke` | Toggle karaoke mode: only members with the `BypassKaraokeMode` permission can add songs. |
 | `autoplaylist` | Manage the auto playlist. |
 | `clean` | Remove DJ Roomba messages from the channel. |
 | `botinfo` | Show DJ Roomba version and info. |
@@ -131,7 +131,7 @@ These commands require elevated permissions (owner or configured permission grou
 | `option` **†** | Toggle bot options. |
 | `cache` **†** | Manage the audio cache. |
 | `resetplaylist` | Reset the auto playlist to defaults. |
-| `pldump` | Dump the current queue to a playlist file. |
+| `pldump <url>` | Save the individual links of a playlist to a file. |
 | `restart` | Restart the bot process. |
 | `shutdown` | Shut the bot down. |
 
