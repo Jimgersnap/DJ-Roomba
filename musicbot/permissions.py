@@ -420,7 +420,7 @@ class PermissionGroup:
             default=defaults.grant_to_roles,
             comment=_Dd(
                 "List of Discord server role IDs that are granted this permission group.\n"
-                "This option is ignored if UserList is set."
+                "Groups that list the member in UserList are used first."
             ),
             invisible=True,
         )
@@ -432,7 +432,7 @@ class PermissionGroup:
             default=defaults.user_list,
             comment=_Dd(
                 "List of Discord member IDs that are granted permissions in this group.\n"
-                "This option overrides GrantToRoles."
+                "This is checked before the GrantToRoles option of any group."
             ),
             invisible=True,
         )
