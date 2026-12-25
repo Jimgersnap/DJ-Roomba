@@ -324,9 +324,11 @@ if($iagree -ne "Y" -and $iagree -ne "y")
 }
 
 
-Copy-Item ".\config\example_options.ini" -Destination ".\config\options.ini"
-
-"Copied example_options.ini to options.ini"
+# never replace the settings of an existing install, they hold the bot token.
+if (-Not (Test-Path ".\config\options.ini")) {
+    Copy-Item ".\config\example_options.ini" -Destination ".\config\options.ini"
+    "Copied example_options.ini to options.ini"
+}
 "Starting configure.py configuration tool..."
 
 Invoke-Expression "$PYTHON configure.py"
