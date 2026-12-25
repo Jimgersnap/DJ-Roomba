@@ -91,6 +91,26 @@ class GuildTest(BotTestCase):
         self.assertIn(self.guild.name, text)
 
 
+class LeaveServerTest(BotTestCase):
+    async def test_name_or_id(self) -> None:
+        guilds = []
+        for guild_id, name in ((123, "one"), (456, "My Server")):
+            guild = MagicMock(spec=discord.Guild, id=guild_id)
+            guild.name = name
+            self.bot._connection._guilds[guild_id] = guild
+            guilds.append(guild)
+        one, two = guilds
+        await self.bot.cmd_leaveserver(None, "My", ["Server"])
+        two.leave.assert_awaited_once()
+        one.leave.assert_not_awaited()
+        await self.bot.cmd_leaveserver(None, "one", [])
+        await self.bot.cmd_leaveserver(None, "123", [])
+        self.assertEqual(one.leave.await_count, 2)
+        for unknown in ("nope", "789"):
+            with self.assertRaises(exceptions.CommandError):
+                await self.bot.cmd_leaveserver(None, unknown, [])
+
+
 class AutoJoinTest(BotTestCase):
     async def test_one_failure_does_not_stop_the_others(self) -> None:
         bot: Any = self.bot

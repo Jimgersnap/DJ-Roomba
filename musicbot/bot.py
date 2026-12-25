@@ -7789,28 +7789,15 @@ class MusicBot(discord.Client):
         """
         Forces the bot to leave a server.
         """
-        guild_id = 0
-        guild_name = ""
-        if leftover_args:
-            guild_name = " ".join([val, *leftover_args])
-
-        try:
-            guild_id = int(val)
-        except ValueError as e:
-            if not guild_name:
-                raise exceptions.CommandError("You must provide an ID or name.") from e
-
-        if guild_id:
-            leave_guild = self.get_guild(guild_id)
-
-        if leave_guild is None:
-            # Get guild by name
-            leave_guild = discord.utils.get(self.guilds, name=guild_name)
+        guild_name = " ".join([val, *leftover_args])
+        leave_guild = discord.utils.get(self.guilds, name=guild_name)
+        if leave_guild is None and guild_name.isdecimal():
+            leave_guild = self.get_guild(int(guild_name))
 
         if leave_guild is None:
             raise exceptions.CommandError(
                 "No guild was found with the ID or name `%(input)s`",
-                fmt_args={"input": val},
+                fmt_args={"input": guild_name},
             )
 
         await leave_guild.leave()
