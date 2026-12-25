@@ -651,11 +651,7 @@ class MusicBot(discord.Client):
                         deserialize=self.config.persistent_queue,
                     )
 
-                    if player.is_stopped and len(player.playlist) > 0:
-                        player.play()
-
-                    if self.config.auto_playlist and len(player.playlist) == 0:
-                        await self.on_player_finished_playing(player)
+                    self.start_player(player)
 
                 except (
                     TypeError,
@@ -1037,6 +1033,18 @@ class MusicBot(discord.Client):
                     )
 
         return self.players[guild.id]
+
+    def start_player(self, player: MusicPlayer) -> None:
+        """Start a player that just joined, with its queue or the auto playlist."""
+        if not player.is_stopped:
+            return
+        if len(player.playlist):
+            player.play()
+        # the bot would leave right away with this option.
+        elif self.config.auto_playlist and not self.config.leave_after_queue_empty:
+            self.create_task(
+                self.on_player_finished_playing(player), name="MB_StartAutoPlaylist"
+            )
 
     def _init_player(
         self, player: MusicPlayer, *, guild: Optional[discord.Guild] = None
@@ -1536,6 +1544,10 @@ class MusicBot(discord.Client):
 
                     player.autoplaylist = pl_urls + player.autoplaylist
                     continue
+
+                # a user was faster, and this song would play after theirs.
+                if player.playlist.entries or player.current_entry:
+                    break
 
                 try:
                     await player.playlist.add_entry_from_info(
@@ -5394,8 +5406,7 @@ class MusicBot(discord.Client):
                     deserialize=self.config.persistent_queue,
                 )
 
-                if player.is_stopped:
-                    player.play()
+                self.start_player(player)
 
             log.info(
                 "Joining %(guild)s/%(channel)s",
@@ -9190,8 +9201,7 @@ class MusicBot(discord.Client):
                         target_channel, create=True, deserialize=True
                     )
 
-                    if r_player.is_stopped:
-                        r_player.play()
+                    self.start_player(r_player)
 
                 except (
                     TypeError,

@@ -1,5 +1,6 @@
 """Prefix commands and events."""
 
+import asyncio
 import configparser
 import copy
 import pathlib
@@ -569,6 +570,42 @@ class AutoPlaylistTest(BotTestCase):
         player.karaoke_mode = False
         await queue()
         self.assertEqual(len(player.playlist.entries), 20)
+
+    async def test_starts_when_the_bot_joins(self) -> None:
+        bot: Any = self.bot
+        bot.config.auto_playlist = True
+        bot.server_data[self.guild.id].autoplaylist.data = ["https://example.com/A"]
+        for songs, leave, expected in (
+            ([], False, ["A"]),
+            ([], True, []),
+            (["B"], False, ["B"]),
+        ):
+            bot.config.leave_after_queue_empty = leave
+            bot.downloader.extract_info = AsyncMock(return_value=make_info("A"))
+            player = self.make_player()
+            player.playlist.entries.extend(make_entry(t, self.user) for t in songs)
+            bot.players.clear()
+            bot.get_player = AsyncMock(return_value=player)
+            with patch.object(player, "play") as play:
+                await bot.cmd_summon(None, self.guild, self.user, None)
+                await asyncio.sleep(0.05)
+            self.assertEqual(self.queue_of(player), expected)
+            self.assertEqual(play.called, bool(expected))
+
+    async def test_song_of_a_user_goes_first(self) -> None:
+        bot: Any = self.bot
+        bot.config.auto_playlist = True
+        bot.server_data[self.guild.id].autoplaylist.data = ["https://example.com/A"]
+        player = self.make_player()
+
+        async def extract_info(*_args: Any, **_kwargs: Any) -> Any:
+            player.playlist.entries.append(make_entry("B", self.user))
+            return make_info("A")
+
+        bot.downloader.extract_info = extract_info
+        with patch.object(player, "play"):
+            await bot.on_player_finished_playing(player)
+        self.assertEqual(self.queue_of(player), ["B"])
 
     async def test_failed_downloads_keep_all_songs(self) -> None:
         self.bot.config.auto_playlist = True
