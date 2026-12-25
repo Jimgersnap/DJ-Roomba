@@ -91,6 +91,19 @@ class CleanupTest(BotTestCase):
             await player._handle_file_cleanup(entry)
             self.assertEqual(file.exists(), is_kept)
 
+    async def test_files_used_by_another_server_are_kept(self) -> None:
+        player = self.make_player()
+        other = self.make_player("A", "B")
+        self.bot.players = {1: player, 2: other}
+        assert other.current_entry is not None
+        for used_by in (other.current_entry, other.playlist.entries[0]):
+            file = pathlib.Path(used_by.filename)
+            file.touch()
+            entry = URLPlaylistEntry(player.playlist, make_info(used_by.title))
+            entry.filename = used_by.filename
+            await player._handle_file_cleanup(entry)
+            self.assertTrue(file.exists())
+
 
 class ReconnectTest(BotTestCase):
     async def test_current_song_continues(self) -> None:

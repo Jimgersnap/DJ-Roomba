@@ -519,9 +519,14 @@ class MusicPlayer(EventEmitter, Serializable):
         Only downloads are deleted. Local files belong to the bot owner.
         """
         if isinstance(entry, URLPlaylistEntry):
-            if any(entry.filename == e.filename for e in self.playlist.entries):
+            # Servers share the download folder, so look at all players.
+            if any(
+                e and e.filename == entry.filename
+                for player in {self, *self.bot.players.values()}
+                for e in (player.current_entry, *player.playlist.entries)
+            ):
                 log.debug(
-                    "Skipping deletion of '%s', found song in queue",
+                    "Skipping deletion of '%s', the song is still in use",
                     entry.filename,
                 )
             else:
