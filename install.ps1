@@ -19,7 +19,7 @@ param (
 )
 # Where to put MusicBot by default.  Updated by repo detection.
 # prolly should be param, but someone who cares about windows can code for it.
-$Install_Dir = (Get-Location).Path + '\MusicBot\'
+$Install_Dir = (Get-Location).Path + '\DJ-Roomba\'
 
 # --------------------------------------------------Functions----------------------------------------------------------
 
@@ -155,7 +155,7 @@ Remove-Item "cert.fetch"
 
 # -----------------------------------------------------CONSTANTS-------------------------------------------------------
 
-$MB_RepoURL = "https://github.com/Just-Some-Bots/MusicBot.git"
+$MB_RepoURL = "https://github.com/Jimgersnap/DJ-Roomba.git"
 
 # ----------------------------------------------INSTALLING DEPENDENCIES------------------------------------------------
 $NeedsEnvReload = 0
@@ -248,10 +248,9 @@ if((Test-Path $MB_Reqs_File) -and (Test-Path $MB_Module_Dir) -and (Test-Path $MB
     $Install_Dir = (Get-Location).Path
 } else {
     ""
-    "MusicBot currently has three branches available."
-    "  master - Stable MusicBot, least updates and may at times be out-of-date."
-    "  review - Newer MusicBot, usually stable with less updates than the dev branch."
-    "  dev    - The newest MusicBot, latest features and changes which may need testing."
+    "DJ-Roomba currently has two branches available."
+    "  main   - Stable DJ-Roomba."
+    "  dev    - The newest DJ-Roomba, latest features and changes which may need testing."
     if($anybranch) {
     "   *     - WARNING: Any branch name is allowed, if it exists on github."
     }
@@ -263,20 +262,16 @@ if((Test-Path $MB_Reqs_File) -and (Test-Path $MB_Module_Dir) -and (Test-Path $MB
             "Installing dev branch..."
             $branch = "dev"
         }
-        "review" {
-            "Installing review branch..."
-            $branch = "review"
-        }
         default {
-            if($anybranch -and $experimental -and $experimental -ne "master")
+            if($anybranch -and $experimental -and $experimental -ne "main")
             {
                 "Installing with $experimental branch, if it exists..."
                 $branch = $experimental
             }
             else
             {
-                "Installing master branch..."
-                $branch = "master"
+                "Installing main branch..."
+                $branch = "main"
             }
         }
     }
