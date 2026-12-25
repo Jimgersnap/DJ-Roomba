@@ -264,6 +264,9 @@ class MusicPlayer(EventEmitter, Serializable):
         if self.paused_outage and self.is_paused:
             log.info("Resuming player after an outage:  %r", self)
             self.resume()
+        elif self.is_stopped and self.playlist.entries:
+            log.info("Starting the queue after an outage:  %r", self)
+            self.play()
         self.paused_outage = False
 
     def kill(self) -> None:

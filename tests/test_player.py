@@ -222,6 +222,15 @@ class OutageTest(BotTestCase):
             self.assertEqual(player.is_playing, is_playing)
             self.assertFalse(player.guild_or_net_unavailable)
 
+    async def test_queue_goes_on_if_the_song_broke_in_the_outage(self) -> None:
+        for songs in ((), ("A", "B")):
+            player = self.make_player(*songs)
+            self.bot.on_network_down()
+            player.stop()
+            with patch.object(player, "play") as play:
+                self.bot.on_network_up()
+            self.assertEqual(play.call_count, 1 if songs else 0)
+
 
 class SaveQueueTest(BotTestCase):
     def use_real_save(self) -> pathlib.Path:
