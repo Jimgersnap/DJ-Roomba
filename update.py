@@ -253,7 +253,7 @@ def update_deno(cli_args: argparse.Namespace) -> None:
                 )
             elif sys.platform.startswith("darwin"):  # mac OS
                 run_or_raise_error(
-                    ["homebrew", "install", "deno"],
+                    ["brew", "install", "deno"],
                     "Failed to install deno using homebrew.",
                 )
             else:  # some *nix/other os
