@@ -16,8 +16,13 @@ from musicbot.constants import (
     EMOJI_NEXT_ICON,
     EMOJI_PREV_ICON,
 )
-from musicbot.entry import StreamPlaylistEntry, URLPlaylistEntry
-from musicbot.player import SourcePlaybackCounter, get_ffmpeg_error
+from musicbot.entry import (
+    LocalFilePlaylistEntry,
+    StreamPlaylistEntry,
+    URLPlaylistEntry,
+)
+from musicbot.player import MusicPlayer, SourcePlaybackCounter, get_ffmpeg_error
+from musicbot.playlist import Playlist
 
 from .helpers import BotTestCase, make_entry, make_info
 
@@ -248,6 +253,31 @@ class SaveQueueTest(BotTestCase):
         with self.assertRaises(TypeError):
             await self.bot.serialize_queue(self.guild)
         self.assertEqual(files, {f.name: f.read_text() for f in folder.iterdir()})
+
+    async def test_queue_is_loaded(self) -> None:
+        player = self.make_player()
+        player.playlist.entries.extend(
+            [
+                LocalFilePlaylistEntry(
+                    player.playlist, make_info("local", __expected_filename="a.mp3")
+                ),
+                URLPlaylistEntry(player.playlist, make_info("link")),
+                StreamPlaylistEntry(player.playlist, make_info("stream")),
+            ]
+        )
+        data = player.serialize()
+        for text, queue in (
+            (data, ["local", "link", "stream"]),
+            # songs saved by another version may not load.
+            (data.replace('"version": 1', '"version": 99'), ["link", "stream"]),
+        ):
+            loaded = MusicPlayer.from_json(
+                text, self.bot, player.voice_client, Playlist(self.bot)
+            )
+            assert loaded is not None
+            self.assertEqual(self.queue_of(loaded), queue)
+            if "local" in queue:
+                self.assertEqual(loaded.playlist.entries[0].filename, "a.mp3")
 
 
 class AddSongTest(BotTestCase):

@@ -1037,10 +1037,7 @@ class LocalFilePlaylistEntry(FilePlaylistEntry):
 
         try:
             info = YtdlpResponseDict(raw_json["info"])
-            downloaded = (
-                raw_json["downloaded"] if playlist.bot.config.save_videos else False
-            )
-            filename = raw_json["filename"] if downloaded else ""
+            filename = raw_json["filename"]
 
             channel_id = raw_json.get("channel_id", None)
             if channel_id:

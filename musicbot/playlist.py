@@ -543,8 +543,8 @@ class Playlist(EventEmitter, Serializable):
         # log.debug("Deserializing playlist")
         pl = cls(bot)
 
-        for entry in raw_json["entries"]:
-            pl.entries.append(entry)
+        # entries that could not be loaded are None.
+        pl.entries.extend(e for e in raw_json["entries"] if e is not None)
 
         # TODO: create a function to init downloading (since we don't do it here)?
         return pl
