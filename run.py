@@ -372,7 +372,8 @@ def sanity_checks(args: argparse.Namespace) -> None:
         return
 
     # Check disk usage
-    opt_check_disk_space()
+    if not args.no_disk_check:
+        opt_check_disk_space()
 
     # Display an update check, if enabled.
     if not args.no_update_check:
@@ -617,7 +618,7 @@ def opt_check_disk_space(warnlimit_mb: int = 200) -> None:
     Performs and optional check of system disk storage space to warn the
     user if the bot might gobble that remaining space with downloads later.
     """
-    if shutil.disk_usage(".").free < warnlimit_mb * 1024 * 2:
+    if shutil.disk_usage(".").free < warnlimit_mb * 1024 * 1024:
         log.warning(
             "Less than %sMB of free space remains on this device",
             warnlimit_mb,
