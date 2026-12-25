@@ -1232,7 +1232,8 @@ class ConfigAssistantTextSystem:
 
                 # edited alias name
                 if self.opt_selno == 0:
-                    edit_buffer = self.get_text_input(1, 20, 4, 17)
+                    # the bot only looks for aliases in lower case.
+                    edit_buffer = self.get_text_input(1, 20, 4, 17).lower()
                     if edit_buffer:
                         self.edited_aliases.add(edit_buffer)
                         # save new alias name to buffer and move to command field.

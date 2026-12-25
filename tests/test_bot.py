@@ -607,6 +607,17 @@ class AliasTest(BotTestCase):
         aliases.load()
         self.assertFalse(aliases.exists("one") or aliases.exists("two"))
 
+    async def test_new_alias_works_right_away(self) -> None:
+        aliases = self.bot.aliases
+        await self.bot.cmd_setalias(None, "add", ["Song"], "Foo", "Play")
+        self.assertEqual(aliases.from_alias("foo"), ("play", "Song"))
+        await self.bot.cmd_setalias(None, "remove", [], "FOO")
+        self.assertFalse(aliases.exists("foo"))
+        # the first command does not exist, and the last alias is a command.
+        for alias, cmd in (("foo", "nope"), ("skip", "play")):
+            with self.assertRaises(exceptions.CommandError):
+                await self.bot.cmd_setalias(None, "add", [], alias, cmd)
+
     async def test_file_with_a_typo_is_not_overwritten(self) -> None:
         aliases = self.bot.aliases
         good = aliases.aliases_file.read_text(encoding="utf8")

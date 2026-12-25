@@ -6141,9 +6141,10 @@ class MusicBot(discord.Client):
         Enable management of aliases from within discord.
         """
         opt = opt.lower()
-        cmd = cmd.strip()
         args = " ".join(leftover_args)
-        alias = alias.strip()
+        # typed commands are changed to lower case before they are looked up.
+        cmd = cmd.strip().lower()
+        alias = alias.strip().lower()
         if opt not in ["add", "remove", "save", "load"]:
             raise exceptions.CommandError(
                 "Invalid option for command: `%(option)s`",
@@ -6168,6 +6169,16 @@ class MusicBot(discord.Client):
             if not alias or not cmd:
                 raise exceptions.CommandError(
                     "You must supply an alias and a command to alias",
+                )
+            if not hasattr(self, f"cmd_{cmd}"):
+                raise exceptions.CommandError(
+                    "The command `%(command)s` does not exist.",
+                    fmt_args={"command": cmd},
+                )
+            if hasattr(self, f"cmd_{alias}"):
+                raise exceptions.CommandError(
+                    "`%(alias)s` is a command, so it cannot be an alias.",
+                    fmt_args={"alias": alias},
                 )
             self.aliases.make_alias(alias, cmd, args)
             cmdstr = " ".join([cmd, args]).strip()
