@@ -272,8 +272,12 @@ class Permissions:
                 # update
                 if group in self.groups:
                     log.debug("Updating group in permissions file:  %s", group)
-                    for option in set(cu[group].keys()):
-                        cu[group][option].value = self.register.to_ini(opts[option])
+                    for name, opt in opts.items():
+                        value = self.register.to_ini(opt)
+                        if name in cu[group]:
+                            cu[group][name].value = value
+                        elif value != self.register.to_ini(opt, use_default=True):
+                            cu[group][name] = value
 
                 # delete
                 else:

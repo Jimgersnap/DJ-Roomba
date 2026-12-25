@@ -1,5 +1,6 @@
 """Prefix commands and events."""
 
+import configparser
 import copy
 import pathlib
 import unittest
@@ -76,6 +77,25 @@ class SettingsTest(BotTestCase):
                 None, [], ["Default", option], "show"
             )
             self.assertIn(f"Current Value:  `{value}`", response.description)
+
+    async def test_save_permissions_that_are_not_in_the_file(self) -> None:
+        permissions = self.bot.permissions
+        file = pathlib.Path("short_permissions.ini")
+        file.write_text(
+            "[Default]\nMaxSongs = 1\nOldOption = x\n\n[DJ]\nMaxSongs = 2\n",
+            encoding="utf8",
+        )
+        permissions.default_group.max_songs = 5
+        permissions.default_group.max_playlist_length = 9
+        with patch.object(permissions, "perms_file", file):
+            self.assertTrue(permissions.save_group("Default"))
+        saved = configparser.ConfigParser()
+        saved.read(file, encoding="utf8")
+        self.assertEqual(saved["Default"]["MaxSongs"], "5")
+        self.assertEqual(saved["Default"]["MaxPlaylistLength"], "9")
+        self.assertEqual(saved["Default"]["OldOption"], "x")
+        self.assertNotIn("InstaSkip", saved["Default"])  # has the default value
+        self.assertEqual(dict(saved["DJ"]), {"maxsongs": "2"})
 
     async def test_language_is_saved(self) -> None:
         (self.bot.config.data_path / str(self.guild.id)).mkdir(
