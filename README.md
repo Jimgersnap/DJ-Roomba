@@ -17,6 +17,7 @@ The name fits this bot on two levels. Like Tom's Roomba, it quietly cleans up af
 
 - [Python](https://www.python.org) 3.10 or higher
 - [FFmpeg](https://ffmpeg.org): must be installed and available on your system PATH
+- [deno](https://deno.com), or [Node.js](https://nodejs.org) 25 or newer: needed to play songs from YouTube
 
 ## Setup
 
