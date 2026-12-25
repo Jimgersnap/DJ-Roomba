@@ -193,6 +193,7 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
     @staticmethod
     def start_playing(player: Any, entry: Any) -> None:
         player._current_entry = entry
+        player._source = MagicMock(is_broken=False, progress=5.0, session_progress=5.0)
         player._current_player = player.voice_client
         player.voice_client.after = player._playback_finished
         player.state = MusicPlayerState.PLAYING

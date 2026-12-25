@@ -13,6 +13,7 @@ from musicbot.constants import (
     EMOJI_PREV_ICON,
 )
 from musicbot.entry import StreamPlaylistEntry, URLPlaylistEntry
+from musicbot.player import SourcePlaybackCounter
 
 from .helpers import BotTestCase, make_entry, make_info
 
@@ -88,6 +89,18 @@ class RepeatTest(BotTestCase):
                     setattr(player, mode, True)
                 player.voice_client.stop()
                 self.assertEqual(self.queue_of(player), queue)
+
+    async def test_broken_song_is_not_repeated(self) -> None:
+        for mode in ("repeatsong", "loopqueue"):
+            for sound in (b"", b"sound"):
+                player = self.make_player("A", "B")
+                setattr(player, mode, True)
+                player._source = SourcePlaybackCounter(MagicMock())
+                player._source._source.read.side_effect = [sound, b""]
+                while player._source.read():
+                    pass
+                player.voice_client.stop()
+                self.assertEqual("A" in self.queue_of(player), bool(sound))
 
     async def test_repeat_options(self) -> None:
         player = self.make_player("A", "B")

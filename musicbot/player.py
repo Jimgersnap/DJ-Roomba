@@ -71,6 +71,8 @@ class SourcePlaybackCounter(AudioSource):
         self._start_time: float = start_time
         self._playback_speed: float = playback_speed
         self._is_opus_audio: bool = isinstance(source, FFmpegOpusAudio)
+        # True if the source ended by itself without giving any audio.
+        self.is_broken: bool = False
 
     def is_opus(self) -> bool:
         return self._is_opus_audio
@@ -79,6 +81,8 @@ class SourcePlaybackCounter(AudioSource):
         res = self._source.read()
         if res:
             self._num_reads += 1
+        elif not self._num_reads:
+            self.is_broken = True
         return res
 
     def cleanup(self) -> None:
@@ -290,7 +294,8 @@ class MusicPlayer(EventEmitter, Serializable):
             return
 
         # commands like seek and volume put the entry back before they skip.
-        if entry in self.playlist.entries:
+        # a broken song would only fail again, as fast as it can.
+        if entry in self.playlist.entries or (self._source and self._source.is_broken):
             pass
         elif self.repeatsong:
             self.playlist.entries.appendleft(entry)
