@@ -377,6 +377,23 @@ class AddSongTest(BotTestCase):
         player.playlist.reorder_for_round_robin()
         self.assertEqual(self.queue_of(player), ["A", "C", "B", "left"])
 
+    async def test_playlist_is_sorted_once(self) -> None:
+        self.bot.config.round_robin_queue = True
+        channel = MagicMock(spec=discord.TextChannel)
+        info = make_info("list", _type="playlist")
+        info["entries"] = [make_info(t).data for t in ("X", "Y", "Z")]
+        player = self.make_player("now", "A", "B")
+        with patch.object(
+            player.playlist,
+            "reorder_for_round_robin",
+            wraps=player.playlist.reorder_for_round_robin,
+        ) as reorder:
+            await player.playlist.import_from_info(
+                info, head=False, author=self.owner, channel=channel
+            )
+        self.assertEqual(self.queue_of(player), ["A", "X", "B", "Y", "Z"])
+        self.assertLessEqual(reorder.call_count, 2)
+
     async def test_web_page_link_keeps_its_author(self) -> None:
         player = self.make_player()
         info = make_info("A", extractor="generic")

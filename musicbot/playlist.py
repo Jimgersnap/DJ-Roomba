@@ -364,6 +364,13 @@ class Playlist(EventEmitter, Serializable):
         if baditems:
             log.info("Skipped %s bad entries", baditems)
 
+        if (
+            self.bot.config.round_robin_queue
+            and entry_list
+            and not entry_list[0].from_auto_playlist
+        ):
+            self.reorder_for_round_robin()
+
         if head:
             entry_list.reverse()
         return entry_list, position
@@ -437,14 +444,19 @@ class Playlist(EventEmitter, Serializable):
         the entry will create a future to download itself.
 
         :param: head:  Toggle adding to the front of the queue.
-        :param: defer_serialize:  Signal to events that serialization should be deferred.
+        :param: defer_serialize:  More songs follow, so do not save or sort the queue yet.
         """
         if head:
             self.entries.appendleft(entry)
         else:
             self.entries.append(entry)
 
-        if self.bot.config.round_robin_queue and not entry.from_auto_playlist:
+        # import_from_info sorts the queue once, after all songs are added.
+        if (
+            self.bot.config.round_robin_queue
+            and not entry.from_auto_playlist
+            and not defer_serialize
+        ):
             self.reorder_for_round_robin()
 
         self.emit(
