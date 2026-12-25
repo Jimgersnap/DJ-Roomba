@@ -301,10 +301,14 @@ class MusicPlayer(EventEmitter, Serializable):
         # a broken song would only fail again, as fast as it can.
         if entry in self.playlist.entries or (self._source and self._source.is_broken):
             pass
-        elif self.repeatsong:
-            self.playlist.entries.appendleft(entry)
-        elif self.loopqueue:
-            self.playlist.entries.append(entry)
+        elif self.repeatsong or self.loopqueue:
+            # seek or a restart may have started it in the middle.
+            if not isinstance(entry, StreamPlaylistEntry):
+                entry.set_start_time(0)
+            if self.repeatsong:
+                self.playlist.entries.appendleft(entry)
+            else:
+                self.playlist.entries.append(entry)
 
         # TODO: investigate if this is cruft code or not.
         if self._current_player:

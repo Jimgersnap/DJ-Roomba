@@ -118,6 +118,18 @@ class RepeatTest(BotTestCase):
                 player.voice_client.stop()
                 self.assertEqual(self.queue_of(player), queue)
 
+    async def test_repeats_start_at_the_beginning(self) -> None:
+        for mode in ("repeatsong", "loopqueue"):
+            player = self.make_player("A")
+            setattr(player, mode, True)
+            await self.bot.cmd_seek(None, self.guild, player, [], "80")
+            entry = player.playlist.entries.popleft()
+            self.assertEqual(entry.start_time, 80)
+            self.start_playing(player, entry)
+            player.voice_client.stop()
+            self.assertEqual(self.queue_of(player), ["A"])
+            self.assertEqual(entry.start_time, 0)
+
     async def test_broken_song_is_not_repeated(self) -> None:
         for mode in ("repeatsong", "loopqueue"):
             for sound in (b"", b"sound"):
