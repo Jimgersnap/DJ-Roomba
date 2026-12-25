@@ -1116,7 +1116,7 @@ class MusicBot(discord.Client):
                     ssd_,
                 ) % {
                     "title": _D(entry.title, ssd_),
-                    "author": entry.author.name,
+                    "user": entry.author.name,
                 }
 
                 # handle history playlist updates.
