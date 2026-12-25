@@ -44,17 +44,6 @@ def _L(msg: str) -> str:  # pylint: disable=invalid-name
     return msg
 
 
-def _Ln(msg: str, plural: str, n: int) -> str:  # pylint: disable=invalid-name
-    """
-    Marks plurals for translation as part of logs domain.
-    Is a shorthand for ngettext() in the logs domain.
-    Overloaded by I18n.install() for translations.
-    """
-    if builtins.__dict__["_Ln"]:
-        return str(builtins.__dict__["_Ln"](msg, plural, n))
-    return msg
-
-
 def _D(  # pylint: disable=invalid-name
     msg: str, ssd: Optional["GuildSpecificData"]
 ) -> str:
@@ -65,19 +54,6 @@ def _D(  # pylint: disable=invalid-name
     """
     if builtins.__dict__["_D"]:
         return str(builtins.__dict__["_D"](msg, ssd))
-    return msg
-
-
-def _Dn(  # pylint: disable=invalid-name
-    msg: str, plural: str, n: int, ssd: Optional["GuildSpecificData"]
-) -> str:
-    """
-    Marks strings for translation as part of discord domain.
-    Is a shorthand for I18n.sngettext() in the discord domain.
-    Overloaded by I18n.install() for translations.
-    """
-    if builtins.__dict__["_Dn"]:
-        return str(builtins.__dict__["_Dn"](msg, plural, n, ssd))
     return msg
 
 
@@ -360,28 +336,14 @@ class I18n:
         t = self.get_discord_translation(ssd)
         return t.gettext(msg)
 
-    def sngettext(
-        self, signular: str, plural: str, n: int, ssd: "GuildSpecificData"
-    ) -> str:
-        """
-        Fetch the translation object using server specific data and provide
-        ngettext() call for the guild's language.
-        """
-        t = self.get_discord_translation(ssd)
-        return t.ngettext(signular, plural, n)
-
     def install(self) -> None:
         """
         Registers global functions for translation domains used by MusicBot.
         It will map the following names as global functions:
 
-         _L()  = gettext.gettext()  in log text domain.
-         _Ln() = gettext.ngettext() in log text domain.
-         _D()  = gettext.gettext()  in discord text domain.
-         _Dn() = gettext.ngettext() in discord text domain.
+         _L() = gettext.gettext() in log text domain.
+         _D() = gettext.gettext() in discord text domain.
         """
         log_tl = self.get_log_translations()
         builtins.__dict__["_L"] = log_tl.gettext
-        builtins.__dict__["_Ln"] = log_tl.ngettext
         builtins.__dict__["_D"] = self.sgettext
-        builtins.__dict__["_Dn"] = self.sngettext

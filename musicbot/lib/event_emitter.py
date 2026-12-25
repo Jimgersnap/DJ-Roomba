@@ -54,14 +54,3 @@ class EventEmitter:
         """
         self._events[event].append(callback)
         return self
-
-    def off(self, event: str, callback: EventCallback) -> Any:
-        """
-        Remove a scheduled `callback` from the `event` register.
-        """
-        self._events[event].remove(callback)
-
-        if not self._events[event]:
-            del self._events[event]
-
-        return self

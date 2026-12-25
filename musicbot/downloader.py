@@ -902,14 +902,6 @@ class YtdlpResponseDict(YUserDict):
         return ""
 
     @property
-    def extractor_key(self) -> str:
-        """returns value for data key 'extractor_key' or empty string"""
-        ek = self.data.get("extractor_key", "")
-        if isinstance(ek, str) and ek:
-            return ek
-        return ""
-
-    @property
     def url(self) -> str:
         """returns value for data key 'url' or empty string"""
         u = self.data.get("url", "")

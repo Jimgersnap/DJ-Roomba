@@ -26,7 +26,6 @@ from . import get_write_base, write_path
 from .constants import (
     APL_FILE_HISTORY,
     DATA_FILE_COOKIES,
-    DATA_FILE_SERVERS,
     DEFAULT_AUDIO_CACHE_DIR,
     DEFAULT_COMMAND_ALIAS_FILE,
     DEFAULT_DATA_DIR,
@@ -1192,7 +1191,6 @@ class Config:
 
         # Convert all path constants into config as pathlib.Path objects.
         self.data_path = write_path(DEFAULT_DATA_DIR)
-        self.server_names_path = self.data_path.joinpath(DATA_FILE_SERVERS)
         self.cookies_path = self.data_path.joinpath(DATA_FILE_COOKIES)
         self.disabled_cookies_path = self.cookies_path.parent.joinpath(
             f"_{self.cookies_path.name}"
@@ -1731,7 +1729,6 @@ class ConfigOptionRegistry:
         # registered sections.
         self._sections: Set[str] = set()
         self._options: Set[str] = set()
-        self._distinct_options: Set[str] = set()
         self._has_resolver: bool = True
 
         # set up missing config data.
@@ -2059,7 +2056,6 @@ class ConfigOptionRegistry:
             )
             self._has_resolver = False
         self._options.add(str(config_opt))
-        self._distinct_options.add(option)
 
         # get the current config value.
         getfunc = getattr(self._parser, getter)
@@ -2252,7 +2248,6 @@ class ExtendedConfigParser(configparser.ConfigParser):
         # If empty_lines_in_values is ever true, config editing needs refactor.
         # Probably should use ConfigUpdater package instead.
         super().__init__(interpolation=None, empty_lines_in_values=False)
-        self.error_preface = "Error loading config value:"
 
     def optionxform(self, optionstr: str) -> str:
         """
