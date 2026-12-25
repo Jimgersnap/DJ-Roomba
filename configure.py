@@ -130,6 +130,7 @@ class ServerData:
 
     def save(self) -> None:
         """Save the options.json file"""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         write_file(self.path, json.dumps(self._options))
         self.edited = False
 
