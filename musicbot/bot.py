@@ -3821,6 +3821,7 @@ class MusicBot(discord.Client):
                     channel=channel,
                     author=author,
                 )
+                await self.serialize_queue(guild)
                 if len(entries) and player.is_stopped:
                     player.play()
 
@@ -4685,6 +4686,7 @@ class MusicBot(discord.Client):
                     ignore_video_id=ignore_video_id,
                 )
 
+                await self.serialize_queue(guild)
                 time_taken = time.time() - start_time
                 listlen = len(entry_list)
 

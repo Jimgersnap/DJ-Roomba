@@ -147,6 +147,16 @@ class QueueCommandTest(BotTestCase):
                 self.assertEqual(self.queue_of(player), ["B"], name)
                 self.assertEqual(player.is_playing, option, name)
 
+    async def test_playlist_is_saved_if_its_last_song_is_skipped(self) -> None:
+        info = make_info("list", _type="playlist", extractor="youtube:tab")
+        info["entries"] = [make_info(t).data for t in ("A", "B", "[private video]")]
+        self.bot.downloader.extract_info = AsyncMock(return_value=info)
+        player = self.make_player("now")
+        await self.run_command("play", self.owner, query="https://example.com/list")
+        self.assertEqual(self.queue_of(player), ["A", "B"])
+        save: Any = self.bot.serialize_queue
+        save.assert_awaited_once()
+
     async def test_play_starts_a_stopped_queue(self) -> None:
         self.bot.downloader.extract_info = AsyncMock(return_value=make_info("new"))
         for waiting in ([], ["old"]):

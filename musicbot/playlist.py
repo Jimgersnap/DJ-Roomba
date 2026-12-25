@@ -271,6 +271,7 @@ class Playlist(EventEmitter, Serializable):
 
         Returns a list of entries that have been queued, and the queue
         position where the first entry was added.
+        The caller must save the queue, as this only adds to it.
 
         :param: info:  YoutubeDL extraction data containing multiple entries.
         :param: head:  Toggle adding the entries to the front of the queue.
@@ -280,7 +281,6 @@ class Playlist(EventEmitter, Serializable):
         baditems = 0
         entries = info.get_entries_objects()
         author_perms = None
-        defer_serialize = True
 
         if author:
             author_perms = self.bot.permissions.for_user(author)
@@ -290,8 +290,7 @@ class Playlist(EventEmitter, Serializable):
 
         track_number = 0
         for item in entries:
-            # count tracks regardless of conditions, used for missing track names
-            # and also defers serialization of the queue for playlists.
+            # count tracks regardless of conditions, used for missing track names.
             track_number += 1
             # Ignore playlist entry when it comes from compound links.
             if ignore_video_id and ignore_video_id == item.video_id:
@@ -344,14 +343,11 @@ class Playlist(EventEmitter, Serializable):
             if "title" in info and "title" not in item:
                 item["title"] = f"{info.title} - #{track_number}"
 
-            if track_number >= info.entry_count:
-                defer_serialize = False
-
             try:
                 entry, _pos = await self.add_entry_from_info(
                     item,
                     head=head,
-                    defer_serialize=defer_serialize,
+                    defer_serialize=True,
                     author=author,
                     channel=channel,
                 )
