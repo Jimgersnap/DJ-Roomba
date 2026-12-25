@@ -17,6 +17,7 @@ from .constants import (
 )
 from .exceptions import HelpfulError, PermissionsError
 from .i18n import _Dd
+from .utils import write_file
 
 if TYPE_CHECKING:
     from .bot import MusicBot
@@ -302,7 +303,8 @@ class Permissions:
                 cu.add_section(new_section[group].detach())
 
             log.debug("Saving permissions file now.")
-            cu.update_file()
+            cu.validate_format()
+            write_file(self.perms_file, str(cu))
             return True
 
         # except configparser.MissingSectionHeaderError:

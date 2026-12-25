@@ -34,6 +34,7 @@ from .helpers import (
     UserBlocklist,
     make_entry,
     make_info,
+    write_file,
 )
 
 
@@ -88,6 +89,31 @@ class TaskTest(BotTestCase):
         task.cancel()
         await asyncio.sleep(0.01)
         self.assertEqual((errors, self.bot.task_pool), ([], set()))
+
+
+class WriteFileTest(unittest.TestCase):
+    def test_old_file_survives_a_failed_write(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            file = pathlib.Path(folder, "real.ini")
+            link = pathlib.Path(folder, "link.ini")
+            file.write_text("old", encoding="utf8")
+            file.chmod(0o600)
+            link.symlink_to(file)
+            with patch.object(pathlib.Path, "write_text", side_effect=OSError):
+                with self.assertRaises(OSError):
+                    write_file(link, "new")
+            self.assertEqual(file.read_text(encoding="utf8"), "old")
+
+            write_file(link, "new é")
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(file.read_text(encoding="utf8"), "new é")
+            self.assertEqual(file.stat().st_mode & 0o777, 0o600)
+
+            # a file that cannot be replaced is written directly.
+            with patch("os.replace", side_effect=OSError):
+                write_file(file, "newer")
+            self.assertEqual(file.read_text(encoding="utf8"), "newer")
+            self.assertEqual(len(list(file.parent.iterdir())), 2)
 
 
 class CheckUpdatesTest(BotTestCase):

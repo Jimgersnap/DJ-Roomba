@@ -7,6 +7,7 @@ from typing import Any, DefaultDict, Dict, List, Tuple
 
 from .constants import DEFAULT_COMMAND_ALIAS_FILE, EXAMPLE_COMMAND_ALIAS_FILE
 from .exceptions import HelpfulError
+from .utils import write_file
 
 log = logging.getLogger(__name__)
 
@@ -156,10 +157,10 @@ class Aliases:
                 "The aliases file could not be read. Fix the file and load it again."
             )
         try:
-            with self.aliases_file.open(mode="w", encoding="utf8") as f:
-                json.dump(self.aliases_seed, f, indent=4, sort_keys=True)
+            text = json.dumps(self.aliases_seed, indent=4, sort_keys=True)
         except (ValueError, TypeError, RecursionError) as e:
             raise RuntimeError("JSON could not be saved.") from e
+        write_file(self.aliases_file, text)
 
     def from_alias(self, alias_name: str) -> Tuple[str, str]:
         """

@@ -48,6 +48,7 @@ from musicbot.constants import (
     DEFAULT_PERMS_FILE,
 )
 from musicbot.permissions import Permissions
+from musicbot.utils import write_file
 
 # Constants
 KEY_ESCAPE = 27
@@ -129,8 +130,7 @@ class ServerData:
 
     def save(self) -> None:
         """Save the options.json file"""
-        with open(self.path, "w", encoding="utf8") as fh:
-            json.dump(self._options, fh)
+        write_file(self.path, json.dumps(self._options))
         self.edited = False
 
 

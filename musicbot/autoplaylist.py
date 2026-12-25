@@ -15,6 +15,7 @@ from .constants import (
     OLD_DEFAULT_AUTOPLAYLIST_FILE,
 )
 from .exceptions import MusicbotException
+from .utils import write_file
 
 if TYPE_CHECKING:
     from .bot import MusicBot
@@ -133,7 +134,7 @@ class AutoPlaylist(UserList[str]):
                     f"# Removed # {x.strip()}" if x.strip() in all_tracks else x
                     for x in lines
                 )
-                self._file.write_text(text, encoding="utf8")
+                write_file(self._file, text)
                 self._bot.filecache.remove_autoplay_cachemap_entries(all_tracks)
             except (OSError, PermissionError, FileNotFoundError):
                 log.exception("Failed to save playlist file:  %s", self._file)
@@ -207,7 +208,7 @@ class AutoPlaylist(UserList[str]):
                     data = self._file.read_text(encoding="utf8").split("\n")
                     data = [_filter_replace(x, song_subject) for x in data]
                     text = "\n".join(data)
-                    self._file.write_text(text, encoding="utf8")
+                    write_file(self._file, text)
                 except (OSError, PermissionError, FileNotFoundError):
                     log.exception("Failed to save playlist file:  %s", self._file)
                 self._bot.filecache.remove_autoplay_cachemap_entries({song_subject})

@@ -1,7 +1,10 @@
 import datetime
 import inspect
 import logging
+import os
+import pathlib
 import re
+import shutil
 import unicodedata
 from functools import wraps
 from typing import (
@@ -48,6 +51,27 @@ def slugify(value: str, allow_unicode: bool = False) -> str:
         )
     value = re.sub(r"[^\w\s-]", "", value.lower())
     return re.sub(r"[-\s]+", "-", value).strip("-_")
+
+
+def write_file(path: pathlib.Path, text: str) -> None:
+    """
+    Replace the content of a file with `text`.
+    The old content stays if this fails or if the bot is killed halfway.
+
+    :raises: OSError if the file cannot be written.
+    """
+    path = path.resolve()  # a link must stay a link.
+    tmp_path = path.with_name(path.name + ".tmp")
+    tmp_path.touch()
+    if path.exists():
+        shutil.copymode(path, tmp_path)  # some files hold a token.
+    tmp_path.write_text(text, encoding="utf8")
+    try:
+        os.replace(tmp_path, path)
+    except OSError:
+        # not possible if the file is in use, or if only this file is mounted.
+        path.write_text(text, encoding="utf8")
+        tmp_path.unlink(missing_ok=True)
 
 
 def _func_() -> str:

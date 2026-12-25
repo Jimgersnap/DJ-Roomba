@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Dict, Set, Tuple
 
 from . import write_path
 from .constants import DATA_FILE_CACHEMAP, DEFAULT_DATA_DIR
-from .utils import format_size_from_bytes
+from .utils import format_size_from_bytes, write_file
 
 if TYPE_CHECKING:
     from .bot import MusicBot
@@ -327,12 +327,11 @@ class AudioFileCache:
 
         async with self.cachemap_file_lock:
             try:
-                with open(self.cachemap_file, "w", encoding="utf8") as fh:
-                    json.dump(self.auto_playlist_cachemap, fh)
-                    log.debug(
-                        "Saved auto playlist cache map with %s entries.",
-                        len(self.auto_playlist_cachemap),
-                    )
+                write_file(self.cachemap_file, json.dumps(self.auto_playlist_cachemap))
+                log.debug(
+                    "Saved auto playlist cache map with %s entries.",
+                    len(self.auto_playlist_cachemap),
+                )
             except (TypeError, ValueError, RecursionError):
                 log.exception("Failed to save auto playlist cache map.")
 

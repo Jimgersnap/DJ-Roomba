@@ -50,7 +50,12 @@ from .logs import (
     set_logging_max_kept_logs,
     set_logging_rotate_date_format,
 )
-from .utils import format_size_from_bytes, format_size_to_bytes, format_time_to_seconds
+from .utils import (
+    format_size_from_bytes,
+    format_size_to_bytes,
+    format_time_to_seconds,
+    write_file,
+)
 
 if TYPE_CHECKING:
     import discord
@@ -1521,7 +1526,8 @@ class Config:
                     "Config section not in parsed config! Missing: %s", option.section
                 )
                 return False
-            cu.update_file()
+            cu.validate_format()
+            write_file(self.config_file, str(cu))
             log.info(
                 "Saved config option: %(config)s  =  %(value)s",
                 {
@@ -2727,7 +2733,8 @@ class ConfigRenameManager:
 
                 # write the changes to file.
                 # cu.first_block.add_before.comment("NOTICE:  Options have been renamed.")
-                cu.update_file()
+                cu.validate_format()
+                write_file(self._cfg_file, str(cu))
 
         except (
             OSError,
@@ -2863,16 +2870,16 @@ class Blocklist:
             # this is done to preserve the comments and formatting.
             text = self._blocklist_file.read_text(encoding="utf8")
             lines = text.removesuffix("\n").split("\n")
-            with open(self._blocklist_file, "w", encoding="utf8") as f:
-                for line in lines:
-                    # strip comment from line.
-                    line_strip = line.split(self._comment_char, maxsplit=1)[0].strip()
+            kept = ""
+            for line in lines:
+                # strip comment from line.
+                line_strip = line.split(self._comment_char, maxsplit=1)[0].strip()
 
-                    # don't add the line if it matches any given items.
-                    if line in items or line_strip in items:
-                        continue
-                    f.write(f"{line}\n")
-
+                # don't add the line if it matches any given items.
+                if line in items or line_strip in items:
+                    continue
+                kept += f"{line}\n"
+            write_file(self._blocklist_file, kept)
             return True
         except OSError:
             log.error(

@@ -26,7 +26,7 @@ from .constants import (
 )
 from .i18n import _D
 from .json import Json
-from .utils import _get_variable
+from .utils import _get_variable, write_file
 
 log = logging.getLogger(__name__)
 
@@ -336,8 +336,7 @@ class GuildSpecificData:
 
         async with self._file_lock:
             try:
-                with open(opt_file, "w", encoding="utf8") as fh:
-                    fh.write(json.dumps(opt_dict))
+                write_file(opt_file, json.dumps(opt_dict))
             except OSError:
                 log.exception("Could not save guild specific data due to OS Error.")
             except (TypeError, ValueError):
