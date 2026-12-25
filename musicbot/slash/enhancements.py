@@ -11,9 +11,8 @@ from typing import TYPE_CHECKING, Optional
 import discord
 from discord import app_commands
 
-from musicbot import exceptions
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond
+from musicbot.slash.responses import defer, invoke_response
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -83,6 +82,25 @@ def register(bot: "MusicBot") -> None:
         description="Manage the auto playlist that plays when the queue is empty.",
     )
 
+    async def run_autoplaylist(
+        interaction: discord.Interaction, option: str, url: str = ""
+    ) -> None:
+        ctx = SlashContext(interaction, bot)
+        player = ctx.get_player_in()
+        response = await bot.cmd_autoplaylist(
+            ssd_=ctx.ssd,
+            guild=ctx.require_guild(),
+            author=ctx.author,
+            channel=interaction.channel,
+            voice_channel=None,
+            message=None,
+            _player=player,
+            player=player,
+            option=option,
+            opt_url=url,
+        )
+        await invoke_response(interaction, response)
+
     @apl_group.command(
         name="add",
         description="Add a URL to the auto playlist. Omit to add the current song.",
@@ -91,30 +109,7 @@ def register(bot: "MusicBot") -> None:
     async def apl_add(
         interaction: discord.Interaction, url: Optional[str] = None
     ) -> None:
-        ctx = SlashContext(interaction, bot)
-        guild = ctx.require_guild()
-
-        track_url = url
-        if not track_url:
-            _player = ctx.get_player_in()
-            if not _player or not _player.current_entry:
-                raise exceptions.CommandError(
-                    "No song is currently playing. Provide a URL to add."
-                )
-            track_url = _player.current_entry.url
-
-        valid = bot.downloader.get_url_or_none(track_url)
-        if not valid:
-            raise exceptions.CommandError("That doesn't look like a valid URL.")
-
-        bot._do_song_blocklist_check(valid)
-
-        apl = bot.server_data[guild.id].autoplaylist
-        if valid in apl:
-            raise exceptions.CommandError("That song is already in the auto playlist.")
-
-        await apl.add_track(valid)
-        await respond(interaction, f"Added `{valid}` to the auto playlist.")
+        await run_autoplaylist(interaction, "add", url or "")
 
     @apl_group.command(
         name="remove",
@@ -124,68 +119,20 @@ def register(bot: "MusicBot") -> None:
     async def apl_remove(
         interaction: discord.Interaction, url: Optional[str] = None
     ) -> None:
-        ctx = SlashContext(interaction, bot)
-        guild = ctx.require_guild()
-
-        track_url = url
-        if not track_url:
-            _player = ctx.get_player_in()
-            if not _player or not _player.current_entry:
-                raise exceptions.CommandError(
-                    "No song is currently playing. Provide a URL to remove."
-                )
-            track_url = _player.current_entry.url
-
-        apl = bot.server_data[guild.id].autoplaylist
-        if track_url not in apl:
-            raise exceptions.CommandError("That song is not in the auto playlist.")
-
-        await apl.remove_track(
-            track_url,
-            ex=UserWarning(f"Removed via slash command by {ctx.author.id}/{ctx.author.name}"),
-            delete_from_ap=True,
-        )
-        await respond(interaction, f"Removed `{track_url}` from the auto playlist.")
+        await run_autoplaylist(interaction, "remove", url or "")
 
     @apl_group.command(
         name="show",
         description="Show the current auto playlist and all available playlists.",
     )
     async def apl_show(interaction: discord.Interaction) -> None:
-        ctx = SlashContext(interaction, bot)
-
-        response = await bot.cmd_autoplaylist(
-            ssd_=ctx.ssd,
-            guild=ctx.require_guild(),
-            author=ctx.author,
-            channel=interaction.channel,
-            voice_channel=None,
-            message=None,
-            _player=ctx.get_player_in(),
-            player=ctx.get_player_in(),
-            option="show",
-            opt_url="",
-        )
-        await invoke_response(interaction, response)
+        await run_autoplaylist(interaction, "show")
 
     @apl_group.command(
         name="restart",
         description="Reload the auto playlist from disk and refresh the player queue.",
     )
     async def apl_restart(interaction: discord.Interaction) -> None:
-        ctx = SlashContext(interaction, bot)
-        guild = ctx.require_guild()
-
-        apl = bot.server_data[guild.id].autoplaylist
-        await apl.load(force=True)
-
-        _player = ctx.get_player_in()
-        if _player:
-            _player.autoplaylist = list(apl)
-
-        await respond(
-            interaction,
-            f"Reloaded auto playlist from `{apl.filename}`.",
-        )
+        await run_autoplaylist(interaction, "restart")
 
     bot.tree.add_command(apl_group)

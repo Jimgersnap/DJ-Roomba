@@ -97,6 +97,32 @@ class QueueCommandTest(BotTestCase):
         await self.run_command("removequeue", self.user, position=2)
         self.assertEqual(self.queue_of(player), ["D", "C"])
 
+    async def test_block_and_unblock_a_user(self) -> None:
+        """Blocking the owner is refused, and names in the file can be removed."""
+        users = self.bot.config.user_blocklist
+        group: Any = self.bot.tree.get_command("blockuser")
+        inter = make_interaction(self.bot, self.owner, self.guild, {})
+        with self.assertRaises(exceptions.CommandError):
+            await group.get_command("add").callback(inter, user=self.owner)
+        self.assertFalse(users.is_blocked(self.owner))
+
+        await group.get_command("add").callback(inter, user=self.user)
+        self.assertTrue(users.is_blocked(self.user))
+        users.append_items([self.user.name])
+        await group.get_command("remove").callback(inter, user=self.user)
+        self.assertFalse(users.is_blocked(self.user))
+
+    async def test_auto_playlist_refuses_a_bad_link(self) -> None:
+        """It must not add the current song in place of the bad link."""
+        self.make_player("A")
+        apl = self.bot.server_data[self.guild.id].autoplaylist
+        before = list(apl)
+        group: Any = self.bot.tree.get_command("autoplaylist")
+        inter = make_interaction(self.bot, self.owner, self.guild, {})
+        with self.assertRaises(exceptions.CommandError):
+            await group.get_command("add").callback(inter, url="not a link")
+        self.assertEqual(list(apl), before)
+
     async def test_play_commands_resume_a_paused_player(self) -> None:
         self.bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
         for name in ("play", "playnext", "shuffleplay"):
@@ -230,7 +256,7 @@ class ViewTest(BotTestCase):
     async def test_queue_view_follows_a_shorter_queue(self) -> None:
         self.bot.config.queue_length = 1
         player = self.make_player("now", "A", "B", "C", "D")
-        view = QueueView(self.bot, player, page=2, pages_total=3)
+        view = QueueView(self.bot, player, page=2, pages_total=4)
         for _ in range(2):
             player.playlist.entries.pop()
         inter = make_interaction(self.bot, self.user, self.guild, {})

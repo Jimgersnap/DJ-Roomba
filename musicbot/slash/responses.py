@@ -146,6 +146,7 @@ async def invoke_response(
     response: Optional[MusicBotResponse],
     *,
     view: Optional[discord.ui.View] = None,
+    ephemeral: bool = False,
 ) -> None:
     """
     Send a MusicBotResponse (Response / ErrorResponse) as an interaction
@@ -162,7 +163,7 @@ async def invoke_response(
     await respond_with_embed(
         interaction,
         response,
-        ephemeral=response.send_to == interaction.user,
+        ephemeral=ephemeral or response.send_to == interaction.user,
         delete_after=delete_after,
         view=view,
         files=response.files,

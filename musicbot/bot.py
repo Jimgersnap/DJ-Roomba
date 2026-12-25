@@ -3347,12 +3347,12 @@ class MusicBot(discord.Client):
             )
 
         for user in user_mentions.copy():
-            if option in ["+", "add"] and self.config.user_blocklist.is_blocked(user):
-                if user.id == self.config.owner_id:
-                    raise exceptions.CommandError(
-                        "The owner cannot be added to the block list."
-                    )
+            if option in ["+", "add"] and user.id == self.config.owner_id:
+                raise exceptions.CommandError(
+                    "The owner cannot be added to the block list."
+                )
 
+            if option in ["+", "add"] and self.config.user_blocklist.is_blocked(user):
                 log.info(
                     "Not adding user to block list, already blocked:  %(id)s/%(name)s",
                     {"id": user.id, "name": user.name},
@@ -3415,7 +3415,9 @@ class MusicBot(discord.Client):
             )
 
         async with self.aiolocks["user_blocklist"]:
-            self.config.user_blocklist.remove_items(user_ids)
+            # users can be listed by name too.
+            user_names = {user.name for user in user_mentions}
+            self.config.user_blocklist.remove_items(user_ids | user_names)
 
         n_users = old_len - len(self.config.user_blocklist)
         return Response(
@@ -3601,21 +3603,22 @@ class MusicBot(discord.Client):
             )
 
         def _get_url() -> str:
-            url = self._get_song_url_or_none(opt_url, _player)
+            # only use the current song when no link was given.
+            url = self._get_song_url_or_none(opt_url, None if opt_url else _player)
 
             if not url:
                 raise exceptions.CommandError("The supplied song link is invalid")
             return url
 
         if option in ["+", "add"] and opt_url.lower() == "all":
-            if not player.playlist.entries:
+            if not _player or not _player.playlist.entries:
                 raise exceptions.CommandError(
                     "The queue is empty. Add some songs with `%(prefix)splay`!",
                     fmt_args={"prefix": self.config.command_prefix},
                 )
 
             added_songs = set()
-            for e in player.playlist.entries:
+            for e in _player.playlist.entries:
                 if e.url not in self.server_data[guild.id].autoplaylist:
                     await self.server_data[guild.id].autoplaylist.add_track(e.url)
                     added_songs.add(e.url)
@@ -3643,7 +3646,10 @@ class MusicBot(discord.Client):
             )
 
         if option in ["-", "remove"]:
-            url = _get_url()
+            # a line in the playlist file is not always a link.
+            url = opt_url
+            if url not in self.server_data[guild.id].autoplaylist:
+                url = _get_url()
             if url in self.server_data[guild.id].autoplaylist:
                 await self.server_data[guild.id].autoplaylist.remove_track(
                     url,
@@ -3662,7 +3668,8 @@ class MusicBot(discord.Client):
         if option == "restart":
             apl = self.server_data[guild.id].autoplaylist
             await apl.load(force=True)
-            player.autoplaylist = list(apl)
+            if _player:
+                _player.autoplaylist = list(apl)
             return Response(
                 _D(
                     "Loaded a fresh copy of the playlist: `%(file)s`",
@@ -6605,37 +6612,26 @@ class MusicBot(discord.Client):
         # TODO: maybe add a "purge" option that fully empties cache regardless of settings.
         return None
 
-    @command_helper(
-        usage=["{cmd} [PAGE]"],
-        desc=_Dd(
-            "Display information about the current player queue.\n"
-            "Optional page number shows later entries in the queue.\n"
-        ),
-    )
-    async def cmd_queue(
+    def get_queue_page(
         self,
         ssd_: Optional[GuildSpecificData],
-        guild: discord.Guild,
-        channel: MessageableChannel,
         player: MusicPlayer,
-        page: str = "1",
-        update_msg: Optional[discord.Message] = None,
-    ) -> CommandResponse:
+        page_number: int,
+        clamp: bool = False,
+    ) -> Tuple[Response, int, int]:
         """
-        Interactive display for player queue, which expires after inactivity.
+        Make the message that shows one page of the queue.
+
+        :param: page_number:  The page to show, counted from 0.
+        :param: clamp:  Show the last page if `page_number` is too high. Used to
+            update a message, as the queue may be shorter than when it was posted.
+
+        :returns:  The message, the number of the page it shows, and how many pages exist.
+        :raises:  CommandError if there is nothing to show and `clamp` is not set.
         """
-
-        # handle the page argument. Users count pages from 1, page_number is from 0.
-        try:
-            page_number = max(abs(int(page)), 1) - 1
-        except (ValueError, TypeError) as e:
-            raise exceptions.CommandError(
-                "Queue page argument must be a whole number.",
-            ) from e
-
         # check for no entries and nothing playing.
         total_entry_count = len(player.playlist.entries)
-        if not total_entry_count and not player.current_entry:
+        if not clamp and not total_entry_count and not player.current_entry:
             raise exceptions.CommandError(
                 "There are no songs queued! Queue something with `%(prefix)splay`.",
                 fmt_args={"prefix": self.config.command_prefix},
@@ -6643,8 +6639,7 @@ class MusicBot(discord.Client):
 
         # now check if page number is out of bounds.
         pages_total = max(math.ceil(total_entry_count / self.config.queue_length), 1)
-        if update_msg:
-            # the queue may have become shorter since the message was posted.
+        if clamp:
             page_number = min(page_number, pages_total - 1)
         if page_number >= pages_total:
             raise exceptions.CommandError(
@@ -6735,6 +6730,39 @@ class MusicBot(discord.Client):
             f"{current_progress}{queue_body}",
             title=_D("Queue", ssd_),
             delete_after=self.config.delete_delay_long,
+        )
+        return embed, page_number, pages_total
+
+    @command_helper(
+        usage=["{cmd} [PAGE]"],
+        desc=_Dd(
+            "Display information about the current player queue.\n"
+            "Optional page number shows later entries in the queue.\n"
+        ),
+    )
+    async def cmd_queue(
+        self,
+        ssd_: Optional[GuildSpecificData],
+        guild: discord.Guild,
+        channel: MessageableChannel,
+        player: MusicPlayer,
+        page: str = "1",
+        update_msg: Optional[discord.Message] = None,
+    ) -> CommandResponse:
+        """
+        Interactive display for player queue, which expires after inactivity.
+        """
+
+        # handle the page argument. Users count pages from 1, page_number is from 0.
+        try:
+            page_number = max(abs(int(page)), 1) - 1
+        except (ValueError, TypeError) as e:
+            raise exceptions.CommandError(
+                "Queue page argument must be a whole number.",
+            ) from e
+
+        embed, page_number, pages_total = self.get_queue_page(
+            ssd_, player, page_number, clamp=bool(update_msg)
         )
 
         # handle sending or editing the queue message.

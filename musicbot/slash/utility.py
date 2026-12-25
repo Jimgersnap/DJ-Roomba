@@ -303,28 +303,12 @@ def register(bot: "MusicBot") -> None:
         ctx = SlashContext(interaction, bot)
         guild = ctx.require_guild()
 
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a server."
-            )
-
-        target = user or ctx.author
-        perms = bot.permissions.for_user(target)
-
-        if target == ctx.author:
-            content = (
-                f"Your command permissions in **{guild.name}** are:\n"
-                f"```\n{perms.format(for_user=True)}\n```"
-            )
-        else:
-            content = (
-                f"Command permissions for **{target.name}** in **{guild.name}**:\n"
-                f"```\n{perms.format()}\n```"
-            )
-
-        # Send ephemeral — permissions info is personal, keeps channels clean.
-        embed = discord.Embed(
-            description=content,
-            color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
+        # this is only shown to the user, because it is meant as a DM.
+        response = await bot.cmd_perms(
+            ssd_=ctx.ssd,
+            author=ctx.author,
+            user_mentions=[user] if user else [],
+            guild=guild,
+            permissions=ctx.permissions,
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await invoke_response(interaction, response)

@@ -5,86 +5,20 @@ Slash commands — Phase 3: queue management.
 from __future__ import annotations
 
 import logging
-import math
 from typing import TYPE_CHECKING, List, Optional
 
 import discord
 from discord import app_commands
 
 from musicbot import exceptions
-from musicbot.constants import MUSICBOT_EMBED_COLOR_NORMAL
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import invoke_response, report_error, respond, respond_with_embed, schedule_delete
-from musicbot.utils import format_song_duration
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
     from musicbot.player import MusicPlayer
 
 log = logging.getLogger(__name__)
-
-
-# ------------------------------------------------------------------ #
-#  Queue embed builder                                                 #
-# ------------------------------------------------------------------ #
-
-def _build_queue_embed(
-    bot: "MusicBot",
-    player: "MusicPlayer",
-    page: int,
-) -> tuple[discord.Embed, int]:
-    """
-    Build the queue embed for a given page number.
-    Returns (embed, pages_total) where pages_total is the max page index.
-    """
-    total = len(player.playlist.entries)
-    pages_total = math.ceil(total / bot.config.queue_length) - 1 if total else 0
-
-    # Currently playing section.
-    current_section = ""
-    if player.current_entry:
-        progress = format_song_duration(player.progress)
-        duration = (
-            format_song_duration(player.current_entry.duration_td)
-            if player.current_entry.duration is not None
-            else "unknown duration"
-        )
-        added_by = (
-            player.current_entry.author.name
-            if player.current_entry.author
-            else "autoplaylist"
-        )
-        current_section = (
-            f"Currently playing: **{player.current_entry.title}** "
-            f"added by **{added_by}**. `({progress} / {duration})`\n\n"
-        )
-
-    # Queue entries for this page.
-    start = bot.config.queue_length * page
-    end = start + bot.config.queue_length
-    tracks = ""
-    for idx, entry in enumerate(list(player.playlist.entries)[start:end], start + 1):
-        if entry == player.current_entry:
-            continue
-        added_by = entry.author.name if entry.channel and entry.author else "autoplaylist"
-        title = entry.title[:40] + " ..." if len(entry.title) > 40 else entry.title
-        line = f"`{idx}` — **{title}** added by **{added_by}**\n"
-        if len(tracks) + len(line) < 3840:
-            tracks += line
-
-    if total:
-        body = tracks
-        if pages_total > 0:
-            body += f"\nPage {page + 1}/{pages_total + 1}"
-    else:
-        body = "The queue is empty."
-
-    embed = discord.Embed(
-        description=f"{current_section}{body}",
-        title="Queue",
-        color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
-    )
-    return embed, pages_total
 
 
 # ------------------------------------------------------------------ #
@@ -111,22 +45,16 @@ class QueueView(discord.ui.View):
         self.pages_total = pages_total
         self.message: Optional[discord.Message] = None
 
-        if pages_total == 0:
-            self.prev_btn.disabled = True
-            self.next_btn.disabled = True
+        self._refresh_buttons()
+
+    def _refresh_buttons(self) -> None:
+        self.prev_btn.disabled = self.next_btn.disabled = self.pages_total <= 1
 
     async def _update(self, interaction: discord.Interaction) -> None:
-        embed, self.pages_total = _build_queue_embed(self.bot, self.player, self.page)
-        if self.page > self.pages_total:
-            # the queue became shorter since the last update.
-            self.page = self.pages_total
-            embed, _ = _build_queue_embed(self.bot, self.player, self.page)
-        if self.pages_total == 0:
-            self.prev_btn.disabled = True
-            self.next_btn.disabled = True
-        else:
-            self.prev_btn.disabled = False
-            self.next_btn.disabled = False
+        embed, self.page, self.pages_total = self.bot.get_queue_page(
+            SlashContext(interaction, self.bot).ssd, self.player, self.page, clamp=True
+        )
+        self._refresh_buttons()
         await interaction.response.edit_message(embed=embed, view=self)
 
     async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
@@ -157,14 +85,14 @@ class QueueView(discord.ui.View):
     async def prev_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
-        self.page = self.pages_total if self.page <= 0 else self.page - 1
+        self.page = (self.page - 1) % self.pages_total
         await self._update(interaction)
 
     @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary)
     async def next_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
-        self.page = 0 if self.page >= self.pages_total else self.page + 1
+        self.page = (self.page + 1) % self.pages_total
         await self._update(interaction)
 
 
@@ -223,21 +151,9 @@ def register(bot: "MusicBot") -> None:
                 "I'm not playing anything right now. Start something with `/play`."
             )
 
-        total = len(player.playlist.entries)
-        if not total and not player.current_entry:
-            raise exceptions.CommandError(
-                "There are no songs queued! Queue something with `/play`."
-            )
-
-        page_index = max(0, page - 1)
-        pages_total = math.ceil(total / bot.config.queue_length) - 1 if total else 0
-
-        if page_index > pages_total:
-            raise exceptions.CommandError(
-                f"Page {page} is out of range. There are **{pages_total + 1}** page(s)."
-            )
-
-        embed, pages_total = _build_queue_embed(bot, player, page_index)
+        embed, page_index, pages_total = bot.get_queue_page(
+            ctx.ssd, player, max(0, page - 1)
+        )
         view = QueueView(bot, player, page_index, pages_total)
         msg = await respond_with_embed(interaction, embed, view=view)
         view.message = msg

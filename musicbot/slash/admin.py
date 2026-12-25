@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Optional, Union
 import discord
 from discord import app_commands
 
-from musicbot import exceptions
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import defer, invoke_response, report_error, respond
 
@@ -47,13 +46,9 @@ class ShutdownConfirmView(discord.ui.View):
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         await interaction.response.edit_message(
-            content="Shutting down. Goodbye! \N{WAVING HAND SIGN}", view=None
+            content="Shutting down...", view=None
         )
-        player = self.bot.get_player_in(self.guild)
-        if player and player.is_paused:
-            player.resume()
-        await self.bot.disconnect_all_voice_clients()
-        raise exceptions.TerminateSignal()
+        await self.bot.cmd_shutdown(guild=self.guild, channel=interaction.channel)
 
     @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
     async def cancel(
@@ -78,6 +73,17 @@ def register(bot: "MusicBot") -> None:
         description="Manage the user block list.",
     )
 
+    async def run_blockuser(
+        interaction: discord.Interaction, option: str, user: discord.Member
+    ) -> None:
+        response = await bot.cmd_blockuser(
+            ssd_=SlashContext(interaction, bot).ssd,
+            user_mentions=[user],
+            option=option,
+            leftover_args=[],
+        )
+        await invoke_response(interaction, response, ephemeral=True)
+
     @blockuser_group.command(
         name="add", description="Block a user from using DJ Roomba."
     )
@@ -85,12 +91,7 @@ def register(bot: "MusicBot") -> None:
     async def blockuser_add(
         interaction: discord.Interaction, user: discord.Member
     ) -> None:
-        if user.id == bot.config.owner_id:
-            raise exceptions.CommandError("The owner cannot be added to the block list.")
-        if bot.config.user_blocklist.is_blocked(user):
-            raise exceptions.CommandError(f"**{user.name}** is already blocked.")
-        bot.config.user_blocklist.append_items([str(user.id)])
-        await respond(interaction, f"Blocked **{user.name}** from using DJ Roomba.", ephemeral=True)
+        await run_blockuser(interaction, "add", user)
 
     @blockuser_group.command(
         name="remove", description="Unblock a user."
@@ -99,10 +100,7 @@ def register(bot: "MusicBot") -> None:
     async def blockuser_remove(
         interaction: discord.Interaction, user: discord.Member
     ) -> None:
-        if not bot.config.user_blocklist.is_blocked(user):
-            raise exceptions.CommandError(f"**{user.name}** is not in the block list.")
-        bot.config.user_blocklist.remove_items([str(user.id), user.name])
-        await respond(interaction, f"Unblocked **{user.name}**.", ephemeral=True)
+        await run_blockuser(interaction, "remove", user)
 
     @blockuser_group.command(
         name="status", description="Check whether a user is blocked."
@@ -111,9 +109,7 @@ def register(bot: "MusicBot") -> None:
     async def blockuser_status(
         interaction: discord.Interaction, user: discord.Member
     ) -> None:
-        blocked = bot.config.user_blocklist.is_blocked(user)
-        status = "**is** blocked" if blocked else "is **not** blocked"
-        await respond(interaction, f"**{user.name}** {status}.", ephemeral=True)
+        await run_blockuser(interaction, "status", user)
 
     bot.tree.add_command(blockuser_group)
 
@@ -195,25 +191,16 @@ def register(bot: "MusicBot") -> None:
         mode: Optional[app_commands.Choice[str]] = None,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.require_guild()
+        guild = ctx.require_guild()
 
-        opt = mode.value if mode else "soft"
-        _player = ctx.get_player_in()
-
-        await respond(interaction, f"Restarting (`{opt}`)...")
-
-        if _player and _player.is_paused:
-            _player.resume()
-        await bot.disconnect_all_voice_clients()
-
-        restart_codes = {
-            "soft":    exceptions.RestartCode.RESTART_SOFT,
-            "full":    exceptions.RestartCode.RESTART_FULL,
-            "upgrade": exceptions.RestartCode.RESTART_UPGRADE_ALL,
-            "uppip":   exceptions.RestartCode.RESTART_UPGRADE_PIP,
-            "upgit":   exceptions.RestartCode.RESTART_UPGRADE_GIT,
-        }
-        raise exceptions.RestartSignal(code=restart_codes[opt])
+        # Discord needs an answer, and cmd_restart sends its own message.
+        await respond(interaction, "Restarting...", ephemeral=True)
+        await bot.cmd_restart(
+            _player=ctx.get_player_in(),
+            guild=guild,
+            channel=interaction.channel,
+            opt=mode.value if mode else "soft",
+        )
 
     # ---------------------------------------------------------------- #
     #  /shutdown                                                         #
@@ -249,38 +236,17 @@ def register(bot: "MusicBot") -> None:
         ctx = SlashContext(interaction, bot)
         guild = ctx.require_guild()
 
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError("This command requires you to be in a server.")
-
-        # Acknowledge before purging since purge can take a moment.
-        await interaction.response.defer(ephemeral=True)
-
-        search_range = min(abs(count), 500)
-        prefix_list = bot.server_data[guild.id].command_prefix_list
-
-        def is_command_invoke(msg: discord.Message) -> bool:
-            for prefix in prefix_list:
-                if msg.content.startswith(prefix) and msg.content[len(prefix):].strip():
-                    return True
-            return False
-
-        delete_all = (
-            interaction.channel.permissions_for(ctx.author).manage_messages
-            or bot.config.owner_id == ctx.author.id
+        # Purging can take longer than Discord waits for an answer.
+        await defer(interaction, ephemeral=True)
+        response = await bot.cmd_clean(
+            ssd_=ctx.ssd,
+            message=None,
+            channel=interaction.channel,
+            guild=guild,
+            author=ctx.author,
+            search_range_str=str(abs(count)),
         )
-
-        def check(msg: discord.Message) -> bool:
-            if is_command_invoke(msg):
-                return delete_all or msg.author == ctx.author
-            return msg.author == bot.user
-
-        if isinstance(interaction.channel, (discord.TextChannel, discord.Thread)):
-            deleted = await interaction.channel.purge(limit=search_range, check=check)
-            await interaction.followup.send(
-                f"Deleted {len(deleted)} message(s).", ephemeral=True
-            )
-        else:
-            raise exceptions.CommandError("Cannot clean messages in this channel type.")
+        await invoke_response(interaction, response, ephemeral=True)
 
     # ---------------------------------------------------------------- #
     #  /checkupdates                                                     #
@@ -419,24 +385,20 @@ def register(bot: "MusicBot") -> None:
         user: Optional[discord.Member] = None,
         channel: Optional[Union[discord.TextChannel, discord.VoiceChannel]] = None,
     ) -> None:
-        if user:
-            await respond(
-                interaction,
-                f"ID for **{user.name}**: `{user.id}`",
-                ephemeral=True,
-            )
-        elif channel:
+        if channel and not user:
             await respond(
                 interaction,
                 f"ID for **#{channel.name}**: `{channel.id}`",
                 ephemeral=True,
             )
-        else:
-            await respond(
-                interaction,
-                f"Your ID: `{interaction.user.id}`",
-                ephemeral=True,
-            )
+            return
+
+        response = await bot.cmd_id(
+            ssd_=SlashContext(interaction, bot).ssd,
+            author=interaction.user,
+            user_mentions=[user] if user else [],
+        )
+        await invoke_response(interaction, response, ephemeral=True)
 
     # ---------------------------------------------------------------- #
     #  /pldump                                                           #
