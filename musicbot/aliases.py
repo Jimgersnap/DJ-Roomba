@@ -190,13 +190,7 @@ class Aliases:
         ct = (cmd_name, cmd_args)
         cmd_seed = " ".join(list(ct)).strip()
 
-        if self.exists(alias_name):
-            existing_seed = " ".join(list(self.aliases[alias_name])).strip()
-            masks = list(self.aliases_seed[existing_seed])
-            if len(masks) == 1:
-                del self.aliases_seed[existing_seed]
-            elif len(masks) > 1:
-                self.aliases_seed[existing_seed].remove(alias_name)
+        self.remove_alias(alias_name)
 
         if cmd_seed in self.aliases_seed:
             self.aliases_seed[cmd_seed].append(alias_name)
@@ -220,9 +214,15 @@ class Aliases:
             if cmd_alias in self.cmd_aliases[cmd]:
                 self.cmd_aliases[cmd].remove(cmd_alias)
 
-        # remove from alias seed data.
-        if alias_name in self.aliases_seed:
-            del self.aliases_seed[alias_name]
+        # remove from alias seed data, which is {"cmd args": [alias, ...]}
+        # names in the file may use upper case letters.
+        cmd_seed = f"{cmd} {args}".strip()
+        names = self.aliases_seed.get(cmd_seed, [])
+        names = [n for n in names if n.lower() != alias_name]
+        if names:
+            self.aliases_seed[cmd_seed] = names
+        else:
+            self.aliases_seed.pop(cmd_seed, None)
         del self.aliases[alias_name]
 
 

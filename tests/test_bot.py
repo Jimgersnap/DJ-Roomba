@@ -59,6 +59,24 @@ class SettingsTest(BotTestCase):
         self.assertEqual(ssd.command_prefix, default)
 
 
+class AliasTest(BotTestCase):
+    async def test_changes_survive_save_and_load(self) -> None:
+        aliases = self.bot.aliases
+        aliases.make_alias("one", "play", "song")
+        aliases.make_alias("two", "play", "song")
+        aliases.make_alias("two", "skip")
+        aliases.save()
+        aliases.load()
+        self.assertEqual(aliases.from_alias("one"), ("play", "song"))
+        self.assertEqual(aliases.from_alias("two"), ("skip", ""))
+
+        aliases.remove_alias("one")
+        aliases.remove_alias("two")
+        aliases.save()
+        aliases.load()
+        self.assertFalse(aliases.exists("one") or aliases.exists("two"))
+
+
 class AutoPlaylistTest(BotTestCase):
     async def play_next(self, songs: int, dead: int) -> int:
         """
