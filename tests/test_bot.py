@@ -2,6 +2,7 @@
 
 import copy
 import pathlib
+import unittest
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -112,6 +113,16 @@ class AutoJoinTest(BotTestCase):
         with patch.object(MusicBot, "guilds", guilds):
             await bot._auto_join_channels()
         self.assertEqual(bot.get_player.await_count, len(errors))
+
+
+class SpotifyTest(unittest.TestCase):
+    def test_playlist_with_a_removed_song(self) -> None:
+        from musicbot.spotify import SpotifyPlaylist
+
+        track = {"type": "track", "name": "A"}
+        items = [{"track": None}, {"track": track}]
+        data = {"type": "playlist", "tracks": {"items": items}}
+        self.assertEqual(SpotifyPlaylist(data).tracks_loaded, 1)
 
 
 class LocalMediaTest(BotTestCase):

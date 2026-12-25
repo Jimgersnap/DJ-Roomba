@@ -279,9 +279,10 @@ class SpotifyPlaylist(SpotifyObject):
             if "track" not in item:
                 raise ValueError("Invalid playlist_data, missing track key in items")
 
-            track_data = item.get("track", None)
+            # the track is null if Spotify no longer has it.
+            track_data = item["track"] or {}
             track_type = track_data.get("type", None)
-            if track_data and track_type == "track":
+            if track_type == "track":
                 self._track_objects.append(SpotifyTrack(track_data))
             else:
                 log.everything(  # type: ignore[attr-defined]
