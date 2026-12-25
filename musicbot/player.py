@@ -288,7 +288,10 @@ class MusicPlayer(EventEmitter, Serializable):
             log.debug("Playback finished, but _current_entry is None.")
             return
 
-        if self.repeatsong:
+        # commands like seek and volume put the entry back before they skip.
+        if entry in self.playlist.entries:
+            pass
+        elif self.repeatsong:
             self.playlist.entries.appendleft(entry)
         elif self.loopqueue:
             self.playlist.entries.append(entry)

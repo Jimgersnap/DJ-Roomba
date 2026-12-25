@@ -109,6 +109,8 @@ def register(bot: "MusicBot") -> None:
         if not player.is_playing:
             raise exceptions.CommandError("I'm not playing anything right now.")
 
+        player.repeatsong = False
+        player.loopqueue = False
         player.skip()
         player.playlist.clear()
 

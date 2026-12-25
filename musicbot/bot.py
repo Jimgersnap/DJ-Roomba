@@ -3080,6 +3080,8 @@ class MusicBot(discord.Client):
         if not player.is_playing:
             raise exceptions.CommandError("I'm not playing anything right now.", delete_after=20)
 
+        player.repeatsong = False
+        player.loopqueue = False
         player.skip()
         player.playlist.clear()
 
@@ -4756,6 +4758,7 @@ class MusicBot(discord.Client):
             # shift the playing track to the end of queue and skip current playback.
             elif skip_playing and player.is_playing and player.current_entry:
                 player.playlist.entries.append(player.current_entry)
+                player.repeatsong = False
 
                 # handle history playlist updates.
                 if (
