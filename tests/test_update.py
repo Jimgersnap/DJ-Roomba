@@ -5,11 +5,38 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-import unittest.mock
+from unittest.mock import MagicMock, patch
 
-from update import check_bot_updates, get_bot_branch
+from update import check_bot_updates, get_bot_branch, update_deno
 
 GIT = shutil.which("git") or ""
+
+
+class DenoTest(unittest.TestCase):
+    def test_installer_is_deleted(self) -> None:
+        script = MagicMock()
+        script.__enter__.return_value.read.return_value = b"exit 0"
+        ran = []
+
+        def run(command: list, _message: str) -> None:  # type: ignore[type-arg]
+            ran.append(pathlib.Path(command[1]).read_text(encoding="utf8"))
+            raise RuntimeError("failed")
+
+        with tempfile.TemporaryDirectory() as folder, patch(
+            "pathlib.Path.cwd", return_value=pathlib.Path(folder)
+        ), patch.dict("os.environ"), patch("sys.platform", "linux"), patch(
+            "shutil.which", lambda name: name if name == "unzip" else None
+        ), patch(
+            "update.yes_or_no_input", return_value=True
+        ), patch(
+            "update.urlopen", return_value=script
+        ), patch(
+            "update.run_or_raise_error", run
+        ):
+            with self.assertRaises(RuntimeError):
+                update_deno(MagicMock())
+            self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
+        self.assertEqual(ran, ["exit 0"])
 
 
 @unittest.skipUnless(GIT, "needs git")
@@ -34,7 +61,7 @@ class UpdateCheckTest(unittest.TestCase):
         def run(args: list, **kwargs: object) -> bytes:  # type: ignore[type-arg]
             return bytes(real(command + args[1:], **kwargs))  # type: ignore
 
-        with unittest.mock.patch("subprocess.check_output", run):
+        with patch("subprocess.check_output", run):
             found = check_bot_updates(GIT, get_bot_branch(GIT))
         return found[1] if found else ""
 

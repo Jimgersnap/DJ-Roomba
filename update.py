@@ -254,10 +254,13 @@ def update_deno(cli_args: argparse.Namespace) -> None:
                 with urlopen("https://deno.land/install.sh") as denodl:
                     with open(deno_install, "w", encoding="utf8") as tmp:
                         tmp.write(denodl.read().decode("utf8"))
-                run_or_raise_error(
-                    ["sh", f"{deno_install}", "-y"],
-                    "Failed to install deno.",
-                )
+                try:
+                    run_or_raise_error(
+                        ["sh", f"{deno_install}", "-y"],
+                        "Failed to install deno.",
+                    )
+                finally:
+                    deno_install.unlink()
         return
 
     if not deno_bin:
