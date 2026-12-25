@@ -1,0 +1,165 @@
+"""Slash commands and buttons."""
+
+import unittest
+from typing import Any, Dict
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import discord
+from discord import AppCommandOptionType as OptionType, app_commands
+
+from musicbot import exceptions
+from musicbot.slash import PREFIX_NAMES
+from musicbot.slash.utility import NowPlayingView
+
+from .helpers import BotTestCase, make_info, make_interaction, make_member
+
+
+class SlashSmokeTest(BotTestCase):
+    """Runs every slash command once."""
+
+    def make_args(self, command: Any) -> Dict[str, Any]:
+        """Make up a value for every option of the command."""
+        values = {
+            OptionType.string: "https://example.com/song",
+            OptionType.integer: 1,
+            OptionType.number: 1.5,
+            OptionType.boolean: False,
+            OptionType.user: self.user,
+            OptionType.channel: MagicMock(spec=discord.TextChannel, id=5),
+        }
+        args = {}
+        for param in command.parameters:
+            args[param.name] = param.choices[0] if param.choices else values[param.type]
+        return args
+
+    def fake_outside_world(self) -> None:
+        """Replace everything that would use the network."""
+
+        async def extract_info(subject: str, **_kwargs: Any) -> Any:
+            if subject.startswith("ytsearch"):
+                return make_info("results", entries=[make_info("A").data])
+            return make_info("A")
+
+        bot: Any = self.bot
+        bot.downloader.extract_info = AsyncMock(side_effect=extract_info)
+        bot.get_voice_client = AsyncMock()
+        bot.disconnect_voice_client = AsyncMock()
+        bot.disconnect_all_voice_clients = AsyncMock()
+        bot.session = MagicMock()
+        bot.session.get.return_value.__aenter__.return_value = AsyncMock(status=200)
+        bot._connection.user = MagicMock(spec=discord.ClientUser, id=99)
+
+    async def test_every_command(self) -> None:
+        commands = list(self.bot.tree.walk_commands())
+        commands += self.bot.tree.get_commands(type=discord.AppCommandType.message)
+        self.assertGreater(len(commands), 40)
+
+        for command in commands:
+            if isinstance(command, app_commands.Group):
+                continue
+            with self.subTest(command=command.qualified_name):
+                self.fake_outside_world()
+                self.make_player("A", "B", "C")
+                names = command.qualified_name.split(" ")
+                data: Dict[str, Any] = {"name": names[0]}
+                if len(names) > 1:
+                    data["options"] = [{"name": names[1], "type": 1}]
+
+                if isinstance(command, app_commands.ContextMenu):
+                    data["name"] = command.name
+                    message = MagicMock(content="see https://example.com/song")
+                    args: Dict[str, Any] = {"message": message}
+                else:
+                    args = self.make_args(command)
+
+                inter = make_interaction(self.bot, self.owner, self.guild, data)
+                self.assertTrue(await self.bot.tree.interaction_check(inter))
+                try:
+                    with patch("asyncio.create_subprocess_exec", side_effect=OSError):
+                        await command.callback(inter, **args)
+                    self.assertTrue(inter.sent, "the user got no answer")
+                except (exceptions.MusicbotException, exceptions.Signal):
+                    pass  # these are shown to the user, or close the bot.
+
+
+class PermissionTest(BotTestCase):
+    async def check(self, name: str, user: Any, **data: Any) -> bool:
+        inter = make_interaction(self.bot, user, self.guild, {"name": name, **data})
+        allowed = await self.bot.tree.interaction_check(inter)
+        self.assertEqual(allowed, not inter.sent, "must answer when it is denied")
+        return allowed
+
+    def test_every_command_has_a_prefix_name(self) -> None:
+        commands = self.bot.tree.get_commands()
+        commands += self.bot.tree.get_commands(type=discord.AppCommandType.message)
+        for command in commands:
+            name = PREFIX_NAMES.get(command.name, command.name)
+            self.assertTrue(hasattr(self.bot, f"cmd_{name}"), command.name)
+
+    async def test_example_permissions(self) -> None:
+        self.assertTrue(await self.check("play", self.user))
+        for name in ("shutdown", "restart", "setnick", "blockuser", "setname"):
+            self.assertFalse(await self.check(name, self.user), name)
+            self.assertTrue(await self.check(name, self.owner), name)
+
+    async def test_renamed_and_sub_commands(self) -> None:
+        group = self.bot.permissions.for_user(self.user)
+        group.command_blacklist = {"play", "clear", "language_set"}
+        self.assertFalse(await self.check("Add to Queue", self.user))
+        self.assertFalse(await self.check("clearqueue", self.user))
+        sub = {"name": "set", "type": 1}
+        self.assertFalse(await self.check("language", self.user, options=[sub]))
+        sub = {"name": "show", "type": 1}
+        self.assertTrue(await self.check("language", self.user, options=[sub]))
+
+    async def test_blocked_user(self) -> None:
+        self.bot.config.user_blocklist.items.add(str(self.user.id))
+        self.assertFalse(await self.check("play", self.user))
+
+    async def test_bound_channels(self) -> None:
+        self.bot.config.bound_channels = {77}
+        self.bot.config.unbound_servers = False
+        self.assertFalse(await self.check("play", self.user))
+        self.bot.config.unbound_servers = True
+        self.assertTrue(await self.check("play", self.user))
+        self.guild.channels = [MagicMock(id=77)]
+        self.assertFalse(await self.check("play", self.user))
+        self.bot.config.bound_channels = {5}
+        self.assertTrue(await self.check("play", self.user))
+
+
+class ButtonTest(BotTestCase):
+    async def press(self, view: Any, button: Any, user: Any) -> Any:
+        inter = make_interaction(self.bot, user, self.guild, {})
+        await view._scheduled_task(button, inter)
+        return inter
+
+    async def test_skip_button_counts_votes(self) -> None:
+        player = self.make_player("A", "B")
+        self.bot.config.skips_required = 2
+        self.bot.config.skip_ratio_required = 1.0
+        view = NowPlayingView(self.bot, player, auto_delete=False)
+        await self.press(view, view.skip_btn, self.user)
+        self.assertEqual(player.current_entry.title, "A")
+        await self.press(view, view.skip_btn, self.owner)
+        self.assertIsNone(player.current_entry)
+
+    async def test_buttons_check_permissions(self) -> None:
+        player = self.make_player("A", "B")
+        view = NowPlayingView(self.bot, player, auto_delete=False)
+        group = self.bot.permissions.for_user(self.user)
+        group.command_blacklist = {"pause", "repeat"}
+        await self.press(view, view.pause_resume_btn, self.user)
+        await self.press(view, view.repeat_btn, self.user)
+        self.assertTrue(player.is_playing)
+        self.assertFalse(player.repeatsong)
+
+        not_in_voice = make_member(3)
+        not_in_voice.voice = None
+        group.command_blacklist = set()
+        await self.press(view, view.pause_resume_btn, not_in_voice)
+        self.assertTrue(player.is_playing)
+
+
+if __name__ == "__main__":
+    unittest.main()

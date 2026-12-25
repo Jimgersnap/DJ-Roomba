@@ -1,0 +1,84 @@
+"""Prefix commands and events."""
+
+import pathlib
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock
+
+import discord
+
+from musicbot import exceptions
+
+from .helpers import BotTestCase, make_info
+
+
+class OnMessageTest(BotTestCase):
+    async def ran(self, text: str) -> bool:
+        """True if the message `text` runs the shuffle command."""
+        calls = []
+
+        async def cmd_shuffle(guild: Any) -> None:
+            calls.append(guild)
+
+        bot: Any = self.bot
+        bot.cmd_shuffle = cmd_shuffle
+        bot.wait_until_ready = AsyncMock()
+        bot._connection.user = MagicMock(spec=discord.ClientUser, id=99)
+        channel = MagicMock(spec=discord.TextChannel, id=5, guild=self.guild)
+        message = MagicMock(spec=discord.Message, content=text, channel=channel)
+        message.author = self.owner
+        message.guild = self.guild
+        await bot.on_message(message)
+        return bool(calls)
+
+    async def test_prefix(self) -> None:
+        prefix = self.bot.config.command_prefix
+        for mentions in (True, False):
+            self.bot.config.commands_via_mention = mentions
+            self.assertTrue(await self.ran(f"{prefix}shuffle"))
+            self.assertFalse(await self.ran("xshuffle"))
+            self.assertFalse(await self.ran("shuffle"))
+            self.assertEqual(await self.ran("<@99> shuffle"), mentions)
+
+
+class AutoPlaylistTest(BotTestCase):
+    async def play_next(self, songs: int, dead: int) -> int:
+        """
+        Ask for the next song when the first `dead` songs fail to load.
+        Returns the number of songs left in the playlist file.
+        """
+        urls = [f"https://youtu.be/{n:011d}" for n in range(songs)]
+        file = pathlib.Path("config/playlists/test.txt")
+        file.parent.mkdir(exist_ok=True)
+        file.write_text("\n".join(urls), encoding="utf8")
+        playlist = self.bot.playlist_mgr.get_playlist("test.txt")
+        await playlist.load(force=True)
+
+        async def extract_info(url: str, **_kwargs: Any) -> Any:
+            if url in urls[:dead]:
+                raise exceptions.ExtractionError("no network")
+            return make_info("A")
+
+        self.bot.server_data[self.guild.id].autoplaylist = playlist
+        self.bot.config.auto_playlist_random = False
+        self.bot.downloader.extract_info = extract_info  # type: ignore[method-assign]
+        player = self.make_player()
+        player.playlist.add_entry_from_info = AsyncMock()  # type: ignore[method-assign]
+        await self.bot.on_player_finished_playing(player)
+        self.assertEqual(player.playlist.add_entry_from_info.await_count, dead < 3)
+        self.assertTrue(self.bot.config.auto_playlist)
+        lines = file.read_text(encoding="utf8").split("\n")
+        return sum(line in urls for line in lines)
+
+    async def test_outage_keeps_all_songs(self) -> None:
+        self.assertEqual(await self.play_next(songs=20, dead=20), 20)
+
+    async def test_dead_songs_are_removed(self) -> None:
+        self.assertEqual(await self.play_next(songs=20, dead=2), 18)
+        self.bot.config.remove_ap = False
+        self.assertEqual(await self.play_next(songs=20, dead=2), 20)
+
+    async def test_absent_requester_is_skipped(self) -> None:
+        player = self.make_player("A", "B")
+        player.voice_client.channel.members = [self.owner]
+        await self.bot.on_player_play(player, player.current_entry)
+        self.assertIsNone(player.current_entry)

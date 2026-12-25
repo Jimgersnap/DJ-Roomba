@@ -38,6 +38,14 @@ The name fits this bot on two levels. Like Tom's Roomba, it quietly cleans up af
 
 See [`config/example_options.ini`](./config/example_options.ini) for all available configuration options.
 
+## Tests
+
+```
+python -m unittest discover -t . tests
+```
+
+Run this from the repo folder after you change the bot. It needs no Discord token and no network.
+
 ## Commands
 
 The recommended way to control DJ Roomba is with **slash commands** (`/play`, `/queue`, `/nowplaying`, …). They register automatically when the bot joins a server and provide argument hints, along with interactive buttons for paging through the queue and picking from search results.
