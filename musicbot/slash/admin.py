@@ -89,7 +89,7 @@ def register(bot: "MusicBot") -> None:
             raise exceptions.CommandError("The owner cannot be added to the block list.")
         if bot.config.user_blocklist.is_blocked(user):
             raise exceptions.CommandError(f"**{user.name}** is already blocked.")
-        bot.config.user_blocklist.add_item(str(user.id))
+        bot.config.user_blocklist.append_items([str(user.id)])
         await respond(interaction, f"Blocked **{user.name}** from using DJ Roomba.", ephemeral=True)
 
     @blockuser_group.command(
@@ -101,7 +101,7 @@ def register(bot: "MusicBot") -> None:
     ) -> None:
         if not bot.config.user_blocklist.is_blocked(user):
             raise exceptions.CommandError(f"**{user.name}** is not in the block list.")
-        bot.config.user_blocklist.remove_item(str(user.id))
+        bot.config.user_blocklist.remove_items([str(user.id), user.name])
         await respond(interaction, f"Unblocked **{user.name}**.", ephemeral=True)
 
     @blockuser_group.command(
@@ -459,21 +459,13 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="pldump",
-        description="Save the current queue to a playlist file.",
+        description="Save the individual links of a playlist to a file.",
     )
-    async def slash_pldump(interaction: discord.Interaction) -> None:
+    @app_commands.describe(url="Link to the playlist.")
+    async def slash_pldump(interaction: discord.Interaction, url: str) -> None:
         ctx = SlashContext(interaction, bot)
-        guild = ctx.require_guild()
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError("This command requires you to be in a server.")
-
-        player = await ctx.get_player()
+        await defer(interaction, ephemeral=True)
         response = await bot.cmd_pldump(
-            ssd_=ctx.ssd,
-            channel=interaction.channel,
-            guild=guild,
-            author=ctx.author,
-            player=player,
+            ssd_=ctx.ssd, author=ctx.author, song_subject=url
         )
         await invoke_response(interaction, response)
