@@ -80,10 +80,20 @@ class SettingsTest(BotTestCase):
             ("MaxSongs", "7"),
             ("InstaSkip", "False"),
         ):
-            response = await self.bot.cmd_setperms(
-                None, [], ["Default", option], "show"
-            )
+            response = await self.bot.cmd_setperms(None, ["Default", option], "show")
             self.assertIn(f"Current Value:  `{value}`", response.description)
+
+    async def test_set_permission_with_a_mention(self) -> None:
+        for args, expected in (
+            (["DJ", "UserList", "<@2>", "<@!3>"], {2, 3}),
+            (["DJ", "UserList", "<@2><@3>"], {2, 3}),
+            (["DJ", "UserList", "4,", "5"], {4, 5}),
+        ):
+            await self.bot.cmd_setperms(None, args, "set")
+            self.assertEqual(self.bot.permissions.groups["DJ"].user_list, expected)
+
+        await self.bot.cmd_config(None, "set", ["BindToChannels", "<#7>"])
+        self.assertEqual(self.bot.config.bound_channels, {7})
 
     async def test_save_permissions_that_are_not_in_the_file(self) -> None:
         permissions = self.bot.permissions

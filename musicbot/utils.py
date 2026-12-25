@@ -442,6 +442,11 @@ def format_time_to_seconds(time_str: Union[str, int]) -> int:
     return total_sec
 
 
+def mentions_to_ids(text: str) -> str:
+    """Replace each Discord mention of a user, role or channel with its ID."""
+    return re.sub(r"<(?:@[!&]?|#)(\d+)>", r"\1 ", text).strip()
+
+
 def check_extractor(target: str, contains: str) -> bool:
     """Tests extractor string for containing the given extractor parts."""
     parts = contains.split(":")

@@ -99,6 +99,7 @@ from .utils import (
     format_time_to_seconds,
     is_empty_voice_channel,
     lookup_status,
+    mentions_to_ids,
     owner_only,
     slugify,
 )
@@ -6196,19 +6197,12 @@ class MusicBot(discord.Client):
     async def cmd_config(
         self,
         ssd_: Optional[GuildSpecificData],
-        user_mentions: UserMentions,
-        channel_mentions: List[discord.abc.GuildChannel],
         option: str,
         leftover_args: List[str],
     ) -> CommandResponse:
         """
         Command to enable complex management of options.ini config file.
         """
-        if user_mentions and channel_mentions:
-            raise exceptions.CommandError(
-                "Config cannot use channel and user mentions at the same time.",
-            )
-
         option = option.lower()
         valid_options = [
             "missing",
@@ -6338,11 +6332,7 @@ class MusicBot(discord.Client):
         # Get the command args from leftovers and check them.
         section_arg = leftover_args.pop(0)
         option_arg = leftover_args.pop(0)
-        if user_mentions:
-            leftover_args += [str(m.id) for m in user_mentions]
-        if channel_mentions:
-            leftover_args += [str(ch.id) for ch in channel_mentions]
-        value_arg = " ".join(leftover_args)
+        value_arg = mentions_to_ids(" ".join(leftover_args))
         p_opt = self.config.register.get_config_option(section_arg, option_arg)
 
         if section_arg not in self.config.register.sections:
@@ -7154,7 +7144,6 @@ class MusicBot(discord.Client):
     async def cmd_setperms(
         self,
         ssd_: Optional[GuildSpecificData],
-        user_mentions: UserMentions,
         leftover_args: List[str],
         option: str = "list",
     ) -> CommandResponse:
@@ -7162,11 +7151,6 @@ class MusicBot(discord.Client):
         Allows management of permissions.ini settings for the bot.
         """
         # TODO: add a method to clear / reset to default.
-        if user_mentions:
-            raise exceptions.CommandError(
-                "Permissions cannot use channel and user mentions at the same time.",
-            )
-
         option = option.lower()
         valid_options = [
             "list",
@@ -7259,9 +7243,7 @@ class MusicBot(discord.Client):
                 )
             option_arg = leftover_args.pop(0)
 
-        if user_mentions:
-            leftover_args += [str(m.id) for m in user_mentions]
-        value_arg = " ".join(leftover_args)
+        value_arg = mentions_to_ids(" ".join(leftover_args))
 
         if group_arg not in self.permissions.register.sections and option != "add":
             sects = ", ".join(self.permissions.register.sections)
@@ -8678,15 +8660,6 @@ class MusicBot(discord.Client):
                     m = member_or_user(um_id)
                     if m is not None:
                         handler_kwargs["user_mentions"].append(m)
-
-            # this arg only works in guilds.
-            if params.pop("channel_mentions", None):
-                if message.guild:
-                    handler_kwargs["channel_mentions"] = list(
-                        map(message.guild.get_channel, message.raw_channel_mentions)
-                    )
-                else:
-                    handler_kwargs["channel_mentions"] = []
 
             if params.pop("voice_channel", None):
                 if message.guild:
