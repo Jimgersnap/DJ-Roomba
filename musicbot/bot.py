@@ -5710,26 +5710,19 @@ class MusicBot(discord.Client):
         if user_mentions:
             for user in user_mentions:
                 if permissions.remove or author == user:
-                    try:
-                        entry_indexes = [
-                            e for e in player.playlist.entries if e.author == user
-                        ]
-                        for entry in entry_indexes:
-                            player.playlist.entries.remove(entry)
-                        await self.serialize_queue(player.voice_client.guild)
-                        entry_text = f"{len(entry_indexes)} item"
-                        if len(entry_indexes) > 1:
-                            entry_text += "s"
-                        return Response(
-                            _D("Removed **%(track)s** items added by **%(user)s** from the queue.", ssd_)
-                            % {"track": entry_text, "user": user.name},
-                        )
-
-                    except ValueError as e:
+                    entries = [e for e in player.playlist.entries if e.author == user]
+                    if not entries:
                         raise exceptions.CommandError(
                             "Nothing found in the queue from user `%(user)s`",
                             fmt_args={"user": user.name},
-                        ) from e
+                        )
+                    for entry in entries:
+                        player.playlist.entries.remove(entry)
+                    await self.serialize_queue(player.voice_client.guild)
+                    return Response(
+                        _D("Removed **%(number)s** song(s) added by **%(user)s** from the queue.", ssd_)
+                        % {"number": len(entries), "user": user.name},
+                    )
 
                 raise exceptions.PermissionsError(
                     "You do not have the permission to remove that entry from the queue.\n"

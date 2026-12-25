@@ -263,6 +263,17 @@ class OutageTest(BotTestCase):
             self.assertEqual(play.call_count, 1 if songs else 0)
 
 
+class RemoveTest(BotTestCase):
+    async def test_remove_songs_of_a_user(self) -> None:
+        player = self.make_player("now", "A", "B")
+        args = (self.owner, MagicMock(remove=True), player, [])
+        with self.assertRaisesRegex(exceptions.CommandError, "Nothing found"):
+            await self.bot.cmd_remove(None, [self.owner], *args)
+        response: Any = await self.bot.cmd_remove(None, [self.user], *args)
+        self.assertIn("Removed **2** song(s)", response.description)
+        self.assertEqual(self.queue_of(player), [])
+
+
 class SaveQueueTest(BotTestCase):
     def use_real_save(self) -> pathlib.Path:
         """Returns the folder with the saved queue."""
