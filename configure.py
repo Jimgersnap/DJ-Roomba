@@ -677,8 +677,9 @@ class ConfigAssistantTextSystem:
             if not self.mgr_opts:
                 return
             for eopt in eopts:
-                if self.mgr_opts.save_option(eopt):
-                    self.edited_opts.discard(eopt)
+                if not self.mgr_opts.save_option(eopt):
+                    raise RuntimeError(f"The option could not be saved: {eopt.option}")
+                self.edited_opts.discard(eopt)
 
         def reload_callback() -> None:
             nonlocal sections
@@ -900,12 +901,9 @@ class ConfigAssistantTextSystem:
         def save_callback() -> None:
             if self.mgr_perms is None:
                 return
-            saved_groups: Set[str] = set()
-            opts = list(self.edited_perms)
-            for eopt in opts:
-                if eopt.section not in saved_groups:
-                    self.mgr_perms.save_group(eopt.section)
-                self.edited_perms.discard(eopt)
+            for group in {opt.section for opt in self.edited_perms}:
+                if not self.mgr_perms.save_group(group):
+                    raise RuntimeError(f"The group could not be saved: {group}")
             reload_callback()
 
         def reload_callback() -> None:

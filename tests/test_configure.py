@@ -102,3 +102,15 @@ class ConfigureTest(unittest.TestCase):
         file.write_text('{"command_prefix": null}', encoding="utf8")
         self.press(*SERVERS, *change_prefix)
         self.assertEqual(file.read_text(encoding="utf8"), '{"command_prefix": "?"}')
+
+    def test_failed_save_is_shown(self) -> None:
+        # nothing can be written, not even as root.
+        for name, keys in (("options.ini", [ENTER]), ("permissions.ini", PERMISSIONS)):
+            file = self.config / name
+            text = file.read_text(encoding="utf8")
+            file.with_name(f"{name}.tmp").mkdir()
+            # the fourth option of both files takes a short text.
+            shown = self.press(*keys, ENTER, *[DOWN] * 3, ENTER, "1", ENTER, F2)
+            self.assertIn("could not be saved", shown)
+            self.assertIn("You have unsaved edits", shown)
+            self.assertEqual(file.read_text(encoding="utf8"), text)
