@@ -80,6 +80,7 @@ class FakeEntry:
         self.duration_td = datetime.timedelta(seconds=100)
         self.start_time = 0.0
         self.playback_speed = 1.0
+        self.filename = f"{title}.opus"
         self.is_downloading = False
         self.is_downloaded = True
         self.thumbnail_url = ""

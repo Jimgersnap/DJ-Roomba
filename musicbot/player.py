@@ -492,7 +492,14 @@ class MusicPlayer(EventEmitter, Serializable):
                     "Playing %(source)r using %(client)r",
                     {"source": self._source, "client": self.voice_client},
                 )
-                self.voice_client.play(self._source, after=self._playback_finished)
+                # discord.py calls `after` from its audio thread, but events and
+                # tasks may only be made from the thread of the event loop.
+                self.voice_client.play(
+                    self._source,
+                    after=lambda error: self.loop.call_soon_threadsafe(
+                        self._playback_finished, error
+                    ),
+                )
 
                 self._current_player = self.voice_client
 

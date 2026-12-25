@@ -1,6 +1,37 @@
 """Queue, repeat and stop behaviour."""
 
-from .helpers import BotTestCase
+import asyncio
+import threading
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from .helpers import BotTestCase, FakeEntry
+
+
+class PlaybackEndTest(BotTestCase):
+    async def test_events_run_in_the_event_loop(self) -> None:
+        """The audio thread reports the end, but only the loop may act on it."""
+        self.bot.config.use_opus_audio = self.bot.config.use_opus_probe = False
+        player = self.make_player()
+        player.playlist.get_next_entry = AsyncMock(return_value=FakeEntry("A"))
+        player.voice_client.play = MagicMock()
+        fakes = {"PCMVolumeTransformer": MagicMock(), "FFmpegPCMAudio": MagicMock()}
+        with patch.multiple("musicbot.player", Thread=MagicMock(), **fakes):
+            await player._play()
+        self.assertEqual(player.current_entry.title, "A")
+
+        finished = asyncio.Event()
+        seen = []
+
+        def on_finished(**_kwargs: object) -> None:
+            seen.append(threading.current_thread())
+            finished.set()
+
+        player.on("finished-playing", on_finished)
+        after = player.voice_client.play.call_args.kwargs["after"]
+        threading.Thread(target=after, args=(None,)).start()
+        await asyncio.wait_for(finished.wait(), timeout=1)
+        self.assertEqual(seen, [threading.main_thread()])
+        self.assertIsNone(player.current_entry)
 
 
 class RepeatTest(BotTestCase):
