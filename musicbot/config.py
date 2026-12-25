@@ -1735,11 +1735,6 @@ class ConfigOptionRegistry:
         return self._sections
 
     @property
-    def option_keys(self) -> Set[str]:
-        """Available options with section names."""
-        return self._options
-
-    @property
     def option_list(self) -> List[ConfigOption]:
         """Non-settable option list."""
         return self._option_list
@@ -2256,18 +2251,6 @@ class ExtendedConfigParser(configparser.ConfigParser):
         by default ConfigParser uses str.lower() we just return to keep the case.
         """
         return optionstr
-
-    def fetch_all_keys(self) -> List[str]:
-        """
-        Gather all config keys for all sections of this config into a list.
-        This -will- return duplicate keys if they happen to exist in config.
-        """
-        sects = dict(self.items())
-        keys = []
-        for k in sects:
-            s = sects[k]
-            keys += list(s.keys())
-        return keys
 
     def getstr(
         self,

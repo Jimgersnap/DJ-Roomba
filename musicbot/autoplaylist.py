@@ -51,11 +51,6 @@ class AutoPlaylist(StrUserList):
         """
         return self._is_loaded
 
-    @property
-    def rmlog_file(self) -> pathlib.Path:
-        """Returns the generated removal log file name."""
-        return self._removed_file
-
     def create_file(self) -> None:
         """Creates the playlist file if it does not exist."""
         if not self._file.is_file():
@@ -357,11 +352,6 @@ class AutoPlaylistManager:
     def playlist_names(self) -> List[str]:
         """Returns all discovered playlist names."""
         return list(self._playlists.keys())
-
-    @property
-    def loaded_playlists(self) -> List[AutoPlaylist]:
-        """Returns all loaded AutoPlaylist objects."""
-        return [pl for pl in self._playlists.values() if pl.loaded]
 
     @property
     def loaded_tracks(self) -> List[str]:

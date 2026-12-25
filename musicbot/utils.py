@@ -1,7 +1,6 @@
 import datetime
 import inspect
 import logging
-import pathlib
 import re
 import unicodedata
 from functools import wraps
@@ -18,7 +17,6 @@ from typing import (
     Union,
 )
 
-from .constants import DISCORD_MSG_CHAR_LIMIT
 from .exceptions import PermissionsError
 
 if TYPE_CHECKING:
@@ -29,44 +27,6 @@ if TYPE_CHECKING:
 CmdFunc = TypeVar("CmdFunc", bound=Callable[..., Any])
 
 log = logging.getLogger(__name__)
-
-
-def load_file(
-    filename: pathlib.Path, skip_commented_lines: bool = True, comment_char: str = "#"
-) -> List[str]:
-    """
-    Read `filename` into list of strings but ignore lines starting
-    with the given `comment_char` character.
-    Default comment character is #
-    """
-    try:
-        with open(filename, encoding="utf8") as f:
-            results = []
-            for line in f:
-                line = line.strip()
-
-                if line and not (
-                    skip_commented_lines and line.startswith(comment_char)
-                ):
-                    results.append(line)
-
-            return results
-
-    except IOError as e:
-        print("Error loading", filename, e)
-        return []
-
-
-def write_file(filename: pathlib.Path, contents: Iterable[str]) -> None:
-    """
-    Open the given `filename` for writing in utf8 and write each item in
-    `contents` to the file as a single line.
-    Shorthand function that is now outmoded by pathlib, and could/should be replaced.
-    """
-    with open(filename, "w", encoding="utf8") as f:
-        for item in contents:
-            f.write(str(item))
-            f.write("\n")
 
 
 def slugify(value: str, allow_unicode: bool = False) -> str:
@@ -88,38 +48,6 @@ def slugify(value: str, allow_unicode: bool = False) -> str:
         )
     value = re.sub(r"[^\w\s-]", "", value.lower())
     return re.sub(r"[-\s]+", "-", value).strip("-_")
-
-
-def paginate(
-    content: Union[str, List[str]],
-    *,
-    length: int = DISCORD_MSG_CHAR_LIMIT,
-    reserve: int = 0,
-) -> List[str]:
-    """
-    Split up a large string or list of strings into chunks for sending to discord.
-    """
-    if isinstance(content, str):
-        contentlist = content.split("\n")
-    elif isinstance(content, list):
-        contentlist = content
-    else:
-        raise ValueError(f"Content must be str or list, not {type(content)}")
-
-    chunks = []
-    currentchunk = ""
-
-    for line in contentlist:
-        if len(currentchunk) + len(line) < length - reserve:
-            currentchunk += line + "\n"
-        else:
-            chunks.append(currentchunk)
-            currentchunk = ""
-
-    if currentchunk:
-        chunks.append(currentchunk)
-
-    return chunks
 
 
 def _func_() -> str:

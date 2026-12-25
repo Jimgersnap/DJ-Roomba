@@ -121,14 +121,6 @@ class SpotifyTrack(SpotifyObject):
             )
 
     @property
-    def artist_name(self) -> str:
-        """Get the first artist name, if any, from track data. Can be empty string."""
-        artists = self.data.get("artists", None)
-        if artists:
-            return str(artists[0].get("name", ""))
-        return ""
-
-    @property
     def artist_names(self) -> List[str]:
         """Get all artist names for track in a list of strings. List may be empty"""
         artists = self.data.get("artists", [])
@@ -227,11 +219,6 @@ class SpotifyAlbum(SpotifyObject):
         return self._track_objects
 
     @property
-    def track_urls(self) -> List[str]:
-        """List of spotify URLs for all tracks in this playlist data."""
-        return [x.spotify_url for x in self.track_objects]
-
-    @property
     def track_count(self) -> int:
         """Get number of total tracks in playlist, as reported by API"""
         tracks = self.data.get("tracks", {})
@@ -306,11 +293,6 @@ class SpotifyPlaylist(SpotifyObject):
     def track_objects(self) -> List[SpotifyTrack]:
         """List of SpotifyTrack objects loaded with the playlist API data."""
         return self._track_objects
-
-    @property
-    def track_urls(self) -> List[str]:
-        """List of spotify URLs for all tracks in this playlist data."""
-        return [x.spotify_url for x in self.track_objects]
 
     @property
     def track_count(self) -> int:

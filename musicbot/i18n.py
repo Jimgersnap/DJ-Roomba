@@ -356,13 +356,6 @@ class I18n:
 
         return tl
 
-    def reset_guild_language(self, guild_id: int) -> None:
-        """
-        Clear the translation object mapping for the given guild ID.
-        """
-        if guild_id in self._discord_langs:
-            del self._discord_langs[guild_id]
-
     def sgettext(self, msg: str, ssd: Optional["GuildSpecificData"]) -> str:
         """
         Fetch the translation object using server specific data and provide

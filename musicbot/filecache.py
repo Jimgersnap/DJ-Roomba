@@ -46,11 +46,6 @@ class AudioFileCache:
         if self.config.auto_playlist:
             self.load_autoplay_cachemap()
 
-    @property
-    def folder(self) -> pathlib.Path:
-        """Get the configured cache path as a pathlib.Path"""
-        return self.cache_path
-
     def get_if_cached(self, filename: str, ignore_ext: bool = True) -> str:
         """
         Check for an existing cache file by the given name, and return the matched path.
@@ -377,25 +372,6 @@ class AudioFileCache:
             self.bot.create_task(
                 self.save_autoplay_cachemap(), name="MB_SaveAutoPlayCachemap"
             )
-
-    def remove_autoplay_cachemap_entry(self, entry: "BasePlaylistEntry") -> None:
-        """
-        Remove an entry from cachemap and update cachemap file if needed.
-        """
-        if (
-            not self.config.storage_retain_autoplay
-            or not self.config.auto_playlist
-            or not self.config.save_videos
-        ):
-            return
-
-        filename = pathlib.Path(entry.filename).stem
-        if filename in self.auto_playlist_cachemap:
-            del self.auto_playlist_cachemap[filename]
-            if not self.cachemap_defer_write:
-                self.bot.create_task(
-                    self.save_autoplay_cachemap(), name="MB_SaveAutoPlayCachemap"
-                )
 
     def remove_autoplay_cachemap_entry_by_url(self, url: str) -> None:
         """

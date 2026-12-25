@@ -8,7 +8,6 @@ import os
 import pathlib
 from collections import UserDict
 from concurrent.futures import ThreadPoolExecutor
-from pprint import pformat
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
@@ -325,37 +324,6 @@ class Downloader:
         ) as response:
             return response.headers
 
-    def _sanitize_and_log(  # pylint: disable=dangerous-default-value
-        self,
-        data: Dict[str, Any],
-        redact_fields: List[str] = [],
-    ) -> None:
-        """
-        Debug helper function.
-        Copies data, removes some long-winded entries and logs the result data for inspection.
-        """
-        if log.getEffectiveLevel() > logging.DEBUG:
-            return
-
-        data = copy.deepcopy(data)
-        redacted_str = "__REDACTED_FOR_CLARITY__"
-
-        if "entries" in data:
-            # cleaning up entry data to make it easier to parse in logs.
-            for i, e in enumerate(data["entries"]):
-                for field in redact_fields:
-                    if field in e and e[field]:
-                        data["entries"][i][field] = redacted_str
-
-        for field in redact_fields:
-            if field in data:
-                data[field] = redacted_str
-
-        if log.getEffectiveLevel() <= logging.EVERYTHING:  # type: ignore[attr-defined]
-            log.noise("Sanitized YTDL Extraction Info (not JSON):\n%s", pformat(data))  # type: ignore[attr-defined]
-        else:
-            log.noise("Sanitized YTDL Extraction Info (not JSON):  %s", data)  # type: ignore[attr-defined]
-
     async def extract_info(
         self, song_subject: str, *args: Any, **kwargs: Any
     ) -> "YtdlpResponseDict":
@@ -435,17 +403,6 @@ class Downloader:
         # ensure the UA is randomized with each new request if not set static.
         self.randomize_user_agent_string()
 
-        """
-        # disabled since it is only needed for working on extractions.
-        # logs data only for debug and higher verbosity levels.
-        self._sanitize_and_log(
-            data,
-            # these fields are here because they are often very lengthy.
-            # they could be useful to others, devs should change redact_fields
-            # as needed, but maybe not commit these changes
-            redact_fields=["automatic_captions", "formats", "heatmap"],
-        )
-        """
         return YtdlpResponseDict(data)
 
     async def _filtered_extract_info(
@@ -594,21 +551,6 @@ class Downloader:
                 data[key] = entry_info[key]
 
         return data
-
-    async def safe_extract_info(self, *args: Any, **kwargs: Any) -> Dict[str, Any]:
-        """
-        Awaits an event loop executor to call extract_info in a thread pool.
-        Uses an instance of YoutubeDL with errors explicitly ignored to
-        call extract_info with all arguments passed to this function.
-        """
-        log.noise(  # type: ignore[attr-defined]
-            "Called safe_extract_info with:  %(args)s, %(kws)s",
-            {"args": args, "kws": kwargs},
-        )
-        return await self.bot.loop.run_in_executor(
-            self.thread_pool,
-            functools.partial(self.safe_ytdl.extract_info, *args, **kwargs),
-        )
 
     def _return_local_media(self, song_subject: str) -> "YtdlpResponseDict":
         """Verifies local media files and returns suitable data for local entries."""
@@ -787,23 +729,6 @@ class YtdlpResponseDict(YUserDict):
         """will iterate over entries and return list of YtdlpResponseDicts"""
         return [YtdlpResponseDict(e) for e in self.get_entries_dicts()]
 
-    def get_entry_dict_at(self, idx: int) -> Optional[Dict[str, Any]]:
-        """Get a dict from "entries" at the given index or None."""
-        entries = self.get_entries_dicts()
-        if entries:
-            try:
-                return entries[idx]
-            except IndexError:
-                pass
-        return None
-
-    def get_entry_object_at(self, idx: int) -> Optional["YtdlpResponseDict"]:
-        """Get a YtdlpResponseDict for given entry or None."""
-        e = self.get_entry_dict_at(idx)
-        if e:
-            return YtdlpResponseDict(e)
-        return None
-
     def get_playable_url(self) -> str:
         """
         Get a playable URL for any given response type.
@@ -939,22 +864,6 @@ class YtdlpResponseDict(YUserDict):
         if isinstance(u, str) and u:
             return u
         return ""
-
-    @property
-    def webpage_basename(self) -> Optional[str]:
-        """returns value for data key 'webpage_url_basename' or None"""
-        bn = self.data.get("webpage_url_basename", None)
-        if isinstance(bn, str) and bn:
-            return bn
-        return None
-
-    @property
-    def webpage_domain(self) -> Optional[str]:
-        """returns value for data key 'webpage_url_domain' or None"""
-        d = self.data.get("webpage_url_domain", None)
-        if isinstance(d, str) and d:
-            return d
-        return None
 
     @property
     def original_url(self) -> Optional[str]:

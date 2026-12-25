@@ -176,7 +176,6 @@ class LangTool:
             "--keyword=SpotifyError",
             "--keyword=PermissionsError",
             "--keyword=HelpfulError",
-            "--keyword=HelpfulWarning",
         ]
 
         print("Extracting strings for logs domain...")

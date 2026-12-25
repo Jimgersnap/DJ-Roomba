@@ -583,15 +583,6 @@ class PermissionGroup:
             self.user_list.clear()
             self.granted_to_roles.clear()
 
-    def add_user(self, uid: int) -> None:
-        """Add given discord User ID to the user list."""
-        self.user_list.add(uid)
-
-    def remove_user(self, uid: int) -> None:
-        """Remove given discord User ID from the user list."""
-        if uid in self.user_list:
-            self.user_list.remove(uid)
-
     def can_use_command(self, command: str, sub: str = "") -> bool:
         """
         Test if the group can use the given command or sub-command.
@@ -706,11 +697,6 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
             msg += "\n".join(errors)
             raise RuntimeError(msg)
 
-    @property
-    def distinct_options(self) -> Set[str]:
-        """Unique Permission names for Permission groups."""
-        return self._distinct_options
-
     def get_option_dict(self, group: str) -> Dict[str, ConfigOption]:
         """Get only ConfigOptions for the group, in a dict by option name."""
         return {opt.option: opt for opt in self.option_list if opt.section == group}
@@ -763,19 +749,6 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
             display_config_value = opt.empty_display_val
 
         return (config_value, parser_value, display_config_value)
-
-    def get_parser_value(self, opt: ConfigOption) -> RegTypes:
-        """returns the parser's parsed value for the given option."""
-        getter = getattr(self._parser, opt.getter, None)
-        if getter is None:
-            raise AttributeError(
-                f"Dev Bug! Attribute *ConfigParser.{opt.getter} does not exist."
-            )
-
-        val: RegTypes = getter(opt.section, opt.option, fallback=opt.default)
-        if not isinstance(val, type(opt.default)):
-            raise TypeError("Dev Bug!  Type from parser does not match default type.")
-        return val
 
     def to_ini(self, option: ConfigOption, use_default: bool = False) -> str:
         """

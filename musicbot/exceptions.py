@@ -89,10 +89,6 @@ class HelpfulError(MusicbotException):
     pass
 
 
-class HelpfulWarning(HelpfulError):
-    pass
-
-
 # simple exception used to signal that initial config load should retry.
 class RetryConfigException(Exception):
     pass
@@ -116,10 +112,6 @@ class Signal(Exception):
 class RestartSignal(Signal):
     def __init__(self, code: RestartCode = RestartCode.RESTART_SOFT):
         self.restart_code = code
-
-    def get_code(self) -> int:
-        """Get the int value of the code contained in this signal"""
-        return self.restart_code.value
 
     def get_name(self) -> str:
         """Get the name of the restart code contained in this signal"""

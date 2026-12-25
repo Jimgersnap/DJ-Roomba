@@ -65,15 +65,3 @@ class EventEmitter:
             del self._events[event]
 
         return self
-
-    def once(self, event: str, callback: EventCallback) -> Any:
-        """
-        Schedule a `callback` function to fire only once, the first time
-        an `even` gets fired.
-        """
-
-        def callback_off(*args: Any, **kwargs: Any) -> Any:
-            self.off(event, callback_off)
-            return callback(*args, **kwargs)
-
-        return self.on(event, callback_off)
