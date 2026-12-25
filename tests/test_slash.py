@@ -134,6 +134,16 @@ class QueueCommandTest(BotTestCase):
                 self.assertEqual(self.queue_of(player), ["B"], name)
                 self.assertEqual(player.is_playing, option, name)
 
+    async def test_playnow_puts_the_whole_song_back(self) -> None:
+        self.bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
+        player = self.make_player("A")
+        song: Any = player.current_entry
+        song.set_start_time(42)
+        with patch.object(player, "play"):
+            await self.run_command("playnow", self.owner, query="https://example.com/B")
+        self.assertEqual(self.queue_of(player), ["B", "A"])
+        self.assertEqual(song.start_time, 0)
+
     async def test_song_length_limit(self) -> None:
         player = self.make_player("A")
         self.bot.permissions.for_user(self.user).max_song_length = 210

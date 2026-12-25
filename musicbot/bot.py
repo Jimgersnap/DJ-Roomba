@@ -4750,6 +4750,9 @@ class MusicBot(discord.Client):
 
             # shift the playing track to the end of queue and skip current playback.
             elif skip_playing and player.is_playing and player.current_entry:
+                # it may have been started in the middle, by seek for example.
+                if not isinstance(player.current_entry, StreamPlaylistEntry):
+                    player.current_entry.set_start_time(0)
                 player.playlist.entries.append(player.current_entry)
                 player.repeatsong = False
 
