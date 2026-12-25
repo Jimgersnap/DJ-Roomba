@@ -547,7 +547,7 @@ function generate_service_file() {
     # generate a .service file in the current directory.
     cat << EOSF > "$1"
 [Unit]
-Description=Just-Some-Bots/MusicBot a discord.py bot that plays music.
+Description=DJ-Roomba, a discord.py bot that plays music.
 
 # Only start this service after networking is ready.
 After=network.target
@@ -846,11 +846,10 @@ It is recommended that you personally check the installer script before running 
 and verify the steps for your OS and distro version are correct.
 
 Please consider contributing corrections or new steps if you find issues with this installer.
-You may also find installation guides on the wiki or community help on our discord server.
-Wiki:
-    https://just-some-bots.github.io/MusicBot/
-Discord:
-    https://discord.gg/bots
+Setup steps:
+    https://github.com/Jimgersnap/DJ-Roomba#setup
+Help:
+    https://github.com/Jimgersnap/DJ-Roomba/issues
 
 For a list of potentially supported OS, run the command:
   $0 --list

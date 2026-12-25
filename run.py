@@ -484,7 +484,7 @@ def req_ensure_env() -> None:
         log.critical(
             "DJ-Roomba was not installed using Git.\n"
             "Check the documentation for install guides:\n"
-            "  https://just-some-bots.github.io/MusicBot/"
+            "  https://github.com/Jimgersnap/DJ-Roomba#setup"
         )
         bugger_off()
 
@@ -728,11 +728,11 @@ def parse_cli_args() -> argparse.Namespace:
             )
             + "\n"
             + _L("Available via Github:")
-            + "\n  https://github.com/Just-Some-Bots/MusicBot"
+            + "\n  https://github.com/Jimgersnap/DJ-Roomba"
         ),
         epilog=(
-            _L("For more help and support with this bot, join our discord:")
-            + "\n  https://discord.gg/bots\n\n"
+            _L("For more help and support with this bot, see:")
+            + "\n  https://github.com/Jimgersnap/DJ-Roomba/issues\n\n"
             + _L("This software is provided under the MIT License.")
             + "\n"
             + _L("See the `LICENSE` text file for complete details.")
@@ -885,7 +885,7 @@ def parse_cli_args() -> argparse.Namespace:
 
     # Show version and exit.
     if args.show_version:
-        print("Just-Some-Bots/MusicBot\n" + _L("Version:  %s") % (BOTVERSION) + "\n")
+        print("DJ-Roomba\n" + _L("Version:  %s") % (BOTVERSION) + "\n")
         sys.exit(0)
 
     if -1 < args.keep_n_logs <= MAXIMUM_LOGS_LIMIT:
@@ -1288,8 +1288,8 @@ def main() -> None:
                         "  Or try this manual command:\n"
                         "    %(py_bin)s -m pip install -U -r ./requirements.txt\n"
                         "\n"
-                        "You can also ask for help in DJ-Roomba's support discord:\n"
-                        "  https://discord.gg/bots",
+                        "You can also ask for help here:\n"
+                        "  https://github.com/Jimgersnap/DJ-Roomba/issues",
                         # fmt: on
                         {"py_bin": sys.executable}
                     )

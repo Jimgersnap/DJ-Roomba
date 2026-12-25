@@ -190,7 +190,7 @@ class LangTool:
                 "-v",
                 "-K",
                 "--add-comments=TRANSLATORS:",
-                "--package-name=Just-Some-Bots/MusicBot",
+                "--package-name=DJ-Roomba",
                 f"--package-version={self.version}",
                 "--keyword=_L",
                 "--keyword=_Ln",
@@ -222,7 +222,7 @@ class LangTool:
                 "-v",
                 "-K",
                 "--add-comments=TRANSLATORS:",
-                "--package-name=Just-Some-Bots/MusicBot",
+                "--package-name=DJ-Roomba",
                 f"--package-version={self.version}",
                 "--keyword=_D",
                 "--keyword=_Dn",
@@ -671,8 +671,8 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=("A tool for translation related tasks in DJ-Roomba."),
         epilog=(
-            "For more help and support with this bot, join our discord:"
-            "\n  https://discord.gg/bots\n\n"
+            "For more help and support with this bot, see:"
+            "\n  https://github.com/Jimgersnap/DJ-Roomba/issues\n\n"
             "This software is provided under the MIT License.\n"
             "See the `LICENSE` text file for complete details."
         ),

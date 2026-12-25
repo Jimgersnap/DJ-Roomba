@@ -8371,7 +8371,7 @@ class MusicBot(discord.Client):
         """Command to check DJ-Roomba version string in discord."""
         return Response(
             _D(
-                "https://github.com/Just-Some-Bots/MusicBot\n"
+                "https://github.com/Jimgersnap/DJ-Roomba\n"
                 "Current version:  `%(version)s`",
                 ssd_,
             )
