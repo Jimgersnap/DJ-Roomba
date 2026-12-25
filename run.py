@@ -1373,8 +1373,9 @@ def main() -> None:
             if exit_signal.get_name() == "RESTART_FULL":
                 respawn_bot_process()
             elif exit_signal.get_name() == "RESTART_UPGRADE_ALL":
-                PIP.run_upgrade_requirements()
+                # pull first, it may change requirements.txt.
                 GIT.run_upgrade_pull()
+                PIP.run_upgrade_requirements()
                 respawn_bot_process()
             elif exit_signal.get_name() == "RESTART_UPGRADE_PIP":
                 PIP.run_upgrade_requirements()
