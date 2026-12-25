@@ -76,6 +76,7 @@ from .constants import (
 from .constants import VERSION as BOTVERSION
 from .constants import (
     VOICE_CLIENT_MAX_RETRY_CONNECT,
+    VOICE_CLIENT_OUTAGE_TIMEOUT,
     VOICE_CLIENT_RECONNECT_TIMEOUT,
 )
 from .constructs import ErrorResponse, GuildSpecificData, MusicBotResponse, Response
@@ -1048,6 +1049,25 @@ class MusicBot(discord.Client):
                 self.on_player_finished_playing(player), name="MB_StartAutoPlaylist"
             )
 
+    async def _wait_for_voice(self, player: MusicPlayer) -> bool:
+        """
+        Wait until a lost voice connection is back.
+        Returns True if the player should go on with its queue.
+        """
+        if player.voice_client.is_connected():
+            return True
+        if player.is_dead:
+            return False
+        log.warning("Not connected to voice, the queue is on hold.")
+        # discord.py connects again by itself, or removes the client.
+        for _ in range(VOICE_CLIENT_OUTAGE_TIMEOUT):
+            await asyncio.sleep(1)
+            if player.is_dead or not player.is_stopped:
+                return False
+            if player.voice_client.is_connected():
+                return True
+        return False
+
     def _init_player(
         self, player: MusicPlayer, *, guild: Optional[discord.Guild] = None
     ) -> MusicPlayer:
@@ -1347,10 +1367,7 @@ class MusicBot(discord.Client):
                 await history.add_track(last_played_url)
         self.server_data[guild.id].current_playing_url = ""
 
-        if not player.voice_client.is_connected():
-            log.debug(
-                "VoiceClient says it is not connected, nothing else we can do here."
-            )
+        if not await self._wait_for_voice(player):
             return
 
         # delete last_np_msg somewhere if we have cached it
@@ -1655,8 +1672,7 @@ class MusicBot(discord.Client):
             player.autoplaylist_failures += 1
 
         # The next song would fail too, and the queue would be empty soon.
-        if not player.voice_client.is_connected():
-            log.warning("Not connected to voice, the queue is on hold.")
+        if not await self._wait_for_voice(player):
             return
 
         # If the party isn't rockin', don't bother knockin on my door.

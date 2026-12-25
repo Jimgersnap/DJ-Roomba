@@ -79,11 +79,51 @@ class FailedStartTest(BotTestCase):
             self.assertIsNone(player.current_entry)
 
             # only go on with the next song if it has a chance to work.
-            with patch.object(player, "play") as play:
+            with patch.object(player, "play") as play, patch(
+                "asyncio.sleep", AsyncMock()
+            ):
                 await self.bot.on_player_error(
                     player, make_entry("A", self.user), Exception("no voice")
                 )
             self.assertEqual(play.called, connected)
+
+    async def test_queue_continues_when_voice_is_back(self) -> None:
+        for is_error in (True, False):
+            player = self.make_player("now", "A")
+            entry = player.current_entry
+            connection = [False, False, True]
+            voice: Any = player.voice_client
+            voice.is_connected = MagicMock(side_effect=connection)
+            player._current_entry = None
+            player.stop()
+            with patch.object(player, "play") as play, patch(
+                "asyncio.sleep", AsyncMock()
+            ):
+                if is_error:
+                    await self.bot.on_player_error(player, entry, Exception("x"))
+                else:
+                    await self.bot.on_player_finished_playing(player, entry=entry)
+            play.assert_called_once()
+            self.assertEqual(voice.is_connected.call_count, len(connection))
+
+            # do not wait for a player that is gone.
+            player.kill()
+            voice.is_connected = MagicMock(return_value=False)
+            with patch("asyncio.sleep", AsyncMock()) as sleep:
+                await self.bot.on_player_finished_playing(player)
+            sleep.assert_not_awaited()
+
+        # the end of the queue still counts after a reconnect.
+        self.bot.config.leave_after_queue_empty = True
+        self.bot.disconnect_voice_client = AsyncMock()  # type: ignore
+        player = self.make_player("now")
+        player._current_entry = None
+        player.stop()
+        voice = player.voice_client
+        voice.is_connected = MagicMock(side_effect=[False, True])
+        with patch("asyncio.sleep", AsyncMock()):
+            await self.bot.on_player_finished_playing(player)
+        self.bot.disconnect_voice_client.assert_awaited_once()
 
 
 class FFmpegErrorTest(BotTestCase):

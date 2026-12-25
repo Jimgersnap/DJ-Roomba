@@ -114,6 +114,9 @@ DEFAULT_PING_SLEEP: float = 2
 FALLBACK_PING_TIMEOUT: int = 15
 FALLBACK_PING_SLEEP: float = 4
 
+# Number of seconds to wait until a lost voice connection is back.
+VOICE_CLIENT_OUTAGE_TIMEOUT: int = 60
+
 # Minimum number of seconds to wait for a VoiceClient to connect.
 VOICE_CLIENT_RECONNECT_TIMEOUT: int = 5
 # Maximum number of retry attempts to make for VoiceClient connection.
