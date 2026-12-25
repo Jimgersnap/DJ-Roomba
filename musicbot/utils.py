@@ -1,4 +1,5 @@
 import datetime
+import errno
 import inspect
 import logging
 import os
@@ -62,7 +63,14 @@ def write_file(path: pathlib.Path, text: str) -> None:
     """
     path = path.resolve()  # a link must stay a link.
     tmp_path = path.with_name(path.name + ".tmp")
-    tmp_path.touch()
+    try:
+        tmp_path.touch()
+    except OSError as e:
+        if e.errno not in (errno.EACCES, errno.EPERM, errno.EROFS):
+            raise
+        # only the file is writable, but not its folder.
+        path.write_text(text, encoding="utf8")
+        return
     if path.exists():
         shutil.copymode(path, tmp_path)  # some files hold a token.
     tmp_path.write_text(text, encoding="utf8")

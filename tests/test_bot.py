@@ -3,6 +3,7 @@
 import asyncio
 import configparser
 import copy
+import errno
 import os
 import pathlib
 import re
@@ -117,6 +118,16 @@ class WriteFileTest(unittest.TestCase):
                 write_file(file, "newer")
             self.assertEqual(file.read_text(encoding="utf8"), "newer")
             self.assertEqual(len(list(file.parent.iterdir())), 2)
+
+            # the same if the folder is read-only.
+            full = OSError(errno.ENOSPC, "disk is full")
+            with patch.object(pathlib.Path, "touch", side_effect=full):
+                with self.assertRaises(OSError):
+                    write_file(file, "newest")
+            denied = PermissionError(errno.EACCES, "denied")
+            with patch.object(pathlib.Path, "touch", side_effect=denied):
+                write_file(file, "newest")
+            self.assertEqual(file.read_text(encoding="utf8"), "newest")
 
 
 class CheckUpdatesTest(BotTestCase):
