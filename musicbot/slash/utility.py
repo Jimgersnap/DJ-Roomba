@@ -22,7 +22,6 @@ from musicbot.slash.responses import (
     invoke_response,
     report_error,
     respond,
-    schedule_delete,
 )
 from musicbot.utils import format_song_duration
 
@@ -43,19 +42,31 @@ class NowPlayingView(discord.ui.View):
     Each button follows the same rules as the command it stands for.
     """
 
-    def __init__(
-        self,
-        bot: "MusicBot",
-        player: "MusicPlayer",
-        *,
-        auto_delete: bool = True,
-    ) -> None:
-        super().__init__(timeout=60 if auto_delete else None)
+    def __init__(self, bot: "MusicBot", player: "MusicPlayer") -> None:
+        super().__init__(timeout=None)
         self.bot = bot
         self.player = player
         self.message: Optional[discord.Message] = None
-        self._auto_delete = auto_delete
         self._refresh_pause_label()
+
+    @classmethod
+    async def replace_last(
+        cls, bot: "MusicBot", player: "MusicPlayer"
+    ) -> "NowPlayingView":
+        """
+        Create a view, and take the buttons off the last one in this server.
+        These views have no timeout, so discord.py keeps each one until it is stopped.
+        """
+        ssd = bot.server_data[player.voice_client.guild.id]
+        old, ssd.last_np_view = ssd.last_np_view, cls(bot, player)
+        if old:
+            old.stop()
+            if old.message:
+                try:
+                    await old.message.edit(view=None)
+                except discord.HTTPException:
+                    pass  # most likely it was deleted.
+        return ssd.last_np_view
 
     def _refresh_pause_label(self) -> None:
         if self.player.is_paused:
@@ -72,20 +83,6 @@ class NowPlayingView(discord.ui.View):
         else:
             self.repeat_btn.label = "🔁 Repeat"
             self.repeat_btn.style = discord.ButtonStyle.secondary
-
-    async def on_timeout(self) -> None:
-        for child in self.children:
-            if isinstance(child, discord.ui.Button):
-                child.disabled = True
-        if self.message:
-            try:
-                await self.message.edit(view=self)
-            except discord.HTTPException:
-                pass
-            if self._auto_delete:
-                cfg = getattr(self.bot, "config", None)
-                if cfg is not None and getattr(cfg, "delete_messages", False):
-                    schedule_delete(self.message, cfg.delete_delay_short)
 
     async def on_error(
         self,
@@ -230,7 +227,7 @@ def register(bot: "MusicBot") -> None:
             bot.server_data[guild.id].last_np_msg = None
 
         embed = _build_np_embed(player)
-        view = NowPlayingView(bot, player, auto_delete=False)
+        view = await NowPlayingView.replace_last(bot, player)
 
         await interaction.response.send_message(embed=embed, view=view)
         msg = await interaction.original_response()

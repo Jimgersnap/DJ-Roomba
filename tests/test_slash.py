@@ -220,6 +220,15 @@ class ViewTest(BotTestCase):
         self.assertIn("**B**", inter.sent[0])
         self.assertIn("Page 2/2", inter.sent[0])
 
+    async def test_only_the_last_now_playing_view_is_kept(self) -> None:
+        player = self.make_player("A")
+        old = await NowPlayingView.replace_last(self.bot, player)
+        old.message = AsyncMock(spec=discord.Message)
+        new = await NowPlayingView.replace_last(self.bot, player)
+        self.assertTrue(old.is_finished())
+        old.message.edit.assert_awaited_once_with(view=None)
+        self.assertFalse(new.is_finished())
+
 
 class ButtonTest(BotTestCase):
     async def press(self, view: Any, button: Any, user: Any) -> Any:
@@ -231,7 +240,7 @@ class ButtonTest(BotTestCase):
         player = self.make_player("A", "B")
         self.bot.config.skips_required = 2
         self.bot.config.skip_ratio_required = 1.0
-        view = NowPlayingView(self.bot, player, auto_delete=False)
+        view = NowPlayingView(self.bot, player)
         await self.press(view, view.skip_btn, self.user)
         self.assertEqual(player.current_entry.title, "A")
         await self.press(view, view.skip_btn, self.owner)
@@ -239,7 +248,7 @@ class ButtonTest(BotTestCase):
 
     async def test_buttons_check_permissions(self) -> None:
         player = self.make_player("A", "B")
-        view = NowPlayingView(self.bot, player, auto_delete=False)
+        view = NowPlayingView(self.bot, player)
         group = self.bot.permissions.for_user(self.user)
         group.command_blacklist = {"pause", "repeat"}
         await self.press(view, view.pause_resume_btn, self.user)

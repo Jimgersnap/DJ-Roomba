@@ -1272,7 +1272,7 @@ class MusicBot(discord.Client):
         if np_msg:
             try:
                 from musicbot.slash.utility import NowPlayingView
-                view = NowPlayingView(self, player, auto_delete=False)
+                view = await NowPlayingView.replace_last(self, player)
                 view.message = np_msg
                 await np_msg.edit(view=view)
             except Exception:

@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from .autoplaylist import AutoPlaylist
     from .bot import MusicBot
     from .config import Config
+    from .slash.utility import NowPlayingView
 
 DiscordChannels = Union[
     discord.TextChannel,
@@ -92,6 +93,7 @@ class GuildSpecificData:
         self._is_file_loaded: bool = False
         self._last_np_ch_id: int = 0
         self._last_np_msg: Optional[discord.Message] = None
+        self.last_np_view: Optional["NowPlayingView"] = None
 
         # Members below are available for public use.
         self.last_played_song_subject: str = ""
