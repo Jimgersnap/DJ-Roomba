@@ -70,6 +70,25 @@ class RepeatTest(BotTestCase):
                 player.voice_client.stop()
                 self.assertEqual(self.queue_of(player), queue)
 
+    async def test_repeat_options(self) -> None:
+        player = self.make_player("A", "B")
+        for option, song, queue in (
+            ("song", True, False),
+            ("song", True, False),
+            ("all", False, True),
+            ("all", False, True),
+            ("on", True, False),
+            ("off", False, False),
+            ("", True, False),
+            ("", False, True),
+            ("", False, False),
+        ):
+            await self.bot.cmd_repeat(None, player, option)
+            self.assertEqual((player.repeatsong, player.loopqueue), (song, queue))
+        player.repeatsong = player.loopqueue = True
+        await self.bot.cmd_repeat(None, player, "off")
+        self.assertFalse(player.repeatsong or player.loopqueue)
+
     async def test_volume_change_does_not_copy_the_song(self) -> None:
         for mode in ("repeatsong", "loopqueue"):
             with self.subTest(mode=mode):

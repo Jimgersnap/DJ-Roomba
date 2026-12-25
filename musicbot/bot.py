@@ -4309,9 +4309,8 @@ class MusicBot(discord.Client):
     @command_helper(
         usage=["{cmd} [all | song | playlist | on | off]"],
         desc=_Dd(
-            "Toggles playlist or song looping.\n"
-            "If no option is provided the current song will be repeated.\n"
-            "If no option is provided and the song is already repeating, repeating will be turned off.\n"
+            "Set playlist or song looping, or turn it off.\n"
+            "If no option is provided, each use switches to the next mode: song, playlist, off.\n"
         ),
     )
     async def cmd_repeat(
@@ -4320,8 +4319,6 @@ class MusicBot(discord.Client):
         """
         switch through the various repeat modes.
         """
-        # TODO: this command needs TLC.
-
         option = option.lower() if option else ""
 
         if not player.current_entry:
@@ -4340,40 +4337,27 @@ class MusicBot(discord.Client):
             )
 
         if option in ["all", "playlist"]:
-            player.loopqueue = not player.loopqueue
-            if player.loopqueue:
-                return Response(_D("Playlist is now repeating.", ssd_))
+            player.loopqueue = True
+            player.repeatsong = False
+            return Response(_D("Playlist is now repeating.", ssd_))
 
-            return Response(
-                _D("Playlist is no longer repeating.", ssd_),
-            )
-
-        if option == "song":
-            player.repeatsong = not player.repeatsong
-            if player.repeatsong:
-                return Response(_D("I'll now loop the current song.", ssd_))
-
-            return Response(_D("I'll no longer loop the current song.", ssd_))
-
-        if option == "on":
-            if player.repeatsong:
-                return Response(_D("I'm already looping a song!", ssd_))
-
+        if option in ["on", "song"]:
             player.repeatsong = True
+            player.loopqueue = False
             return Response(_D("I'll now loop the current song.", ssd_))
 
         if option == "off":
-            # TODO: This will fail to behave is both are somehow on.
-            if player.repeatsong:
-                player.repeatsong = False
-                return Response(_D("I'll no longer loop the current song.", ssd_))
+            if not player.repeatsong and not player.loopqueue:
+                raise exceptions.CommandError("I'm not currently looping a song.")
 
+            message = _D("I'll no longer loop the current song.", ssd_)
             if player.loopqueue:
-                player.loopqueue = False
-                return Response(_D("Playlist is no longer repeating.", ssd_))
+                message = _D("Playlist is no longer repeating.", ssd_)
+            player.repeatsong = False
+            player.loopqueue = False
+            return Response(message)
 
-            raise exceptions.CommandError("I'm not currently looping a song.")
-
+        # without an option, go through the modes:  song, playlist, off.
         if player.repeatsong:
             player.loopqueue = True
             player.repeatsong = False
