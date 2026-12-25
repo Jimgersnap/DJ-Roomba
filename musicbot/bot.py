@@ -3683,7 +3683,7 @@ class MusicBot(discord.Client):
             names = "\n".join([f"`{pl}`" for pl in self.playlist_mgr.playlist_names])
             return Response(
                 _D(
-                    "**Current Playlist:** `%(playlist)s`"
+                    "**Current Playlist:** `%(playlist)s`\n"
                     "**Available Playlists:**\n%(names)s",
                     ssd_,
                 )
@@ -6576,7 +6576,7 @@ class MusicBot(discord.Client):
                     "**Storage Limit:** *%(size)s*\n"
                     "**Time Limit:** *%(time)s*\n"
                     "\n"
-                    "**Cached Now:  %(used)s in %(files)s file(s).",
+                    "**Cached Now:**  %(used)s in %(files)s file(s).",
                     ssd_,
                 )
                 % {

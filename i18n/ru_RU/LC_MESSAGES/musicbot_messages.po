@@ -1782,13 +1782,13 @@ msgid ""
 "**Storage Limit:** *%(size)s*\n"
 "**Time Limit:** *%(time)s*\n"
 "\n"
-"**Cached Now:  %(used)s in %(files)s file(s)."
+"**Cached Now:**  %(used)s in %(files)s file(s)."
 msgstr ""
 "**Видео кэш:** *%(state)s*\n"
 "**Лимит хранения:** *%(size)s*\n"
 "**Лимит времени:** *%(time)s*\n"
 "\n"
-"**Cached Now:  %(used)s in %(files)s file(s)."
+"**Cached Now:**  %(used)s in %(files)s file(s)."
 
 #. Used by: _D
 #: musicbot/bot.py:6315
@@ -4180,7 +4180,8 @@ msgstr ""
 #: musicbot/bot.py:3453
 #, python-format
 msgid ""
-"**Current Playlist:** `%(playlist)s`**Available Playlists:**\n"
+"**Current Playlist:** `%(playlist)s`\n"
+"**Available Playlists:**\n"
 "%(names)s"
 msgstr ""
 

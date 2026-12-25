@@ -488,7 +488,8 @@ msgstr ""
 #: musicbot/bot.py:3453
 #, python-format
 msgid ""
-"**Current Playlist:** `%(playlist)s`**Available Playlists:**\n"
+"**Current Playlist:** `%(playlist)s`\n"
+"**Available Playlists:**\n"
 "%(names)s"
 msgstr ""
 
@@ -1749,7 +1750,7 @@ msgid ""
 "**Storage Limit:** *%(size)s*\n"
 "**Time Limit:** *%(time)s*\n"
 "\n"
-"**Cached Now:  %(used)s in %(files)s file(s)."
+"**Cached Now:**  %(used)s in %(files)s file(s)."
 msgstr ""
 
 #. Used by: _D
