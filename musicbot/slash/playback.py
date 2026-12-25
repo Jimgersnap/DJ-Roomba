@@ -12,7 +12,7 @@ from discord import app_commands
 
 from musicbot import exceptions
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond, respond_error
+from musicbot.slash.responses import defer, invoke_response, respond_error
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -50,8 +50,6 @@ def register(bot: "MusicBot") -> None:
         # Replicate auto-unpause behaviour from _do_cmd_unpause_check.
         if bot.config.auto_unpause_on_play and player.is_paused:
             player.resume()
-            await respond(interaction, "Bot was previously paused, resuming playback now.")
-            return
 
         response = await bot._cmd_play(
             None,           # message — not needed for slash commands

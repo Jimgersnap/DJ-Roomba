@@ -95,6 +95,15 @@ class QueueCommandTest(BotTestCase):
         await self.run_command("removequeue", self.user, position=2)
         self.assertEqual(self.queue_of(player), ["D", "C"])
 
+    async def test_play_while_paused_still_adds_the_song(self) -> None:
+        player = self.make_player("A")
+        player.pause()
+        self.bot.config.auto_unpause_on_play = True
+        self.bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
+        await self.run_command("play", self.user, query="https://example.com/B")
+        self.assertEqual(self.queue_of(player), ["B"])
+        self.assertTrue(player.is_playing)
+
     async def test_skip_needs_the_same_votes_as_the_button(self) -> None:
         player = self.make_player("A", "B")
         self.bot.config.skips_required = 3
