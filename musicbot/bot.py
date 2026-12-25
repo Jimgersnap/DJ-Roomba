@@ -34,6 +34,8 @@ import certifi
 import discord
 import yt_dlp as youtube_dl  # type: ignore[import-untyped]
 
+from update import check_bot_updates, get_bot_branch
+
 from . import downloader, exceptions, write_path
 from .aliases import Aliases, AliasesDefault
 from .autoplaylist import AutoPlaylistManager
@@ -8138,38 +8140,11 @@ class MusicBot(discord.Client):
                 git_status = "Could not locate git executable."
                 raise exceptions.CommandError("Could not locate git executable.")
 
-            git_cmd_branch = [git_bin, "rev-parse", "--abbrev-ref", "HEAD"]
-            git_cmd_check = [git_bin, "fetch", "--dry-run"]
-
-            # extract current git branch name.
-            cmd_branch = await asyncio.create_subprocess_exec(
-                *git_cmd_branch,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-            branch_stdout, _stderr = await cmd_branch.communicate()
-            branch_name = branch_stdout.decode("utf8").strip()
-
-            # check if fetch would update.
-            cmd_check = await asyncio.create_subprocess_exec(
-                *git_cmd_check,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            check_stdout, check_stderr = await cmd_check.communicate()
-            check_stdout += check_stderr
-            lines = check_stdout.decode("utf8").split("\n")
-
-            # inspect dry run for our branch name to see if there are updates.
-            commit_to = ""
-            for line in lines:
-                parts = line.split()
-                if branch_name in parts:
-                    commits = line.strip().split(" ", maxsplit=1)[0]
-                    _commit_at, commit_to = commits.split("..")
-                    break
-
-            if not commit_to:
+            loop = asyncio.get_running_loop()
+            branch_name = await loop.run_in_executor(None, get_bot_branch, git_bin)
+            if not await loop.run_in_executor(
+                None, check_bot_updates, git_bin, branch_name
+            ):
                 git_status = _D("No updates in branch `%(branch)s` remote.", ssd_) % {
                     "branch": branch_name
                 }

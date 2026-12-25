@@ -45,6 +45,7 @@ from musicbot.logs import (
     setup_loggers,
     shutdown_loggers,
 )
+from update import check_bot_updates
 
 # protect dependency import from stopping the launcher
 try:
@@ -119,36 +120,15 @@ class GIT:
     @classmethod
     def check_updates(cls) -> Tuple[str, str]:
         """
-        Runs `git fetch --dry-run` and extracts the commit IDs.
+        Checks with git for updates and returns the current and the new commit ID.
         If the command fails or no commit IDs are found, this
         will return empty strings rather than raise errors.
         """
+        git_bin = shutil.which("git")
         branch = cls.show_branch()
-        if not branch:
+        if not git_bin or not branch:
             return ("", "")
-
-        try:
-            commit_at = ""
-            commit_to = ""
-            git_bin = shutil.which("git")
-            if not git_bin:
-                return ("", "")
-
-            # git prints this to stderr.
-            gitbytes = subprocess.check_output(
-                [git_bin, "fetch", "--dry-run"], stderr=subprocess.STDOUT
-            )
-            lines = gitbytes.decode("utf8").split("\n")
-            for line in lines:
-                parts = line.split()
-                if branch in parts:
-                    commits = line.strip().split(" ", maxsplit=1)[0]
-                    commit_at, commit_to = commits.split("..")
-                    break
-
-            return (commit_at, commit_to)
-        except (OSError, ValueError, subprocess.CalledProcessError):
-            return ("", "")
+        return check_bot_updates(git_bin, branch) or ("", "")
 
     @classmethod
     def run_upgrade_pull(cls) -> None:

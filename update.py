@@ -131,48 +131,29 @@ def check_bot_updates(git_bin: str, branch_name: str) -> Optional[Tuple[str, str
     Returns a tuple of commit IDs if an update is detected, or None otherwise.
     """
     try:
-        updates = (
-            subprocess.check_output(
-                [git_bin, "fetch", "--dry-run"], stderr=subprocess.STDOUT
-            )
-            .decode("utf8")
-            .split("\n")
-        )
+        # git prints this to stderr.
+        fetched = subprocess.check_output(
+            [git_bin, "fetch", "--dry-run"], stderr=subprocess.STDOUT
+        ).decode("utf8")
+        for line in fetched.split("\n"):
+            # The line looks like:  1a2b3c4..5d6e7f8  main  -> origin/main
+            # After a forced push it is:  + 1a2b3c4...5d6e7f8 main -> origin/main
+            parts = line.lstrip(" +").split()
+            if branch_name in parts and ".." in parts[0]:
+                commit_at, commit_to = parts[0].replace("...", "..").split("..")
+                return (commit_at, commit_to)
 
         # in case 'git fetch' has already been run, but pull still hasn't been done.
-        if (len(updates) == 1 and not updates[0]) or not updates:
-            updates = (
-                subprocess.check_output([git_bin, "status", "-b", "--porcelain"])
+        status = subprocess.check_output(
+            [git_bin, "status", "-b", "--porcelain"]
+        ).decode("utf8")
+        if "behind" in status.split("\n", maxsplit=1)[0]:
+            commit_at, commit_to = (
+                subprocess.check_output([git_bin, "rev-parse", "@", "@{u}"])
                 .decode("utf8")
-                .split("\n")
+                .split()
             )
-            is_behind = False
-            for line in updates:
-                if branch_name in line and "behind" in line:
-                    is_behind = True
-                    break
-            if is_behind:
-                commit_at = (
-                    subprocess.check_output([git_bin, "rev-parse", "@"])
-                    .decode("utf8")
-                    .strip()
-                )
-                commit_to = (
-                    subprocess.check_output([git_bin, "rev-parse", "@{u}"])
-                    .decode("utf8")
-                    .strip()
-                )
-                return (commit_at, commit_to)
-            return None
-
-        for line in updates:
-            parts = line.split()
-            if branch_name in parts:
-                commits = line.strip().split(" ", maxsplit=1)[0]
-                commit_at, commit_to = commits.split("..")
-                return (commit_at, commit_to)
-
-        return None
+            return (commit_at, commit_to)
     except (subprocess.SubprocessError, OSError, ValueError) as e:
         print(f"Failed checking for updates due to:  {str(e)}")
     return None
