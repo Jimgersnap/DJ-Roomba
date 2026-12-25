@@ -1329,11 +1329,18 @@ class MusicBot(discord.Client):
             self.handle_player_inactivity(player), name="MB_HandleInactivePlayer"
         )
 
-    async def on_player_finished_playing(self, player: MusicPlayer, **_: Any) -> None:
+    async def on_player_finished_playing(
+        self, player: MusicPlayer, entry: Optional[EntryTypes] = None, **_: Any
+    ) -> None:
         """
         Event called by MusicPlayer when playback has finished without error.
+
+        :param: entry:  The entry that finished, or None if nothing was playing.
         """
         log.debug("Running on_player_finished_playing")
+        if entry:
+            player.autoplaylist_failures = 0
+
         if not self.loop or (self.loop and self.loop.is_closed()):
             log.debug("Event loop is closed, nothing else to do here.")
             return
@@ -1643,19 +1650,22 @@ class MusicBot(discord.Client):
             )
             await self.safe_send_message(entry.channel, res)
 
-        # Take care of auto-playlist related issues.
+        # Info was found for this song, so it exists. The download or playback failed.
+        # That can happen to every song at once, so keep it in the auto playlist.
         if entry and entry.from_auto_playlist:
             log.info("Auto playlist track could not be played:  %r", entry)
-            guild = player.voice_client.guild
-            if self.config.remove_ap:
-                await self.server_data[guild.id].autoplaylist.remove_track(
-                    entry.info.input_subject, ex=ex, delete_from_ap=True
-                )
+            player.autoplaylist_failures += 1
 
         # If the party isn't rockin', don't bother knockin on my door.
         if not player.is_dead:
             if len(player.playlist):
                 player.play(_continue=True)
+            elif player.autoplaylist_failures >= MAX_AUTOPLAYLIST_FAILURES:
+                log.error(
+                    "Auto playlist stopped, %s songs in a row could not be played. No songs were removed.",
+                    player.autoplaylist_failures,
+                )
+                player.autoplaylist_failures = 0
             elif self.config.auto_playlist:
                 await self.on_player_finished_playing(player)
 

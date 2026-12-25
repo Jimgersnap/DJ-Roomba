@@ -131,6 +131,7 @@ class MusicPlayer(EventEmitter, Serializable):
         self.voice_client: VoiceClient = voice_client
         self.playlist: Playlist = playlist
         self.autoplaylist: List[str] = []
+        self.autoplaylist_failures: int = 0  # songs in a row that didn't play.
         self.state: MusicPlayerState = MusicPlayerState.STOPPED
         self.skip_state: SkipState = SkipState()
         self.karaoke_mode: bool = False

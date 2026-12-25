@@ -8,7 +8,7 @@ import discord
 
 from musicbot import exceptions
 
-from .helpers import BotTestCase, make_info
+from .helpers import BotTestCase, MusicBot, make_entry, make_info
 
 
 class OnMessageTest(BotTestCase):
@@ -151,6 +151,25 @@ class AutoPlaylistTest(BotTestCase):
         self.assertEqual(await self.play_next(songs=20, dead=2), 18)
         self.bot.config.remove_ap = False
         self.assertEqual(await self.play_next(songs=20, dead=2), 20)
+
+    async def test_failed_downloads_keep_all_songs(self) -> None:
+        self.bot.config.auto_playlist = True
+        player = self.make_player()
+        bot: Any = self.bot
+        bot.on_player_finished_playing = AsyncMock()
+        playlist = bot.server_data[self.guild.id].autoplaylist
+        playlist.remove_track = AsyncMock()
+        error = exceptions.ExtractionError("HTTP Error 403")
+        for _ in range(3):
+            await bot.on_player_error(player, make_entry("A"), error)
+        playlist.remove_track.assert_not_awaited()
+        # it stops after the third failure.
+        self.assertEqual(bot.on_player_finished_playing.await_count, 2)
+
+        await bot.on_player_error(player, make_entry("A"), error)
+        self.assertEqual(player.autoplaylist_failures, 1)
+        await MusicBot.on_player_finished_playing(bot, player, entry=make_entry("B"))
+        self.assertEqual(player.autoplaylist_failures, 0)
 
     async def test_absent_requester_is_skipped(self) -> None:
         player = self.make_player("A", "B")
