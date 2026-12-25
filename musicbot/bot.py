@@ -8612,7 +8612,7 @@ class MusicBot(discord.Client):
             # TODO:  maybe add a config option to enable telling users they are blocked.
             log.warning(
                 "User in block list: %(id)s/%(name)s  tried command: %(command)s",
-                {"id": message.author.id, "name": message.author, "comand": command},
+                {"id": message.author.id, "name": message.author, "command": command},
             )
             return
 
