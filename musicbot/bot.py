@@ -6641,7 +6641,8 @@ class MusicBot(discord.Client):
             )
 
         # now check if page number is out of bounds.
-        pages_total = max(math.ceil(total_entry_count / self.config.queue_length), 1)
+        queue_length = max(self.config.queue_length, 1)
+        pages_total = max(math.ceil(total_entry_count / queue_length), 1)
         if clamp:
             page_number = min(page_number, pages_total - 1)
         if page_number >= pages_total:
@@ -6677,8 +6678,8 @@ class MusicBot(discord.Client):
             }
 
         # calculate start and stop slice indices
-        start_index = self.config.queue_length * page_number
-        end_index = start_index + self.config.queue_length
+        start_index = queue_length * page_number
+        end_index = start_index + queue_length
         starting_at = start_index + 1  # add 1 to index for display.
 
         # add the tracks to the embed fields

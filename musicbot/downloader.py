@@ -121,7 +121,7 @@ class Downloader:
         self.download_folder: pathlib.Path = bot.config.audio_cache_path
         # NOTE: this executor may not be good for long-running downloads...
         self.thread_pool = ThreadPoolExecutor(
-            max_workers=bot.config.downloader_threads_max,
+            max_workers=max(bot.config.downloader_threads_max, 1),
             thread_name_prefix="MB_Downloader",
         )
         self._supported_search = [

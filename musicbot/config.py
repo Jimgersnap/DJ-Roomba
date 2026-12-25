@@ -2295,6 +2295,32 @@ class ExtendedConfigParser(configparser.ConfigParser):
         except ValueError:
             return fallback
 
+    def getint(  # type: ignore[override]
+        self,
+        section: str,
+        option: str,
+        *,
+        raw: bool = False,
+        vars: ConfVars = None,  # pylint: disable=redefined-builtin
+        fallback: int = 0,
+    ) -> int:
+        """A version of getint which uses the fallback for empty values."""
+        val = self.get(section, option, fallback="", raw=raw, vars=vars).strip()
+        return int(val) if val else fallback
+
+    def getfloat(  # type: ignore[override]
+        self,
+        section: str,
+        option: str,
+        *,
+        raw: bool = False,
+        vars: ConfVars = None,  # pylint: disable=redefined-builtin
+        fallback: float = 0.0,
+    ) -> float:
+        """A version of getfloat which uses the fallback for empty values."""
+        val = self.get(section, option, fallback="", raw=raw, vars=vars).strip()
+        return float(val) if val else fallback
+
     def getownerid(
         self,
         section: str,

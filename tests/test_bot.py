@@ -13,7 +13,15 @@ from aiohttp import web
 
 from musicbot import exceptions
 
-from .helpers import BotTestCase, MusicBot, MusicPlayerState, make_entry, make_info
+from .helpers import (
+    BotTestCase,
+    ConfigDefaults,
+    ExtendedConfigParser,
+    MusicBot,
+    MusicPlayerState,
+    make_entry,
+    make_info,
+)
 
 
 class OnMessageTest(BotTestCase):
@@ -47,13 +55,11 @@ class OnMessageTest(BotTestCase):
 
 class SettingsTest(BotTestCase):
     async def test_example_config_limits_the_cache(self) -> None:
-        from musicbot.config import ConfigDefaults as defaults
-
         config = self.bot.config
         self.assertEqual(config.storage_limit_bytes, 5 * 1024**3)
-        self.assertEqual(config.storage_limit_bytes, defaults.storage_limit_bytes)
+        self.assertEqual(config.storage_limit_bytes, ConfigDefaults.storage_limit_bytes)
         self.assertFalse(config.storage_retain_autoplay)
-        self.assertFalse(defaults.storage_retain_autoplay)
+        self.assertFalse(ConfigDefaults.storage_retain_autoplay)
 
     async def test_new_config_is_used_everywhere(self) -> None:
         ssd = self.bot.server_data[self.guild.id]
@@ -96,6 +102,14 @@ class SettingsTest(BotTestCase):
         self.assertEqual(saved["Default"]["OldOption"], "x")
         self.assertNotIn("InstaSkip", saved["Default"])  # has the default value
         self.assertEqual(dict(saved["DJ"]), {"maxsongs": "2"})
+
+    async def test_empty_numbers_use_the_default(self) -> None:
+        parser = ExtendedConfigParser()
+        parser.read_dict({"a": {"empty": "", "set": "3"}})
+        self.assertEqual(parser.getint("a", "empty", fallback=10), 10)
+        self.assertEqual(parser.getfloat("a", "empty", fallback=1.5), 1.5)
+        self.assertEqual(parser.getint("a", "set", fallback=10), 3)
+        self.assertEqual(parser.getfloat("a", "set", fallback=1.5), 3)
 
     async def test_language_is_saved(self) -> None:
         (self.bot.config.data_path / str(self.guild.id)).mkdir(

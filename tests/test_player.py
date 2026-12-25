@@ -331,6 +331,11 @@ class QueuePageTest(BotTestCase):
         with self.assertRaises(exceptions.CommandError):
             await self.pages("3", 20)
 
+    async def test_page_length_of_zero(self) -> None:
+        self.bot.config.queue_length = 0
+        player = self.make_player("now", "A", "B")
+        self.assertEqual(self.bot.get_queue_page(None, player, 0)[2], 2)
+
     async def test_arrows_wrap_around(self) -> None:
         self.assertEqual(
             await self.pages("1", 20, EMOJI_NEXT_ICON, EMOJI_NEXT_ICON),
