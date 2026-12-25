@@ -241,9 +241,9 @@ class MusicBot(discord.Client):
         intents.presences = False
         super().__init__(intents=intents)
 
-        self.tree = discord.app_commands.CommandTree(self)
+        from musicbot.slash import GatedCommandTree, setup as slash_setup
 
-        from musicbot.slash import setup as slash_setup
+        self.tree = GatedCommandTree(self)
         slash_setup(self)
 
     def create_task(
@@ -702,22 +702,39 @@ class MusicBot(discord.Client):
             {"rate": bw_usage, "suffix": suffix},
         )
 
-    async def _check_ignore_non_voice(self, msg: discord.Message) -> bool:
-        """Check used by on_message to determine if caller is in a VoiceChannel."""
-        if msg.guild and msg.guild.me.voice:
-            vc = msg.guild.me.voice.channel
+    def can_listen_in(self, guild: discord.Guild, channel_id: Optional[int]) -> bool:
+        """
+        Check BindToChannels and AllowUnboundServers for the given channel.
+        Used by both prefix commands and slash commands.
+        """
+        bound = self.config.bound_channels
+        if not bound or channel_id in bound:
+            return True
+        # servers without any bound channel may be allowed in addition to bound ones.
+        return self.config.unbound_servers and not any(
+            c.id in bound for c in guild.channels
+        )
+
+    def check_ignore_non_voice(
+        self,
+        guild: Optional[discord.Guild],
+        author: Union[discord.Member, discord.User],
+    ) -> None:
+        """Raise an error if caller is not in the same VoiceChannel as the bot."""
+        if guild and guild.me.voice:
+            vc = guild.me.voice.channel
         else:
             vc = None
 
         # Webhooks can't be voice members. discord.User has no .voice attribute.
-        if isinstance(msg.author, discord.User):
+        if isinstance(author, discord.User):
             raise exceptions.CommandError(
                 "Member is not voice-enabled and cannot use this command.",
             )
 
         # If we've connected to a voice chat and we're in the same voice channel
-        if not vc or (msg.author.voice and vc == msg.author.voice.channel):
-            return True
+        if not vc or (author.voice and vc == author.voice.channel):
+            return
 
         raise exceptions.PermissionsError(
             "You cannot use this command when not in the voice channel.",
@@ -8576,31 +8593,11 @@ class MusicBot(discord.Client):
                 return
 
         # Make sure we only listen in guild channels we are bound to.
-        # Unless unbound servers are allowed in addition to bound ones.
-        if (
-            self.config.bound_channels
-            and message.guild
-            and message.channel.id not in self.config.bound_channels
-        ):
+        if message.guild and not self.can_listen_in(message.guild, message.channel.id):
             log.debug(
-                "DJ-Roomba has bound channel config and caller channel is not in bound channels."
+                "Unbound channel (%s) in server:  %s", message.channel, message.guild
             )
-            if self.config.unbound_servers:
-                if any(
-                    c.id in self.config.bound_channels for c in message.guild.channels
-                ):
-                    log.debug(
-                        "Caller server has a bound channel, caller channel ignored."
-                    )
-                    return
-                log.debug("Caller server has no bound channel, caller allowed.")
-            else:
-                log.debug(
-                    "Unbound channel (%s) in server:  %s",
-                    message.channel,
-                    message.guild,
-                )
-                return
+            return
 
         # check for user id or name in blacklist.
         if (
@@ -8642,7 +8639,7 @@ class MusicBot(discord.Client):
                 user_permissions.ignore_non_voice
                 and command in user_permissions.ignore_non_voice
             ):
-                await self._check_ignore_non_voice(message)
+                self.check_ignore_non_voice(message.guild, message.author)
 
             # Test for command permissions.
             sub_cmd = args[0] if len(args) else ""

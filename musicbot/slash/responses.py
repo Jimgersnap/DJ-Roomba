@@ -12,6 +12,7 @@ from typing import Optional
 
 import discord
 
+from musicbot import exceptions
 from musicbot.constants import MUSICBOT_EMBED_COLOR_ERROR, MUSICBOT_EMBED_COLOR_NORMAL
 
 log = logging.getLogger(__name__)
@@ -109,6 +110,23 @@ async def respond_error(
         await interaction.followup.send(embed=embed, ephemeral=True)
     else:
         await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+async def report_error(interaction: discord.Interaction, error: Exception) -> None:
+    """Show an error from a command or button to the user who caused it."""
+    original = getattr(error, "original", error)
+    if not isinstance(original, exceptions.MusicbotException):
+        log.error("Unhandled slash command error", exc_info=error)
+        await respond_error(interaction, "An unexpected error occurred.")
+        return
+
+    msg = original.message
+    if original.fmt_args:
+        try:
+            msg = msg % original.fmt_args
+        except (KeyError, TypeError):
+            pass
+    await respond_error(interaction, msg)
 
 
 async def invoke_response(

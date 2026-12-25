@@ -40,7 +40,6 @@ def register(bot: "MusicBot") -> None:
     ) -> None:
         """Right-click any message → Apps → Add to Queue."""
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("play")
 
         if not isinstance(ctx.author, discord.Member):
             raise exceptions.CommandError(
@@ -59,7 +58,7 @@ def register(bot: "MusicBot") -> None:
         guild = ctx.require_guild()
 
         await defer(interaction)
-        player = await ctx.get_player(create=True)
+        player = await ctx.get_player()
 
         response = await bot._cmd_play(
             None,
@@ -85,7 +84,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(url="Stream URL to add to the queue.")
     async def slash_stream(interaction: discord.Interaction, url: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("stream")
 
         if not isinstance(ctx.author, discord.Member):
             raise exceptions.CommandError(
@@ -94,7 +92,7 @@ def register(bot: "MusicBot") -> None:
 
         await defer(interaction)
 
-        player = await ctx.get_player(create=True)
+        player = await ctx.get_player()
 
         if (
             ctx.permissions.max_songs
@@ -161,7 +159,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, url: Optional[str] = None
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("autoplaylist")
         guild = ctx.require_guild()
 
         track_url = url
@@ -195,7 +192,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, url: Optional[str] = None
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("autoplaylist")
         guild = ctx.require_guild()
 
         track_url = url
@@ -224,7 +220,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def apl_show(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("autoplaylist")
 
         response = await bot.cmd_autoplaylist(
             ssd_=ctx.ssd,
@@ -246,7 +241,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def apl_restart(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("autoplaylist")
         guild = ctx.require_guild()
 
         apl = bot.server_data[guild.id].autoplaylist

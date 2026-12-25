@@ -5,30 +5,47 @@ and the global error handler with the bot's CommandTree.
 """
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING
 
 import discord
 from discord import app_commands
 
 from musicbot import exceptions
-from musicbot.slash.responses import respond_error
+from musicbot.slash.context import SlashContext
+from musicbot.slash.responses import report_error
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
 
-log = logging.getLogger(__name__)
+# Slash commands whose name differs from the prefix command they stand for.
+# Permissions are always checked with the prefix command name.
+PREFIX_NAMES = {
+    "Add to Queue": "play",
+    "clearqueue": "clear",
+    "nowplaying": "np",
+    "removequeue": "remove",
+    "shufflequeue": "shuffle",
+}
 
 
-def _format_error(error: exceptions.MusicbotException) -> str:
-    """Format a MusicbotException message with its fmt_args."""
-    msg = error.message
-    if error.fmt_args:
+class GatedCommandTree(app_commands.CommandTree):
+    """A CommandTree that checks block list, channels and permissions first."""
+
+    async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
+        data = interaction.data or {}
+        name = data.get("name", "")
+        # options of type 1 are sub-commands.
+        subs = [o["name"] for o in data.get("options", []) if o["type"] == 1]
         try:
-            msg = msg % error.fmt_args
-        except (KeyError, TypeError):
-            pass
-    return msg
+            SlashContext(interaction, self.client).check_allowed(
+                PREFIX_NAMES.get(name, name), subs[0] if subs else ""
+            )
+            return True
+        except Exception as e:  # pylint: disable=broad-exception-caught
+            # autocomplete has no way to show an error.
+            if interaction.type is not discord.InteractionType.autocomplete:
+                await report_error(interaction, e)
+            return False
 
 
 def setup(bot: "MusicBot") -> None:
@@ -53,8 +70,4 @@ def setup(bot: "MusicBot") -> None:
         # Let restart/terminate signals propagate to the main event loop.
         if isinstance(original, (exceptions.RestartSignal, exceptions.TerminateSignal)):
             raise original
-        if isinstance(original, exceptions.MusicbotException):
-            await respond_error(interaction, _format_error(original))
-        else:
-            log.exception("Unhandled slash command error", exc_info=error)
-            await respond_error(interaction, "An unexpected error occurred.")
+        await report_error(interaction, error)

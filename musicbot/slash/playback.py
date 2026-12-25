@@ -34,7 +34,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(query="Song name, URL, or playlist link")
     async def slash_play(interaction: discord.Interaction, query: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("play")
 
         # Defer immediately — extraction and download can take several seconds.
         await defer(interaction)
@@ -45,7 +44,7 @@ def register(bot: "MusicBot") -> None:
                 "This command requires you to be in a voice channel."
             )
 
-        player = await ctx.get_player(create=True)
+        player = await ctx.get_player()
         channel = interaction.channel
 
         # Replicate auto-unpause behaviour from _do_cmd_unpause_check.
@@ -74,7 +73,6 @@ def register(bot: "MusicBot") -> None:
     @bot.tree.command(name="pause", description="Pause the currently playing song.")
     async def slash_pause(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("pause")
         player = await ctx.get_player()
         response = await bot.cmd_pause(ssd_=ctx.ssd, player=player)
         await invoke_response(interaction, response)
@@ -86,7 +84,6 @@ def register(bot: "MusicBot") -> None:
     @bot.tree.command(name="resume", description="Resume paused playback.")
     async def slash_resume(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("resume")
         player = await ctx.get_player()
         response = await bot.cmd_resume(ssd_=ctx.ssd, player=player)
         await invoke_response(interaction, response)
@@ -101,7 +98,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_stop(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("stop")
 
         if not isinstance(ctx.author, discord.Member):
             raise exceptions.CommandError(
@@ -135,7 +131,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, force: bool = False
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("skip")
 
         if not isinstance(ctx.author, discord.Member):
             raise exceptions.CommandError(
@@ -246,7 +241,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, level: Optional[int] = None
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("volume")
         player = await ctx.get_player()
 
         new_volume = "" if level is None else str(level)

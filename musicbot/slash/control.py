@@ -33,7 +33,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_summon(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("summon")
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member) or not ctx.author.voice or not ctx.author.voice.channel:
@@ -61,7 +60,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_disconnect(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("disconnect")
         guild = ctx.require_guild()
         await defer(interaction)
         response = await bot.cmd_disconnect(guild=guild)
@@ -77,7 +75,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_reconnect(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("reconnect")
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member):
@@ -110,7 +107,6 @@ def register(bot: "MusicBot") -> None:
         user: Optional[discord.Member] = None,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("follow")
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member):
@@ -158,7 +154,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_karaoke(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("karaoke")
         player = await ctx.get_player()
         response = await bot.cmd_karaoke(ssd_=ctx.ssd, player=player)
         await invoke_response(interaction, response)

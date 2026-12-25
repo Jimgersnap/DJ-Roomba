@@ -140,7 +140,6 @@ def register(bot: "MusicBot") -> None:
         mode: Optional[app_commands.Choice[str]] = None,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("repeat")
         player = await ctx.get_player()
 
         option = mode.value if mode else ""
@@ -160,7 +159,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_seek(interaction: discord.Interaction, time: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("seek")
         guild = ctx.require_guild()
         player = await ctx.get_player()
 
@@ -184,7 +182,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(rate="Playback speed multiplier, e.g. 1.5 for 50% faster.")
     async def slash_speed(interaction: discord.Interaction, rate: float) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("speed")
         guild = ctx.require_guild()
         player = await ctx.get_player()
 
@@ -207,7 +204,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(query="Song name, URL, or playlist link.")
     async def slash_playnext(interaction: discord.Interaction, query: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("playnext")
 
         await defer(interaction)
         guild = ctx.require_guild()
@@ -217,7 +213,7 @@ def register(bot: "MusicBot") -> None:
                 "This command requires you to be in a voice channel."
             )
 
-        player = await ctx.get_player(create=True)
+        player = await ctx.get_player()
 
         response = await bot._cmd_play(
             None,
@@ -243,7 +239,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(query="Song name, URL, or playlist link.")
     async def slash_playnow(interaction: discord.Interaction, query: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("playnow")
 
         await defer(interaction)
         guild = ctx.require_guild()
@@ -253,7 +248,7 @@ def register(bot: "MusicBot") -> None:
                 "This command requires you to be in a voice channel."
             )
 
-        player = await ctx.get_player(create=True)
+        player = await ctx.get_player()
 
         response = await bot._cmd_play(
             None,
@@ -280,7 +275,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(query="Playlist URL or search terms.")
     async def slash_shuffleplay(interaction: discord.Interaction, query: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("shuffleplay")
 
         await defer(interaction)
         guild = ctx.require_guild()
@@ -290,7 +284,7 @@ def register(bot: "MusicBot") -> None:
                 "This command requires you to be in a voice channel."
             )
 
-        player = await ctx.get_player(create=True)
+        player = await ctx.get_player()
 
         response = await bot._cmd_play(
             None,
@@ -317,7 +311,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(query="What to search for.")
     async def slash_search(interaction: discord.Interaction, query: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("search")
 
         if not isinstance(ctx.author, discord.Member):
             raise exceptions.CommandError(
@@ -327,7 +320,7 @@ def register(bot: "MusicBot") -> None:
         await defer(interaction)
 
         guild = ctx.require_guild()
-        player = await ctx.get_player(create=True)
+        player = await ctx.get_player()
 
         if (
             ctx.permissions.max_songs

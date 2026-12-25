@@ -18,7 +18,12 @@ from musicbot.constants import (
 )
 from musicbot.entry import StreamPlaylistEntry
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import invoke_response, respond, schedule_delete
+from musicbot.slash.responses import (
+    invoke_response,
+    report_error,
+    respond,
+    schedule_delete,
+)
 from musicbot.utils import format_song_duration
 
 if TYPE_CHECKING:
@@ -35,7 +40,7 @@ log = logging.getLogger(__name__)
 class NowPlayingView(discord.ui.View):
     """
     Attaches ⏸/▶ · ⏭ · 🔁 buttons to the now-playing embed.
-    Any server member may use them.
+    Each button follows the same rules as the command it stands for.
     """
 
     def __init__(
@@ -82,10 +87,29 @@ class NowPlayingView(discord.ui.View):
                 if cfg is not None and getattr(cfg, "delete_messages", False):
                     schedule_delete(self.message, cfg.delete_delay_short)
 
+    async def on_error(
+        self,
+        interaction: discord.Interaction,
+        error: Exception,
+        item: discord.ui.Item,
+    ) -> None:
+        await report_error(interaction, error)
+
+    async def _check(
+        self, interaction: discord.Interaction, command: str
+    ) -> SlashContext:
+        """Raise an error unless the user could use `command` right now."""
+        ctx = SlashContext(interaction, self.bot)
+        ctx.check_allowed(command)
+        # this raises if the user is not in a voice channel.
+        await ctx.get_player()
+        return ctx
+
     @discord.ui.button(label="⏸ Pause", style=discord.ButtonStyle.secondary)
     async def pause_resume_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        await self._check(interaction, "resume" if self.player.is_paused else "pause")
         if self.player.is_paused:
             self.player.resume()
         elif self.player.is_playing:
@@ -102,21 +126,23 @@ class NowPlayingView(discord.ui.View):
     async def skip_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
-        if not self.player.is_playing and not self.player.is_paused:
-            await interaction.response.send_message(
-                "Nothing is playing right now.", ephemeral=True
-            )
-            return
-        self.player.skip()
-        for child in self.children:
-            if isinstance(child, discord.ui.Button):
-                child.disabled = True
-        await interaction.response.edit_message(view=self)
+        ctx = await self._check(interaction, "skip")
+        response = await self.bot.cmd_skip(
+            ssd_=ctx.ssd,
+            guild=ctx.guild,
+            player=self.player,
+            author=ctx.author,
+            message=None,
+            permissions=ctx.permissions,
+            voice_channel=self.player.voice_client.channel,
+        )
+        await invoke_response(interaction, response)
 
     @discord.ui.button(label="🔁 Repeat", style=discord.ButtonStyle.secondary)
     async def repeat_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        await self._check(interaction, "repeat")
         self.player.repeatsong = not self.player.repeatsong
         self._refresh_repeat_label()
         await interaction.response.edit_message(view=self)
@@ -188,7 +214,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_np(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("np")
         guild = ctx.require_guild()
 
         player = ctx.get_player_in()
@@ -221,7 +246,6 @@ def register(bot: "MusicBot") -> None:
         description="Show DJ Roomba version, links, and credits.",
     )
     async def slash_botinfo(interaction: discord.Interaction) -> None:
-        ctx = SlashContext(interaction, bot)
         response = await bot.cmd_botinfo(message=None)
         await invoke_response(interaction, response)
 
@@ -281,7 +305,6 @@ def register(bot: "MusicBot") -> None:
         user: Optional[discord.Member] = None,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("perms")
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member):

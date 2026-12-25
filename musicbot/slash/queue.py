@@ -14,7 +14,7 @@ from discord import app_commands
 from musicbot import exceptions
 from musicbot.constants import MUSICBOT_EMBED_COLOR_NORMAL
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond, respond_with_embed, schedule_delete
+from musicbot.slash.responses import defer, invoke_response, report_error, respond, respond_with_embed, schedule_delete
 from musicbot.utils import format_song_duration
 
 if TYPE_CHECKING:
@@ -125,20 +125,17 @@ class QueueView(discord.ui.View):
             self.next_btn.disabled = False
         await interaction.response.edit_message(embed=embed, view=self)
 
+    async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
+        SlashContext(interaction, self.bot).check_allowed("queue")
+        return True
+
     async def on_error(
         self,
         interaction: discord.Interaction,
         error: Exception,
         item: discord.ui.Item,
     ) -> None:
-        log.exception("QueueView button error", exc_info=error)
-        try:
-            await interaction.response.send_message(
-                "Something went wrong updating the queue. Try `/queue` again.",
-                ephemeral=True,
-            )
-        except discord.HTTPException:
-            pass
+        await report_error(interaction, error)
 
     async def on_timeout(self) -> None:
         self.prev_btn.disabled = True
@@ -214,7 +211,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, page: int = 1
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("queue")
         ctx.require_guild()
 
         player = ctx.get_player_in()
@@ -249,7 +245,6 @@ def register(bot: "MusicBot") -> None:
     @bot.tree.command(name="clearqueue", description="Clear all songs from the queue.")
     async def slash_clearqueue(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("clear")
         guild = ctx.require_guild()
         _player = ctx.get_player_in()
 
@@ -266,7 +261,6 @@ def register(bot: "MusicBot") -> None:
     @bot.tree.command(name="shufflequeue", description="Shuffle the song queue.")
     async def slash_shufflequeue(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("shuffle")
         player = await ctx.get_player()
 
         if not player.playlist.entries:
@@ -289,7 +283,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, position: int
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("remove")
 
         if not isinstance(ctx.author, discord.Member):
             raise exceptions.CommandError(
@@ -333,7 +326,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, position: Optional[int] = None
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("promote")
         player = await ctx.get_player()
 
         pos_str = str(position) if position is not None else ""
@@ -361,7 +353,6 @@ def register(bot: "MusicBot") -> None:
         to_position: int,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("move")
         player = await ctx.get_player()
         queue_len = len(player.playlist.entries)
 

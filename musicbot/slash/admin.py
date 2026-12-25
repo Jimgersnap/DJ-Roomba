@@ -77,8 +77,6 @@ def register(bot: "MusicBot") -> None:
     async def blockuser_add(
         interaction: discord.Interaction, user: discord.Member
     ) -> None:
-        ctx = SlashContext(interaction, bot)
-        ctx.check_permission("blockuser")
         if user.id == bot.config.owner_id:
             raise exceptions.CommandError("The owner cannot be added to the block list.")
         if bot.config.user_blocklist.is_blocked(user):
@@ -93,8 +91,6 @@ def register(bot: "MusicBot") -> None:
     async def blockuser_remove(
         interaction: discord.Interaction, user: discord.Member
     ) -> None:
-        ctx = SlashContext(interaction, bot)
-        ctx.check_permission("blockuser")
         if not bot.config.user_blocklist.is_blocked(user):
             raise exceptions.CommandError(f"**{user.name}** is not in the block list.")
         bot.config.user_blocklist.remove_item(str(user.id))
@@ -107,8 +103,6 @@ def register(bot: "MusicBot") -> None:
     async def blockuser_status(
         interaction: discord.Interaction, user: discord.Member
     ) -> None:
-        ctx = SlashContext(interaction, bot)
-        ctx.check_permission("blockuser")
         blocked = bot.config.user_blocklist.is_blocked(user)
         status = "**is** blocked" if blocked else "is **not** blocked"
         await respond(interaction, f"**{user.name}** {status}.", ephemeral=True)
@@ -133,7 +127,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, subject: Optional[str] = None
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("blocksong")
         guild = ctx.require_guild()
         _player = ctx.get_player_in()
 
@@ -157,7 +150,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, subject: Optional[str] = None
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("blocksong")
         guild = ctx.require_guild()
         _player = ctx.get_player_in()
 
@@ -195,7 +187,6 @@ def register(bot: "MusicBot") -> None:
         mode: Optional[app_commands.Choice[str]] = None,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("restart")
         guild = ctx.require_guild()
 
         opt = mode.value if mode else "soft"
@@ -226,7 +217,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_shutdown(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("shutdown")
         guild = ctx.require_guild()
 
         view = ShutdownConfirmView(bot, guild)
@@ -249,7 +239,6 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, count: int = 50
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("clean")
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member):
@@ -295,7 +284,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_checkupdates(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("checkupdates")
 
         await defer(interaction)
         response = await bot.cmd_checkupdates(
@@ -313,7 +301,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_resetplaylist(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("resetplaylist")
         guild = ctx.require_guild()
         player = await ctx.get_player()
         response = await bot.cmd_resetplaylist(
@@ -332,7 +319,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(name="New username.")
     async def slash_setname(interaction: discord.Interaction, name: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("setname")
         response = await bot.cmd_setname(
             ssd_=ctx.ssd, leftover_args=[], name=name
         )
@@ -349,7 +335,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(nick="New server nickname.")
     async def slash_setnick(interaction: discord.Interaction, nick: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("setnick")
         guild = ctx.require_guild()
         response = await bot.cmd_setnick(
             ssd_=ctx.ssd,
@@ -370,9 +355,6 @@ def register(bot: "MusicBot") -> None:
     )
     @app_commands.describe(url="Direct URL to the new avatar image.")
     async def slash_setavatar(interaction: discord.Interaction, url: str) -> None:
-        ctx = SlashContext(interaction, bot)
-        ctx.check_permission("setavatar")
-
         await defer(interaction)
 
         import aiohttp
@@ -407,7 +389,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def language_show(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("language")
         response = await bot.cmd_language(ssd_=ctx.ssd, subcmd="show")
         await invoke_response(interaction, response)
 
@@ -415,7 +396,6 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(code="Language locale code, e.g. en_US.")
     async def language_set(interaction: discord.Interaction, code: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("language")
         response = await bot.cmd_language(ssd_=ctx.ssd, subcmd="set", lang_code=code)
         await invoke_response(interaction, response)
 
@@ -424,7 +404,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def language_reset(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("language")
         response = await bot.cmd_language(ssd_=ctx.ssd, subcmd="reset")
         await invoke_response(interaction, response)
 
@@ -447,9 +426,6 @@ def register(bot: "MusicBot") -> None:
         user: Optional[discord.Member] = None,
         channel: Optional[Union[discord.TextChannel, discord.VoiceChannel]] = None,
     ) -> None:
-        ctx = SlashContext(interaction, bot)
-        ctx.check_permission("id")
-
         if user:
             await respond(
                 interaction,
@@ -479,7 +455,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_pldump(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("pldump")
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member):
