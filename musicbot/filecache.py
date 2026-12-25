@@ -6,7 +6,7 @@ import os
 import pathlib
 import shutil
 import time
-from typing import TYPE_CHECKING, Dict, Tuple
+from typing import TYPE_CHECKING, Dict, Set, Tuple
 
 from . import write_path
 from .constants import DATA_FILE_CACHEMAP, DEFAULT_DATA_DIR
@@ -40,7 +40,6 @@ class AudioFileCache:
         # Stores filenames without extension associated to a playlist URL.
         self.auto_playlist_cachemap: Dict[str, str] = {}
         self.cachemap_file_lock: asyncio.Lock = asyncio.Lock()
-        self.cachemap_defer_write: bool = False
 
         if self.config.auto_playlist:
             self.load_autoplay_cachemap()
@@ -326,12 +325,6 @@ class AudioFileCache:
         ):
             return
 
-        if self.cachemap_defer_write:
-            log.everything(  # type: ignore[attr-defined]
-                "Cachemap defer flag is set, not yet saving to disk..."
-            )
-            return
-
         async with self.cachemap_file_lock:
             try:
                 with open(self.cachemap_file, "w", encoding="utf8") as fh:
@@ -372,14 +365,14 @@ class AudioFileCache:
             self.auto_playlist_cachemap[filename] = entry.url
             change_made = True
 
-        if change_made and not self.cachemap_defer_write:
+        if change_made:
             self.bot.create_task(
                 self.save_autoplay_cachemap(), name="MB_SaveAutoPlayCachemap"
             )
 
-    def remove_autoplay_cachemap_entry_by_url(self, url: str) -> None:
+    def remove_autoplay_cachemap_entries(self, urls: Set[str]) -> None:
         """
-        Remove all entries having the given URL from cachemap and update cachemap if needed.
+        Remove all entries having any of the given URLs from cachemap and update cachemap if needed.
         """
         if (
             not self.config.storage_retain_autoplay
@@ -390,13 +383,13 @@ class AudioFileCache:
 
         to_remove = set()
         for map_key, map_url in self.auto_playlist_cachemap.items():
-            if map_url == url:
+            if map_url in urls:
                 to_remove.add(map_key)
 
         for key in to_remove:
             del self.auto_playlist_cachemap[key]
 
-        if len(to_remove) != 0 and not self.cachemap_defer_write:
+        if to_remove:
             self.bot.create_task(
                 self.save_autoplay_cachemap(), name="MB_SaveAutoPlayCachemap"
             )

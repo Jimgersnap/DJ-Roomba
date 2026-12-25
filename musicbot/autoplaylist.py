@@ -100,12 +100,12 @@ class AutoPlaylist(StrUserList):
 
         :param: log_msg:  A reason for clearing, usually states the user.
         """
+        # a playlist that no server uses is not loaded yet.
+        await self.load()
         async with self._update_lock:
-            all_tracks = list(self.data)
+            all_tracks = set(self.data)
             song_subject = "[Removed all tracks]"
-
-            for track in all_tracks:
-                self.data.remove(track)
+            self.data.clear()
 
             if not self._removed_file.is_file():
                 self._removed_file.touch(exist_ok=True)
@@ -129,26 +129,16 @@ class AutoPlaylist(StrUserList):
 
             log.info("Updating playlist file...")
 
-            def _filter_replace(line: str, url: str) -> str:
-                target = line.strip()
-                if target == url:
-                    return f"# Removed # {url}"
-                return line
-
             # read the original file in and update lines with the URL.
             # this is done to preserve the comments and formatting.
             try:
-                data = self._file.read_text(encoding="utf8").split("\n")
-                last_track = len(all_tracks) - 1
-                self._bot.filecache.cachemap_defer_write = True
-                for idx, track in enumerate(all_tracks):
-                    data = [_filter_replace(x, track) for x in data]
-                    if idx == last_track:
-                        self._bot.filecache.cachemap_defer_write = False
-                    self._bot.filecache.remove_autoplay_cachemap_entry_by_url(track)
-
-                text = "\n".join(data)
+                lines = self._file.read_text(encoding="utf8").split("\n")
+                text = "\n".join(
+                    f"# Removed # {x.strip()}" if x.strip() in all_tracks else x
+                    for x in lines
+                )
                 self._file.write_text(text, encoding="utf8")
+                self._bot.filecache.remove_autoplay_cachemap_entries(all_tracks)
             except (OSError, PermissionError, FileNotFoundError):
                 log.exception("Failed to save playlist file:  %s", self._file)
 
@@ -224,7 +214,7 @@ class AutoPlaylist(StrUserList):
                     self._file.write_text(text, encoding="utf8")
                 except (OSError, PermissionError, FileNotFoundError):
                     log.exception("Failed to save playlist file:  %s", self._file)
-                self._bot.filecache.remove_autoplay_cachemap_entry_by_url(song_subject)
+                self._bot.filecache.remove_autoplay_cachemap_entries({song_subject})
 
     async def add_track(self, song_subject: str) -> None:
         """

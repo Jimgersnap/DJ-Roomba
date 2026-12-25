@@ -184,6 +184,18 @@ class AutoPlaylistTest(BotTestCase):
         self.bot.config.remove_ap = False
         self.assertEqual(await self.play_next(songs=20, dead=2), 20)
 
+    async def test_clear_works_on_a_list_that_is_not_loaded(self) -> None:
+        file = pathlib.Path("config/playlists/other.txt")
+        file.parent.mkdir(exist_ok=True)
+        file.write_text("# my songs\nsong1\nsong2\n", encoding="utf8")
+        await self.bot.cmd_autoplaylist(
+            None, self.guild, self.owner, *[None] * 5, option="clear", opt_url="other"
+        )
+        self.assertEqual(
+            file.read_text(encoding="utf8"),
+            "# my songs\n# Removed # song1\n# Removed # song2\n",
+        )
+
     async def test_failed_downloads_keep_all_songs(self) -> None:
         self.bot.config.auto_playlist = True
         player = self.make_player()
