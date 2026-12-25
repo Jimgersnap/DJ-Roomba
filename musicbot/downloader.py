@@ -557,7 +557,7 @@ class Downloader:
         filename = song_subject[7:]
         media_path = self.bot.config.media_file_dir.resolve()
         unclean_path = media_path.joinpath(filename).resolve()
-        if os.path.commonprefix([media_path, unclean_path]) == str(media_path):
+        if unclean_path.is_relative_to(media_path):
             local_file_path = unclean_path
         else:
             local_file_path = media_path.joinpath(pathlib.Path(filename).name)

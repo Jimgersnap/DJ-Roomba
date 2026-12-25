@@ -82,6 +82,21 @@ class GuildTest(BotTestCase):
         self.assertIn(self.guild.name, text)
 
 
+class LocalMediaTest(BotTestCase):
+    async def test_only_files_in_the_media_folder(self) -> None:
+        media = pathlib.Path("media").resolve()
+        other = pathlib.Path("media_private").resolve()
+        for folder in (media, other):
+            folder.mkdir(exist_ok=True)
+        (media / "song.mp3").touch()
+        (other / "secret.mp3").touch()
+        self.bot.config.media_file_dir = media
+        load = self.bot.downloader._return_local_media
+        self.assertEqual(load("file://song.mp3")["_type"], "local")
+        with self.assertRaises(exceptions.MusicbotException):
+            load("file://../media_private/secret.mp3")
+
+
 class AliasTest(BotTestCase):
     async def test_changes_survive_save_and_load(self) -> None:
         aliases = self.bot.aliases
