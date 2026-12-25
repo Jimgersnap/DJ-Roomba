@@ -1,7 +1,7 @@
 """Slash commands and buttons."""
 
 import unittest
-from typing import Any, Dict
+from typing import Any, Dict, List
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
@@ -82,6 +82,19 @@ class SlashSmokeTest(BotTestCase):
                     self.assertTrue(inter.sent, "the user got no answer")
                 except (exceptions.MusicbotException, exceptions.Signal):
                     pass  # these are shown to the user, or close the bot.
+
+
+class SummonTest(BotTestCase):
+    async def test_answers_before_joining(self) -> None:
+        inter = make_interaction(self.bot, self.user, self.guild, {"name": "summon"})
+        done: List[bool] = []
+
+        async def cmd_summon(**_kwargs: Any) -> None:
+            done.append(inter.response.is_done())
+
+        self.bot.cmd_summon = cmd_summon  # type: ignore
+        await self.bot.tree.get_command("summon").callback(inter)
+        self.assertEqual(done, [True])
 
 
 class QueueCommandTest(BotTestCase):

@@ -40,6 +40,8 @@ def register(bot: "MusicBot") -> None:
                 "You are not connected to a voice channel."
             )
 
+        # Joining a channel can take longer than Discord waits for an answer.
+        await defer(interaction)
         # Call cmd_summon with message=None — last_np_msg will be cleared,
         # which is fine since slash commands don't produce a message object.
         response = await bot.cmd_summon(
