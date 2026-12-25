@@ -33,13 +33,6 @@ if TYPE_CHECKING:
     from .filecache import AudioFileCache
     from .playlist import Playlist
 
-    # Explicit compat with python 3.8
-    AsyncFuture = asyncio.Future[Any]
-    AsyncTask = asyncio.Task[Any]
-else:
-    AsyncFuture = asyncio.Future
-    AsyncTask = asyncio.Task
-
 GuildMessageableChannels = Union[
     discord.Thread,
     discord.TextChannel,
@@ -84,8 +77,8 @@ class BasePlaylistEntry(Serializable):
         self.cache_busted: bool = False
         self._is_downloading: bool = False
         self._is_downloaded: bool = False
-        self._waiting_futures: List[AsyncFuture] = []
-        self._task_pool: Set[AsyncTask] = set()
+        self._waiting_futures: List[asyncio.Future[Any]] = []
+        self._task_pool: Set[asyncio.Task[Any]] = set()
         self._probed_codec: Optional[str] = ""
         self._probed_bitrate: int = 0
         self._a_filters: Dict[str, str] = {}
@@ -236,13 +229,13 @@ class BasePlaylistEntry(Serializable):
         """
         raise NotImplementedError
 
-    def get_ready_future(self) -> AsyncFuture:
+    def get_ready_future(self) -> asyncio.Future[Any]:
         """
         Returns a future that will fire when the song is ready to be played.
         The future will either fire with the result (being the entry) or an exception
         as to why the song download failed.
         """
-        future: AsyncFuture = asyncio.Future()
+        future: asyncio.Future[Any] = asyncio.Future()
         if self.is_downloaded:
             # In the event that we're downloaded, we're already ready for playback.
             future.set_result(self)

@@ -33,11 +33,6 @@ if TYPE_CHECKING:
 
     from .bot import MusicBot
 
-    # Explicit compat with python 3.8
-    YUserDict = UserDict[str, Any]
-else:
-    YUserDict = UserDict
-
 
 log = logging.getLogger(__name__)
 
@@ -745,7 +740,7 @@ class Downloader:
         )
 
 
-class YtdlpResponseDict(YUserDict):
+class YtdlpResponseDict(UserDict[str, Any]):
     """
     UserDict wrapper for ytdlp extraction data with helpers for easier data reuse.
     The dict features are available only for compat with existing code.

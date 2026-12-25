@@ -1,12 +1,7 @@
 import asyncio
 import collections
 import traceback
-from typing import TYPE_CHECKING, Any, Callable, DefaultDict, List, Set
-
-if TYPE_CHECKING:
-    AsyncTask = asyncio.Task[Any]
-else:
-    AsyncTask = asyncio.Task
+from typing import Any, Callable, DefaultDict, List, Set
 
 EventCallback = Callable[..., Any]
 EventList = List[EventCallback]
@@ -21,7 +16,7 @@ class EventEmitter:
         """
         self._events: EventDict = collections.defaultdict(list)
         self.loop: asyncio.AbstractEventLoop = asyncio.get_event_loop()
-        self._task_pool: Set[AsyncTask] = set()
+        self._task_pool: Set[asyncio.Task[Any]] = set()
 
     def emit(self, event: str, *args: Any, **kwargs: Any) -> None:
         """

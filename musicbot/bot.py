@@ -114,10 +114,6 @@ if TYPE_CHECKING:
     from collections.abc import Coroutine
     from contextvars import Context as CtxVars
 
-    AsyncTask = asyncio.Task[Any]
-else:
-    AsyncTask = asyncio.Task
-
 # Type aliases
 ExitSignals = Union[None, exceptions.RestartSignal, exceptions.TerminateSignal]
 # Channels that MusicBot Can message.
@@ -213,7 +209,7 @@ class MusicBot(discord.Client):
         self.cached_app_info: Optional[discord.AppInfo] = None
         self.last_status: Optional[discord.BaseActivity] = None
         self.players: Dict[int, MusicPlayer] = {}
-        self.task_pool: Set[AsyncTask] = set()
+        self.task_pool: Set[asyncio.Task[Any]] = set()
 
         try:
             self.config = Config(self._config_file)
@@ -282,7 +278,7 @@ class MusicBot(discord.Client):
             t = self.loop.create_task(coro, name=name)
         self.task_pool.add(t)
 
-        def discard_task(task: AsyncTask) -> None:
+        def discard_task(task: asyncio.Task[Any]) -> None:
             """Clean up the spawned task and handle its exceptions."""
             ex = task.exception()
             if ex:
