@@ -5071,7 +5071,7 @@ class MusicBot(discord.Client):
                     reply.channel.id == channel.id
                     and reply.author == message.author
                     and reply.content.isdigit()
-                    and -1 <= int(reply.content) - 1 <= info.entry_count
+                    and 0 <= int(reply.content) <= info.entry_count
                 )
 
             # Wait for a response from the author.
