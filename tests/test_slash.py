@@ -116,6 +116,18 @@ class QueueCommandTest(BotTestCase):
                 pass
             self.assertEqual(str(seconds) in self.queue_of(player), allowed)
 
+    async def test_stream_checks_the_extractor(self) -> None:
+        player = self.make_player("A")
+        self.bot.permissions.for_user(self.user).extractors = {"youtube"}
+        for extractor, allowed in (("youtube", True), ("twitch", False), ("", False)):
+            info = make_info(extractor or "none", extractor=extractor)
+            self.bot.downloader.extract_info = AsyncMock(return_value=info)
+            try:
+                await self.run_command("stream", self.user, url=info.url)
+            except exceptions.PermissionsError:
+                pass
+            self.assertEqual(info.title in self.queue_of(player), allowed)
+
     async def test_skip_needs_the_same_votes_as_the_button(self) -> None:
         player = self.make_player("A", "B")
         self.bot.config.skips_required = 3

@@ -4863,6 +4863,9 @@ class MusicBot(discord.Client):
                 )
                 # TODO: could process these and force them to be stream entries...
 
+            # yt-dlp has no extractor for a link it does not know.
+            permissions.can_use_extractor(info.extractor or "generic")
+
             self._do_song_blocklist_check(info.url)
             # if its a "forced stream" this would be a waste.
             if info.url != info.title:
