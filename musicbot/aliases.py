@@ -71,6 +71,7 @@ class Aliases:
         """
         Attempt to load/decode JSON and determine which version of aliases we have.
         """
+        self.is_loaded = False
         # parse json
         try:
             with self.aliases_file.open() as f:
@@ -94,6 +95,7 @@ class Aliases:
             return
 
         # clear aliases data
+        self.is_loaded = True
         self.aliases.clear()
         self.cmd_aliases.clear()
 
@@ -146,8 +148,13 @@ class Aliases:
         Save the aliases in memory to the disk.
 
         :raises: OSError if open for write fails.
-        :raises: RuntimeError if something fails to encode.
+        :raises: RuntimeError if something fails to encode, or if the file has
+            aliases that could not be loaded. Saving would delete them.
         """
+        if not self.is_loaded:
+            raise RuntimeError(
+                "The aliases file could not be read. Fix the file and load it again."
+            )
         try:
             with self.aliases_file.open(mode="w") as f:
                 json.dump(self.aliases_seed, f, indent=4, sort_keys=True)

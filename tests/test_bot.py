@@ -419,6 +419,22 @@ class AliasTest(BotTestCase):
         aliases.load()
         self.assertFalse(aliases.exists("one") or aliases.exists("two"))
 
+    async def test_file_with_a_typo_is_not_overwritten(self) -> None:
+        aliases = self.bot.aliases
+        good = aliases.aliases_file.read_text(encoding="utf8")
+        self.addCleanup(aliases.aliases_file.write_text, good, encoding="utf8")
+        broken = '{"play": ["p"],}'
+        aliases.aliases_file.write_text(broken, encoding="utf8")
+        aliases.load()
+        aliases.make_alias("one", "play")
+        with self.assertRaises(exceptions.CommandError):
+            await self.bot.cmd_setalias(None, "save", [])
+        self.assertEqual(aliases.aliases_file.read_text(encoding="utf8"), broken)
+
+        aliases.aliases_file.write_text(good, encoding="utf8")
+        aliases.load()
+        aliases.save()
+
 
 class AutoPlaylistTest(BotTestCase):
     async def play_next(self, songs: int, dead: int) -> int:
