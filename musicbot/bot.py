@@ -6368,9 +6368,11 @@ class MusicBot(discord.Client):
                 "editable": editable_opts,
                 "manual": non_edit_opts,
             }
+            # it is too long for a normal message.
             return Response(
                 opt_list,
                 delete_after=self.config.delete_delay_long,
+                force_embed=True,
             )
 
         # Try to reload options.ini file from disk.

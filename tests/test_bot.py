@@ -21,6 +21,7 @@ from aiohttp import web
 from yt_dlp.utils import DownloadError, UnsupportedError
 
 from musicbot import exceptions
+from musicbot.constants import DISCORD_MSG_CHAR_LIMIT
 
 from .helpers import (
     ROOT,
@@ -239,6 +240,16 @@ class SettingsTest(BotTestCase):
                 await self.bot.cmd_config(None, "reload", [])
             self.assertEqual(self.bot.config.config_file, file)
             self.assertEqual(self.bot.config.spotify_enabled, enabled)
+
+    async def test_long_list_is_sent_without_embeds(self) -> None:
+        del self.bot.safe_send_message  # type: ignore[method-assign]
+        self.bot.config.embeds = False
+        channel = AsyncMock(spec=discord.TextChannel)
+        content: Any = await self.bot.cmd_config(None, "list", [])
+        await self.bot.safe_send_message(channel, content)
+        embed = channel.send.await_args.kwargs["embed"]
+        self.assertGreater(len(embed.description), DISCORD_MSG_CHAR_LIMIT)
+        self.assertLess(len(embed.description), 4096)
 
     async def test_values_out_of_range_are_refused(self) -> None:
         config = self.bot.config
