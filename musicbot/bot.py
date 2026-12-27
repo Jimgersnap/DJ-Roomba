@@ -3392,7 +3392,7 @@ class MusicBot(discord.Client):
             )
 
         for p_user in leftover_args:
-            if p_user.isdigit():
+            if p_user.isdecimal():
                 u = self.get_user(int(p_user))
                 if u:
                     user_mentions.append(u)
@@ -5046,7 +5046,7 @@ class MusicBot(discord.Client):
             argcheck()
 
         # handle optional [RESULTS]
-        if leftover_args[0].isdigit():
+        if leftover_args[0].isdecimal():
             items_requested = int(leftover_args.pop(0))
             argcheck()
 
@@ -5152,7 +5152,7 @@ class MusicBot(discord.Client):
                 return (
                     reply.channel.id == channel.id
                     and reply.author == message.author
-                    and reply.content.isdigit()
+                    and reply.content.isdecimal()
                     and 0 <= int(reply.content) <= info.entry_count
                 )
 

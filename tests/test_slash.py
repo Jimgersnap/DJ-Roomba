@@ -225,6 +225,21 @@ class QueueCommandTest(BotTestCase):
         )
         self.assertIn("search5:song", extract_info.await_args.args[0])
 
+    async def test_search_for_a_special_digit(self) -> None:
+        """int() can't read it, so it is a part of the search."""
+        extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
+        await self.bot.cmd_search(
+            None,
+            MagicMock(),
+            self.make_player(),
+            AsyncMock(),
+            self.guild,
+            self.user,
+            self.bot.permissions.for_user(self.user),
+            ["²"],
+        )
+        self.assertTrue(extract_info.await_args.args[0].endswith(":²"))
+
     async def test_song_length_limit(self) -> None:
         player = self.make_player("A")
         self.bot.permissions.for_user(self.user).max_song_length = 210
