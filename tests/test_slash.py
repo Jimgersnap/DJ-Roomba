@@ -423,6 +423,14 @@ class ButtonTest(BotTestCase):
         await self.press(view, view.skip_btn, self.owner)
         self.assertIsNone(player.current_entry)
 
+    async def test_repeat_button_replaces_queue_repeat(self) -> None:
+        player = self.make_player("A", "B")
+        player.loopqueue = True
+        view = NowPlayingView(self.bot, player)
+        for repeats in (True, False):
+            await self.press(view, view.repeat_btn, self.user)
+            self.assertEqual((player.repeatsong, player.loopqueue), (repeats, False))
+
     async def test_buttons_check_permissions(self) -> None:
         player = self.make_player("A", "B")
         view = NowPlayingView(self.bot, player)

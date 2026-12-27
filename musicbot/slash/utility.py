@@ -141,6 +141,7 @@ class NowPlayingView(discord.ui.View):
     ) -> None:
         await self._check(interaction, "repeat")
         self.player.repeatsong = not self.player.repeatsong
+        self.player.loopqueue = False
         self._refresh_repeat_label()
         await interaction.response.edit_message(view=self)
 
