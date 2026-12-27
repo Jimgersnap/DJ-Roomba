@@ -336,6 +336,12 @@ class SettingsTest(BotTestCase):
         self.assertEqual(parser.getint("a", "set", fallback=10), 3)
         self.assertEqual(parser.getfloat("a", "set", fallback=1.5), 3)
 
+    async def test_wrong_size_uses_the_default(self) -> None:
+        for value in ("inf", "many"):
+            parser = ExtendedConfigParser()
+            parser.read_dict({"a": {"size": value}})
+            self.assertEqual(parser.getdatasize("a", "size", fallback=10), 10)
+
     async def test_language_is_saved(self) -> None:
         (self.bot.config.data_path / str(self.guild.id)).mkdir(
             parents=True, exist_ok=True

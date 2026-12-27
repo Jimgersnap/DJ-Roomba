@@ -2489,7 +2489,7 @@ class ExtendedConfigParser(configparser.ConfigParser):
             return fallback
         try:
             return format_size_to_bytes(val)
-        except ValueError:
+        except (ValueError, OverflowError):
             log.warning(
                 "Option [%(section)s] > %(option)s has invalid config value '%(value)s' using default instead.",
                 {"section": section, "option": key, "value": val},
