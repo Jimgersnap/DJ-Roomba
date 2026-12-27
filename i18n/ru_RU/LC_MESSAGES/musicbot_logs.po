@@ -4090,7 +4090,7 @@ msgstr "Создание игрока с опциями: ffmpeg %(before)s -i %(
 #: musicbot/player.py:489
 #, python-format
 msgid "Playing %(source)r using %(client)r"
-msgstr "Играет в %(source)используя %(client)r"
+msgstr "Играет в %(source)r используя %(client)r"
 
 #. Used by: debug
 #: musicbot/player.py:520
