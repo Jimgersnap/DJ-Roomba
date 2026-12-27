@@ -1241,19 +1241,8 @@ class Config:
         :raises: musicbot.exceptions.HelpfulError
             if some validation failed that the user needs to correct.
         """
-        if self.logs_max_kept > MAXIMUM_LOGS_LIMIT:
-            log.warning(
-                "Cannot store more than %s log files. Option LogsMaxKept will be limited instead.",
-                MAXIMUM_LOGS_LIMIT,
-            )
-            self.logs_max_kept = MAXIMUM_LOGS_LIMIT
+        self._limit_values()
         set_logging_max_kept_logs(self.logs_max_kept)
-
-        if not self.logs_date_format and self.logs_max_kept > 0:
-            log.warning(
-                "Config option LogsDateFormat is empty and this will break log file rotation. Using default instead."
-            )
-            self.logs_date_format = DEFAULT_LOGS_ROTATE_FORMAT
         set_logging_rotate_date_format(self.logs_date_format)
 
         if self.audio_cache_path:
@@ -1325,6 +1314,24 @@ class Config:
 
         self.delete_invoking = self.delete_invoking and self.delete_messages
 
+        if self.enable_local_media and not self.media_file_dir.is_dir():
+            self.media_file_dir.mkdir(exist_ok=True)
+
+    def _limit_values(self) -> None:
+        """Change values that cannot work to the nearest one that can."""
+        if self.logs_max_kept > MAXIMUM_LOGS_LIMIT:
+            log.warning(
+                "Cannot store more than %s log files. Option LogsMaxKept will be limited instead.",
+                MAXIMUM_LOGS_LIMIT,
+            )
+            self.logs_max_kept = MAXIMUM_LOGS_LIMIT
+
+        if not self.logs_date_format and self.logs_max_kept > 0:
+            log.warning(
+                "Config option LogsDateFormat is empty and this will break log file rotation. Using default instead."
+            )
+            self.logs_date_format = DEFAULT_LOGS_ROTATE_FORMAT
+
         if self.status_message and len(self.status_message) > 128:
             log.warning(
                 "StatusMessage config option is too long, it will be limited to 128 characters."
@@ -1334,16 +1341,13 @@ class Config:
         if not self.footer_text:
             self.footer_text = ConfigDefaults.footer_text
 
-        if self.default_speed < 0.5 or self.default_speed > 100.0:
+        if not 0.5 <= self.default_speed <= 100.0:
             log.warning(
                 "The default playback speed must be between 0.5 and 100.0. "
                 "The option value of %.3f will be limited instead.",
                 self.default_speed,
             )
-            self.default_speed = max(min(self.default_speed, 100.0), 0.5)
-
-        if self.enable_local_media and not self.media_file_dir.is_dir():
-            self.media_file_dir.mkdir(exist_ok=True)
+            self.default_speed = 100.0 if self.default_speed > 100.0 else 0.5
 
     async def async_validate(self, bot: "MusicBot") -> None:
         """
@@ -1491,7 +1495,12 @@ class Config:
                     "Dev Bug! Config option has invalid type, getter and default must be the same type."
                 )
                 return False
+            old_conf_val = getattr(self, option.dest)
             setattr(self, option.dest, new_conf_val)
+            self._limit_values()
+            if getattr(self, option.dest) != new_conf_val:
+                setattr(self, option.dest, old_conf_val)
+                return False
             return True
         except (HelpfulError, ValueError, TypeError):
             return False

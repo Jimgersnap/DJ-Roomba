@@ -232,6 +232,28 @@ class SettingsTest(BotTestCase):
             self.assertEqual(self.bot.config.config_file, file)
             self.assertEqual(self.bot.config.spotify_enabled, enabled)
 
+    async def test_values_out_of_range_are_refused(self) -> None:
+        config = self.bot.config
+        for option, value in (
+            ("DefaultSpeed", "-1"),
+            ("DefaultSpeed", "nan"),
+            ("DefaultSpeed", "101"),
+            ("StatusMessage", "x" * 129),
+        ):
+            opt = next(o for o in config.register.option_list if o.option == option)
+            before = getattr(config, opt.dest)
+            with self.assertRaises(exceptions.CommandError):
+                await self.bot.cmd_config(None, "set", [opt.section, option, value])
+            self.assertEqual(getattr(config, opt.dest), before)
+        await self.bot.cmd_config(None, "set", ["Playback", "DefaultSpeed", "1.5"])
+        self.assertEqual(config.default_speed, 1.5)
+
+        # every default value is still allowed.
+        for opt in config.register.option_list:
+            if opt.editable:
+                default = config.register.to_ini(opt, use_default=True)
+                self.assertTrue(config.update_option(opt, default), opt)
+
     async def test_show_permission_values(self) -> None:
         group = self.bot.permissions.default_group
         group.command_blacklist = {"play", "clear"}
