@@ -6899,16 +6899,17 @@ class MusicBot(discord.Client):
                 timeout=self.config.delete_delay_long,
                 check=_check_react,
             )
-            if reaction.emoji == EMOJI_NEXT_ICON:
-                await q_msg.clear_reactions()
-                await self._show_queue_page(ssd_, channel, player, next_page, q_msg)
-
-            if reaction.emoji == EMOJI_PREV_ICON:
-                await q_msg.clear_reactions()
-                await self._show_queue_page(ssd_, channel, player, prev_page, q_msg)
-
             if reaction.emoji == EMOJI_CROSS_MARK_BUTTON:
                 await self.safe_delete_message(q_msg)
+                return
+
+            try:
+                await q_msg.clear_reactions()
+            except discord.Forbidden:
+                log.debug("No permission to clear the reactions of a queue message.")
+
+            page = next_page if reaction.emoji == EMOJI_NEXT_ICON else prev_page
+            await self._show_queue_page(ssd_, channel, player, page, q_msg)
 
         except asyncio.TimeoutError:
             await self.safe_delete_message(q_msg)

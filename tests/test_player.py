@@ -521,7 +521,11 @@ class QueuePageTest(BotTestCase):
             + [asyncio.TimeoutError()] * 2
         )
         bot.safe_send_message = AsyncMock(return_value=AsyncMock())
-        bot.safe_edit_message = AsyncMock(return_value=AsyncMock())
+        # the bot may not have the permission to manage messages.
+        error = discord.Forbidden(MagicMock(status=403), "missing permissions")
+        message = bot.safe_send_message.return_value
+        message.clear_reactions.side_effect = error
+        bot.safe_edit_message = AsyncMock(return_value=message)
         bot.safe_delete_message = AsyncMock()
         await bot.cmd_queue(None, MagicMock(), player, page)
         calls = bot.safe_send_message.await_args_list
