@@ -198,7 +198,7 @@ class ReconnectTest(BotTestCase):
             MusicPlayer, "play"
         ) as play:
             with self.assertRaises(exceptions.CommandError):
-                await bot.cmd_reconnect(None, self.guild, self.user, MagicMock())
+                await bot.cmd_reconnect(None, self.guild)
             self.assertEqual(bot.players, {})
 
             # the songs are still there when it can join again.
@@ -215,7 +215,7 @@ class ReconnectTest(BotTestCase):
         with patch("asyncio.sleep", AsyncMock()), patch.object(
             MusicPlayer, "play"
         ) as play:
-            await bot.cmd_reconnect(None, self.guild, self.user, MagicMock())
+            await bot.cmd_reconnect(None, self.guild)
             play.assert_called_once()
         self.assertIsNot(bot.players[self.guild.id], new)
         self.assertEqual(self.queue_of(bot.players[self.guild.id]), ["A", "B"])

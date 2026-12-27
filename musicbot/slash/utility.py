@@ -129,7 +129,6 @@ class NowPlayingView(discord.ui.View):
             guild=ctx.guild,
             player=self.player,
             author=ctx.author,
-            message=None,
             permissions=ctx.permissions,
             voice_channel=self.player.voice_client.channel,
         )

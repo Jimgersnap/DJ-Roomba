@@ -89,7 +89,6 @@ def register(bot: "MusicBot") -> None:
             guild=ctx.require_guild(),
             player=player,
             author=ctx.author,
-            message=None,
             permissions=ctx.permissions,
             voice_channel=player.voice_client.channel,
             param="force" if force else "",

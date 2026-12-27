@@ -88,8 +88,6 @@ def register(bot: "MusicBot") -> None:
         response = await bot.cmd_reconnect(
             ssd_=ctx.ssd,
             guild=guild,
-            author=ctx.author,
-            channel=interaction.channel,
         )
         await invoke_response(interaction, response)
 

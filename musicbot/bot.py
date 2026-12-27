@@ -3154,8 +3154,6 @@ class MusicBot(discord.Client):
         self,
         ssd_: Optional[GuildSpecificData],
         guild: discord.Guild,
-        author: discord.Member,
-        channel: MessageableChannel,
     ) -> CommandResponse:
         """
         Disconnects and reconnects the bot to the voice channel.
@@ -5832,7 +5830,6 @@ class MusicBot(discord.Client):
         guild: discord.Guild,
         player: MusicPlayer,
         author: discord.Member,
-        message: discord.Message,
         permissions: PermissionGroup,
         voice_channel: Optional[VoiceableChannel],
         param: str = "",
