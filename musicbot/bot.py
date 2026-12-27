@@ -6821,11 +6821,9 @@ class MusicBot(discord.Client):
     async def cmd_queue(
         self,
         ssd_: Optional[GuildSpecificData],
-        guild: discord.Guild,
         channel: MessageableChannel,
         player: MusicPlayer,
         page: str = "1",
-        update_msg: Optional[discord.Message] = None,
     ) -> CommandResponse:
         """
         Interactive display for player queue, which expires after inactivity.
@@ -6839,6 +6837,21 @@ class MusicBot(discord.Client):
                 "Queue page argument must be a whole number.",
             ) from e
 
+        await self._show_queue_page(ssd_, channel, player, page_number)
+        return None
+
+    async def _show_queue_page(
+        self,
+        ssd_: Optional[GuildSpecificData],
+        channel: MessageableChannel,
+        player: MusicPlayer,
+        page_number: int,
+        update_msg: Optional[discord.Message] = None,
+    ) -> None:
+        """
+        Post one page of the queue, or show it in `update_msg`, and wait for
+        someone to press a button for another page.
+        """
         embed, page_number, pages_total = self.get_queue_page(
             ssd_, player, page_number, clamp=bool(update_msg)
         )
@@ -6851,7 +6864,7 @@ class MusicBot(discord.Client):
 
         if pages_total <= 1:
             log.debug("Not enough entries to paginate the queue.")
-            return None
+            return
 
         if not q_msg:
             log.warning("Could not post queue message, no message to add reactions to.")
@@ -6861,8 +6874,8 @@ class MusicBot(discord.Client):
 
         # set up the page arguments to be used by reactions.
         # this essentially make the pages wrap around.
-        prev_page = str((page_number - 1) % pages_total + 1)
-        next_page = str((page_number + 1) % pages_total + 1)
+        prev_page = (page_number - 1) % pages_total
+        next_page = (page_number + 1) % pages_total
 
         for r in [EMOJI_PREV_ICON, EMOJI_NEXT_ICON, EMOJI_CROSS_MARK_BUTTON]:
             await q_msg.add_reaction(r)
@@ -6886,19 +6899,17 @@ class MusicBot(discord.Client):
             )
             if reaction.emoji == EMOJI_NEXT_ICON:
                 await q_msg.clear_reactions()
-                await self.cmd_queue(ssd_, guild, channel, player, next_page, q_msg)
+                await self._show_queue_page(ssd_, channel, player, next_page, q_msg)
 
             if reaction.emoji == EMOJI_PREV_ICON:
                 await q_msg.clear_reactions()
-                await self.cmd_queue(ssd_, guild, channel, player, prev_page, q_msg)
+                await self._show_queue_page(ssd_, channel, player, prev_page, q_msg)
 
             if reaction.emoji == EMOJI_CROSS_MARK_BUTTON:
                 await self.safe_delete_message(q_msg)
 
         except asyncio.TimeoutError:
             await self.safe_delete_message(q_msg)
-
-        return None
 
     @command_helper(
         usage=["{cmd} [RANGE]"],

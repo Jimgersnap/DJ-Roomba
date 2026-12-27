@@ -523,7 +523,7 @@ class QueuePageTest(BotTestCase):
         bot.safe_send_message = AsyncMock(return_value=AsyncMock())
         bot.safe_edit_message = AsyncMock(return_value=AsyncMock())
         bot.safe_delete_message = AsyncMock()
-        await bot.cmd_queue(None, self.guild, MagicMock(), player, page)
+        await bot.cmd_queue(None, MagicMock(), player, page)
         calls = bot.safe_send_message.await_args_list
         calls += bot.safe_edit_message.await_args_list
         texts = [call.args[1].description for call in calls]
@@ -544,9 +544,7 @@ class QueuePageTest(BotTestCase):
         await self.pages("1", 20)
         bot: Any = self.bot
         bot._connection.user = MagicMock(spec=discord.ClientUser, id=99)
-        await bot.cmd_queue(
-            None, self.guild, MagicMock(), self.make_player("now", *"ABCDEFGHIJKL")
-        )
+        await bot.cmd_queue(None, MagicMock(), self.make_player("now", *"ABCDEFGHIJKL"))
         check = bot.wait_for.await_args.kwargs["check"]
         message = bot.safe_send_message.return_value
         for emoji, expected in ((EMOJI_NEXT_ICON, True), ("\N{THUMBS UP SIGN}", False)):

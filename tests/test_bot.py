@@ -29,6 +29,7 @@ from .helpers import (
     ConfigDefaults,
     Downloader,
     ExtendedConfigParser,
+    FakeTyping,
     GuildSpecificData,
     MusicBot,
     MusicPlayerState,
@@ -60,8 +61,15 @@ class OnMessageTest(BotTestCase):
         message = MagicMock(spec=discord.Message, content=text, channel=channel)
         message.author = self.owner
         message.guild = self.guild
+        channel.typing.return_value = FakeTyping()
         await bot.on_message(message)
         return bool(calls)
+
+    async def test_extra_words_do_no_harm(self) -> None:
+        self.make_player("A", "B")
+        await self.ran(f"{self.bot.config.command_prefix}queue 1 word")
+        send: Any = self.bot.safe_send_message
+        self.assertIn("**B**", send.await_args.args[1].description)
 
     async def test_prefix(self) -> None:
         prefix = self.bot.config.command_prefix
