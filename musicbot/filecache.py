@@ -310,7 +310,7 @@ class AudioFileCache:
                     "Loaded auto playlist cache map with %s entries.",
                     len(self.auto_playlist_cachemap),
                 )
-            except json.JSONDecodeError:
+            except ValueError:  # not JSON, or not UTF-8.
                 log.exception("Failed to load auto playlist cache map.")
                 self.auto_playlist_cachemap = {}
 

@@ -592,6 +592,20 @@ class LocalNetworkTest(BotTestCase):
         self.assertEqual(self.opened, [])
 
 
+class CacheMapTest(BotTestCase):
+    async def test_broken_file(self) -> None:
+        cache, config = self.bot.filecache, self.bot.config
+        config.storage_retain_autoplay = config.auto_playlist = True
+        config.save_videos = True
+        cache.cachemap_file.parent.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(cache.cachemap_file.unlink)
+        for data in (b"{", b'{"\xff": "x"}'):
+            cache.cachemap_file.write_bytes(data)
+            cache.auto_playlist_cachemap = {"old": "x"}
+            cache.load_autoplay_cachemap()
+            self.assertEqual(cache.auto_playlist_cachemap, {})
+
+
 class DownloaderTest(BotTestCase):
     async def test_unknown_link_can_be_a_stream(self) -> None:
         link = "https://radio.example/live"
