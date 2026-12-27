@@ -13,7 +13,14 @@ from musicbot.slash.playback_options import SearchView
 from musicbot.slash.queue import QueueView
 from musicbot.slash.utility import NowPlayingView
 
-from .helpers import BotTestCase, make_entry, make_info, make_interaction, make_member
+from .helpers import (
+    BotTestCase,
+    FakeTyping,
+    make_entry,
+    make_info,
+    make_interaction,
+    make_member,
+)
 
 
 class SlashSmokeTest(BotTestCase):
@@ -336,6 +343,42 @@ class ViewTest(BotTestCase):
         await view._scheduled_task(view.result_select, inter)
         bot._cmd_play.assert_awaited_once()
         self.assertTrue(view.is_finished())
+
+    async def test_songs_go_to_the_player_that_is_used_now(self) -> None:
+        """The bot can leave or reconnect before a user picks a song."""
+        bot: Any = self.bot
+        bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
+        old = self.make_player("A")
+        args = (self.guild, self.user, self.bot.permissions.for_user(self.user))
+        view = SearchView(bot, old, [make_info("B")], AsyncMock(), *args)
+        inter = make_interaction(self.bot, self.user, self.guild, {"values": ["0"]})
+        inter.message = AsyncMock(spec=discord.Message)
+
+        bot.players.clear()
+        await view._scheduled_task(view.result_select, inter)
+        self.assertIn("I left the voice channel", inter.sent[0])
+
+        new = self.make_player("C")
+        await view._scheduled_task(view.result_select, inter)
+        self.assertEqual((self.queue_of(old), self.queue_of(new)), ([], ["B"]))
+
+        # it can also leave while the song is looked up.
+        async def leave(*_args: Any, **_kwargs: Any) -> Any:
+            bot.players.clear()
+            return make_info("B")
+
+        bot.downloader.extract_info = leave
+        channel = AsyncMock(guild=self.guild)
+        channel.typing = MagicMock(return_value=FakeTyping())
+        url = "https://example.com/B"
+        for command in (
+            bot._cmd_play(None, new, channel, *args, [], url, head=False),
+            bot.cmd_stream(None, new, channel, *args[1:], None, url),
+        ):
+            bot.players[self.guild.id] = new
+            with self.assertRaises(exceptions.CommandError):
+                await command
+        self.assertEqual(self.queue_of(new), ["B"])
 
     async def test_queue_view_follows_a_shorter_queue(self) -> None:
         self.bot.config.queue_length = 1

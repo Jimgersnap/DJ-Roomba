@@ -1033,6 +1033,18 @@ class MusicBot(discord.Client):
 
         return self.players[guild.id]
 
+    def _get_player_to_add(self, guild: discord.Guild) -> MusicPlayer:
+        """
+        Get the player to add a song to, after waiting for a user or a website.
+        The bot may have left the channel or joined again in the meantime.
+        """
+        player = self.get_player_in(guild)
+        if not player:
+            raise exceptions.CommandError(
+                "The song was not added, because I left the voice channel."
+            )
+        return player
+
     def start_player(self, player: MusicPlayer) -> None:
         """Start a player that just joined, with its queue or the auto playlist."""
         if not player.is_stopped:
@@ -4529,6 +4541,10 @@ class MusicBot(discord.Client):
                     await self.safe_delete_message(msg)
             except asyncio.TimeoutError:
                 await self.safe_delete_message(msg)
+            except exceptions.MusicbotException as e:
+                await self.safe_send_message(
+                    channel, ErrorResponse(_D(e.message, ssd_) % e.fmt_args)
+                )
 
         # Check for playlist in youtube watch link.
         # https://youtu.be/VID?list=PLID
@@ -4581,6 +4597,7 @@ class MusicBot(discord.Client):
         """
         ssd_ = self.server_data[guild.id]
         await channel.typing()
+        player = self._get_player_to_add(guild)
 
         if not self.config.enable_local_media and song_url.lower().startswith(
             "file://"
@@ -4675,6 +4692,7 @@ class MusicBot(discord.Client):
                 raise exceptions.CommandError(
                     "That video cannot be played. Try using the stream command.",
                 )
+            player = self._get_player_to_add(guild)
 
             # ensure the extractor has been allowed via permissions.
             permissions.can_use_extractor(info.extractor)
@@ -4909,6 +4927,7 @@ class MusicBot(discord.Client):
             if info.url != info.title:
                 self._do_song_blocklist_check(info.title)
 
+            player = self._get_player_to_add(channel.guild)
             await player.playlist.add_stream_from_info(
                 info, channel=channel, author=author, head=False
             )
