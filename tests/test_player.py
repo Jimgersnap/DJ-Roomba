@@ -79,9 +79,8 @@ class FailedStartTest(BotTestCase):
             self.assertIsNone(player.current_entry)
 
             # only go on with the next song if it has a chance to work.
-            with patch.object(player, "play") as play, patch(
-                "asyncio.sleep", AsyncMock()
-            ):
+            leave = AsyncMock(side_effect=lambda _: self.bot.players.clear())
+            with patch.object(player, "play") as play, patch("asyncio.sleep", leave):
                 await self.bot.on_player_error(
                     player, make_entry("A", self.user), Exception("no voice")
                 )
@@ -91,7 +90,7 @@ class FailedStartTest(BotTestCase):
         for is_error in (True, False):
             player = self.make_player("now", "A")
             entry = player.current_entry
-            connection = [False, False, True]
+            connection = [False] * 500 + [True]
             voice: Any = player.voice_client
             voice.is_connected = MagicMock(side_effect=connection)
             player._current_entry = None
@@ -106,10 +105,15 @@ class FailedStartTest(BotTestCase):
             play.assert_called_once()
             self.assertEqual(voice.is_connected.call_count, len(connection))
 
-            # do not wait for a player that is gone.
-            player.kill()
+            # do not wait for a player that is gone, or twice for the same one.
             voice.is_connected = MagicMock(return_value=False)
             with patch("asyncio.sleep", AsyncMock()) as sleep:
+                player.waits_for_voice = True
+                await self.bot.on_player_finished_playing(player)
+                player.waits_for_voice = False
+                self.bot.players.clear()
+                await self.bot.on_player_finished_playing(player)
+                player.kill()
                 await self.bot.on_player_finished_playing(player)
             sleep.assert_not_awaited()
 

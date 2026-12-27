@@ -76,7 +76,6 @@ from .constants import (
 from .constants import VERSION as BOTVERSION
 from .constants import (
     VOICE_CLIENT_MAX_RETRY_CONNECT,
-    VOICE_CLIENT_OUTAGE_TIMEOUT,
     VOICE_CLIENT_RECONNECT_TIMEOUT,
 )
 from .constructs import ErrorResponse, GuildSpecificData, MusicBotResponse, Response
@@ -1053,17 +1052,21 @@ class MusicBot(discord.Client):
         """
         if player.voice_client.is_connected():
             return True
-        if player.is_dead:
+        # one task is enough to continue the queue.
+        if player.is_dead or player.waits_for_voice:
             return False
         log.warning("Not connected to voice, the queue is on hold.")
-        # discord.py connects again by itself, or removes the client.
-        for _ in range(VOICE_CLIENT_OUTAGE_TIMEOUT):
-            await asyncio.sleep(1)
-            if player.is_dead or not player.is_stopped:
-                return False
-            if player.voice_client.is_connected():
-                return True
-        return False
+        guild_id = player.voice_client.guild.id
+        player.waits_for_voice = True
+        try:
+            # discord.py connects again by itself, however long it takes.
+            while self.players.get(guild_id) is player and player.is_stopped:
+                await asyncio.sleep(1)
+                if player.voice_client.is_connected():
+                    return player.is_stopped
+            return False
+        finally:
+            player.waits_for_voice = False
 
     def _init_player(
         self, player: MusicPlayer, *, guild: Optional[discord.Guild] = None

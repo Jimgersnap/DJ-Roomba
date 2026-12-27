@@ -134,6 +134,7 @@ class MusicPlayer(EventEmitter, Serializable):
         self.guild_or_net_unavailable: bool = False
         self.paused_auto: bool = False
         self.paused_outage: bool = False
+        self.waits_for_voice: bool = False
 
         self._volume = bot.config.default_volume
         self._play_lock = asyncio.Lock()
