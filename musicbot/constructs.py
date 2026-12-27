@@ -13,6 +13,7 @@ from typing import (
     List,
     Optional,
     Set,
+    Tuple,
     Type,
     Union,
 )
@@ -32,7 +33,8 @@ log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from .autoplaylist import AutoPlaylist
-    from .bot import MusicBot
+    from .bot import EntryTypes, MusicBot
+    from .player import MusicPlayer
     from .slash.utility import NowPlayingView
 
 DiscordChannels = Union[
@@ -102,6 +104,8 @@ class GuildSpecificData:
         self.autoplaylist: AutoPlaylist = self._bot.playlist_mgr.get_default()
         self.current_playing_url: str = ""
         self.lang_code: str = ""
+        # the player that 'reconnect' has closed, and its songs.
+        self.closed_player: Optional[Tuple["MusicPlayer", List["EntryTypes"]]] = None
 
         # create a task to load any persistent guild options.
         # in theory, this should work out fine.

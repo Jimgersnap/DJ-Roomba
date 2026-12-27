@@ -1080,6 +1080,19 @@ class MusicBot(discord.Client):
         finally:
             player.waits_for_voice = False
 
+    def _restore_player(self, player: MusicPlayer, guild: discord.Guild) -> None:
+        """Go on with the songs and settings of a player closed by 'reconnect'."""
+        ssd = self.server_data[guild.id]
+        if not ssd.closed_player:
+            return
+        old_player, entries = ssd.closed_player
+        ssd.closed_player = None
+        player.playlist.entries = deque(entries)
+        player.volume = old_player.volume
+        player.repeatsong = old_player.repeatsong
+        player.loopqueue = old_player.loopqueue
+        player.karaoke_mode = old_player.karaoke_mode
+
     def _init_player(
         self, player: MusicPlayer, *, guild: Optional[discord.Guild] = None
     ) -> MusicPlayer:
@@ -1101,6 +1114,7 @@ class MusicBot(discord.Client):
 
         if guild:
             self.players[guild.id] = player
+            self._restore_player(player, guild)
 
         return player
 
@@ -3162,6 +3176,8 @@ class MusicBot(discord.Client):
                 current.set_start_time(player.progress)
             saved_entries.insert(0, current)
 
+        # if it cannot join now, the next player gets the songs.
+        self.server_data[guild.id].closed_player = (player, saved_entries)
         await self.disconnect_voice_client(guild)
         await asyncio.sleep(1)
 
@@ -3174,11 +3190,6 @@ class MusicBot(discord.Client):
         inactivity_event.clear()
 
         new_player = await self.get_player(voice_channel, create=True)
-        new_player.playlist.entries = deque(saved_entries)
-        new_player.volume = player.volume
-        new_player.repeatsong = player.repeatsong
-        new_player.loopqueue = player.loopqueue
-        new_player.karaoke_mode = player.karaoke_mode
         if saved_entries:
             new_player.play()
 
@@ -5625,6 +5636,7 @@ class MusicBot(discord.Client):
 
         # Try to gracefully clear the guild queue if we're not in a vc.
         if not _player:
+            self.server_data[guild.id].closed_player = None
             queue_path = self.config.data_path.joinpath(
                 f"{guild.id}/{DATA_GUILD_FILE_QUEUE}"
             )

@@ -187,19 +187,39 @@ class ReconnectTest(BotTestCase):
         old._source = MagicMock(progress=42.0)
         old.volume = 0.01
         old.repeatsong = old.loopqueue = old.karaoke_mode = True
-        new = self.make_player()
-        new.play = MagicMock()  # type: ignore[method-assign]
-        self.bot.players[self.guild.id] = old
         bot: Any = self.bot
-        bot.disconnect_voice_client = AsyncMock()
-        bot.get_player = AsyncMock(return_value=new)
-        with patch("asyncio.sleep", AsyncMock()):
-            await bot.cmd_reconnect(None, self.guild, self.user, MagicMock())
+        cast: Any = old.voice_client
+        cast.disconnect = AsyncMock()
+        cast.channel.guild = self.guild
+        voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)
+        error = exceptions.CommandError("cannot join")
+        bot.get_voice_client = AsyncMock(side_effect=error)
+        with patch("asyncio.sleep", AsyncMock()), patch.object(
+            MusicPlayer, "play"
+        ) as play:
+            with self.assertRaises(exceptions.CommandError):
+                await bot.cmd_reconnect(None, self.guild, self.user, MagicMock())
+            self.assertEqual(bot.players, {})
+
+            # the songs are still there when it can join again.
+            bot.get_voice_client = AsyncMock(return_value=voice)
+            await bot.cmd_summon(None, self.guild, self.user, None)
+            play.assert_called_once()
+        new = bot.players[self.guild.id]
         self.assertEqual(self.queue_of(new), ["A", "B"])
         self.assertEqual(new.playlist.entries[0].start_time, 42.0)
         self.assertEqual(new.volume, 0.01)
         self.assertTrue(new.repeatsong and new.loopqueue and new.karaoke_mode)
-        new.play.assert_called_once()
+
+        new.voice_client.channel = cast.channel
+        with patch("asyncio.sleep", AsyncMock()), patch.object(
+            MusicPlayer, "play"
+        ) as play:
+            await bot.cmd_reconnect(None, self.guild, self.user, MagicMock())
+            play.assert_called_once()
+        self.assertIsNot(bot.players[self.guild.id], new)
+        self.assertEqual(self.queue_of(bot.players[self.guild.id]), ["A", "B"])
+        self.assertIsNone(bot.server_data[self.guild.id].closed_player)
 
 
 class RepeatTest(BotTestCase):
