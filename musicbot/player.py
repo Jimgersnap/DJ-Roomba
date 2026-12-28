@@ -477,6 +477,8 @@ class MusicPlayer(EventEmitter, Serializable):
         elif (
             isinstance(entry, StreamPlaylistEntry)
             and self.bot.config.use_opus_audio
+            # FFmpeg refuses to start with a filter if it only copies the audio.
+            and not self.bot.config.use_opus_probe
         ):
             entry.set_audio_filter("volume", f"{self.volume:.2f}")
             aoptions += f" {entry.get_audio_filters()}"

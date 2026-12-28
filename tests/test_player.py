@@ -79,6 +79,23 @@ class BitrateTest(BotTestCase):
                 self.assertEqual(source.call_args.kwargs["bitrate"], used)
 
 
+class StreamTest(BotTestCase):
+    async def test_volume_filter_of_a_stream(self) -> None:
+        self.bot.config.use_opus_audio = True
+        for probe in (True, False):
+            self.bot.config.use_opus_probe = probe
+            player = self.make_player()
+            stream = StreamPlaylistEntry(player.playlist, make_info("radio"))
+            player.playlist.get_next_entry = AsyncMock(return_value=stream)
+            player.voice_client.play = MagicMock()
+            player.voice_client.channel.bitrate = 64000
+            with patch("musicbot.player.FFmpegOpusAudio") as source:
+                source.probe = AsyncMock(return_value=("opus", 64))
+                await player._play()
+            options = source.call_args.kwargs["options"]
+            self.assertEqual("volume" in options, not probe)
+
+
 class FailedStartTest(BotTestCase):
     async def test_failed_start_is_reported(self) -> None:
         self.bot.config.use_opus_audio = self.bot.config.use_opus_probe = False
