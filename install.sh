@@ -534,7 +534,7 @@ function ask_change_service_name() {
             ServiceName="musicbot"
             ask_input "Provide a name for the service:  " ServiceName "musicbot"
             # validate service name is allowed.
-            if [[ "$ServiceName" =~ ^[a-zA-Z0-9:-_\.]+$ ]] ; then
+            if [[ "$ServiceName" =~ ^[a-zA-Z0-9:_.-]+$ ]] ; then
                 # attempt to avoid conflicting service names...
                 if ! systemctl list-unit-files "$ServiceName" &>/dev/null ; then
                     return 0

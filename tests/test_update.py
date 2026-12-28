@@ -124,6 +124,14 @@ class InstallScriptTest(unittest.TestCase):
             )
             self.assertEqual(output.strip(), f"={expected}")
 
+    def test_service_names(self) -> None:
+        text = pathlib.Path(run.__file__).with_name("install.sh").read_text("utf8")
+        check = next(x for x in text.splitlines() if '"$ServiceName" =~' in x)
+        for name, allowed in (("dj-roomba_1.a:b", True), ("a;b", False), ("a?", False)):
+            code = f"ServiceName='{name}'; {check} exit 0; else exit 1; fi"
+            result = subprocess.run([BASH, "-c", code], check=False)
+            self.assertEqual(result.returncode == 0, allowed, name)
+
     def test_missing_packages_stop_the_install(self) -> None:
         for python, pip, expected in (
             ("true", "true", "went on"),
