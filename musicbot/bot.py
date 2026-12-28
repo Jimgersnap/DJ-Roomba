@@ -1010,7 +1010,8 @@ class MusicBot(discord.Client):
         )
 
         async with self.aiolocks[_func_() + ":" + str(guild.id)]:
-            if deserialize:
+            # another command may have made a player while this one waited.
+            if deserialize and guild.id not in self.players:
                 voice_client = await self.get_voice_client(channel)
                 player = await self.deserialize_queue(guild, voice_client)
 

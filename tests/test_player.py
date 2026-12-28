@@ -252,6 +252,25 @@ class JoinAndLeaveTest(BotTestCase):
         await asyncio.gather(*tasks)
         self.assertIs((await join).voice_client, voice)
 
+    async def test_play_and_summon_use_one_player(self) -> None:
+        bot: Any = self.bot
+        voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)
+
+        async def get_voice_client(_channel: Any) -> Any:
+            await asyncio.sleep(0.01)
+            return voice
+
+        bot.get_voice_client = get_voice_client
+        saved = MusicPlayer(self.bot, voice, Playlist(self.bot))
+        bot.deserialize_queue = AsyncMock(return_value=saved)
+        channel = self.user.voice.channel
+        players = await asyncio.gather(
+            bot.get_player(channel, create=True),
+            bot.get_player(channel, create=True, deserialize=True),
+        )
+        self.assertIs(players[0], players[1])
+        self.assertIs(bot.players[self.guild.id], players[0])
+
 
 class RepeatTest(BotTestCase):
     async def test_song_ends(self) -> None:
