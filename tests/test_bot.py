@@ -36,6 +36,7 @@ from .helpers import (
     FakeTyping,
     GuildSpecificData,
     MusicBot,
+    MusicPlayer,
     MusicPlayerState,
     Permissions,
     SongBlocklist,
@@ -694,6 +695,33 @@ class AutoJoinTest(BotTestCase):
         with patch.object(MusicBot, "guilds", guilds):
             await bot._auto_join_channels()
         self.assertEqual(bot.get_player.await_count, len(errors))
+
+    async def test_joins_again_after_the_connection_was_lost(self) -> None:
+        bot: Any = self.bot
+        bot.config.persistent_queue = bot.config.auto_summon = False
+        self.guild.unavailable = False
+        self.guild.me.voice = None
+        old = self.make_player("A", "B")
+        bot.players[self.guild.id] = old
+        old.voice_client.disconnect = AsyncMock()
+        channel = MagicMock(spec=discord.VoiceChannel, id=50, guild=self.guild)
+        self.guild.get_channel = {50: channel}.get
+        voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)
+        bot.get_voice_client = AsyncMock(return_value=voice)
+        with patch.object(MusicBot, "guilds", [self.guild]), patch.object(
+            MusicPlayer, "play"
+        ) as play:
+            self.guild.voice_client = old.voice_client
+            await bot._auto_join_channels(from_resume=True)
+            self.assertIs(bot.players[self.guild.id], old)
+
+            self.guild.voice_client = None
+            await bot._auto_join_channels(from_resume=True)
+        bot.get_voice_client.assert_awaited_once_with(channel)
+        player = bot.players[self.guild.id]
+        self.assertIs(player.voice_client, voice)
+        self.assertEqual([e.title for e in player.playlist.entries], ["A", "B"])
+        play.assert_called_once()
 
 
 class SpotifyTest(unittest.IsolatedAsyncioTestCase):

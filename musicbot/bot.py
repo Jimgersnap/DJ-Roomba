@@ -567,25 +567,26 @@ class MusicBot(discord.Client):
                 continue
 
             # Check for a resumable channel.
-            if guild.me.voice and guild.me.voice.channel:
+            resume_ch: Any = guild.me.voice.channel if guild.me.voice else None
+            player = self.get_player_in(guild)
+            if not resume_ch and player and not guild.voice_client:
+                # Discord ended the voice connection while the bot was offline.
+                old_ch = player.voice_client.channel
+                resume_ch = old_ch and guild.get_channel(old_ch.id)
+
+            if resume_ch:
                 log.info(
                     "Found resumable voice channel:  %(channel)s  in guild:  %(guild)s",
-                    {
-                        "channel": guild.me.voice.channel.name,
-                        "guild": guild.name,
-                    },
+                    {"channel": resume_ch.name, "guild": guild.name},
                 )
 
                 # override an existing auto-join if bot was previously in a different channel.
-                if (
-                    guild in channel_map
-                    and guild.me.voice.channel != channel_map[guild]
-                ):
+                if guild in channel_map and resume_ch != channel_map[guild]:
                     log.info(
                         "Will try resuming voice session instead of Auto-Joining channel:  %s",
                         channel_map[guild].name,
                     )
-                channel_map[guild] = guild.me.voice.channel
+                channel_map[guild] = resume_ch
                 resuming = True
 
             # Check for follow-user mode on resume.
@@ -640,6 +641,7 @@ class MusicBot(discord.Client):
                 try:
                     if player:
                         log.info("Discarding MusicPlayer and making a new one...")
+                        self._keep_songs(player, guild)
                         await self.disconnect_voice_client(guild)
 
                     player = await self.get_player(
@@ -1088,8 +1090,20 @@ class MusicBot(discord.Client):
         finally:
             player.waits_for_voice = False
 
+    def _keep_songs(self, player: MusicPlayer, guild: discord.Guild) -> List[EntryTypes]:
+        """Keep the songs of a player that is about to close, for the next player."""
+        entries = list(player.playlist.entries)
+        current = player.current_entry
+        if current:
+            # continue the current song from where it was.
+            if isinstance(current, (URLPlaylistEntry, LocalFilePlaylistEntry)):
+                current.set_start_time(player.progress)
+            entries.insert(0, current)
+        self.server_data[guild.id].closed_player = (player, entries)
+        return entries
+
     def _restore_player(self, player: MusicPlayer, guild: discord.Guild) -> None:
-        """Go on with the songs and settings of a player closed by 'reconnect'."""
+        """Go on with the songs and settings of the player that was closed before."""
         ssd = self.server_data[guild.id]
         if not ssd.closed_player:
             return
@@ -3147,16 +3161,8 @@ class MusicBot(discord.Client):
             )
 
         voice_channel = player.voice_client.channel
-        saved_entries = list(player.playlist.entries)
-        current = player.current_entry
-        if current:
-            # continue the current song from where it was.
-            if isinstance(current, (URLPlaylistEntry, LocalFilePlaylistEntry)):
-                current.set_start_time(player.progress)
-            saved_entries.insert(0, current)
-
         # if it cannot join now, the next player gets the songs.
-        self.server_data[guild.id].closed_player = (player, saved_entries)
+        saved_entries = self._keep_songs(player, guild)
         await self.disconnect_voice_client(guild)
         await asyncio.sleep(1)
 
