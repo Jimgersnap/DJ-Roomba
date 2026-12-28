@@ -27,10 +27,14 @@ except Exception as e1:
             )
         except Exception as e2:
             print(
-                "\n\nSomething failed.\nYou need the pip package named: windows-curses\n"
-                "Try to install it with pip and any python verion supported by DJ-Roomba.\n\n"
+                f"\n\nThis tool can't start:  {e2}\n"
+                "It needs the pip package windows-curses, which may not exist yet for your\n"
+                f"version of Python ({sys.version.split()[0]}).\n\n"
+                "You can edit the settings without this tool. Open the file\n"
+                "  config\\options.ini\n"
+                "in a text editor, and set at least the Token. If the file does not exist,\n"
+                "copy config\\example_options.ini to that name first.\n"
             )
-            raise e2 from e1
         sys.exit(1)
     raise e1
 

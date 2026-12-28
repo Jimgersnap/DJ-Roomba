@@ -1,7 +1,10 @@
 """Starts the real configure tool in a terminal and presses its keys."""
 
+import contextlib
+import io
 import os
 import pathlib
+import runpy
 import select
 import shutil
 import subprocess
@@ -9,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 try:
     import pty
@@ -19,6 +23,17 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENTER, ESCAPE, RIGHT, UP, DOWN = "\n", "\x1b", "\x1bOC", "\x1bOA", "\x1bOB"
 F2, F5, F7, F8 = "\x1bOQ", "\x1b[15~", "\x1b[18~", "\x1b[19~"
 PERMISSIONS, ALIASES, SERVERS = ([RIGHT] * n + [ENTER] for n in (1, 2, 3))
+
+
+class WindowsTest(unittest.TestCase):
+    def test_missing_curses_is_explained(self) -> None:
+        failed = subprocess.CalledProcessError(1, "pip")
+        shown = io.StringIO()
+        with patch("sys.platform", "win32"), patch.dict("sys.modules", curses=None):
+            with patch("subprocess.check_call", side_effect=failed):
+                with contextlib.redirect_stdout(shown), self.assertRaises(SystemExit):
+                    runpy.run_path(str(ROOT / "configure.py"))
+        self.assertIn("config\\options.ini", shown.getvalue())
 
 
 @unittest.skipUnless(pty, "needs a unix terminal")
