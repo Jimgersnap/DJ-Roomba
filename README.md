@@ -53,6 +53,8 @@ Stop the bot, then run `./update.sh` on Linux/macOS or `update.bat` on Windows. 
 
 **Windows, version 2.1.0 or older:** run `update.bat` twice. The first run removes the FFmpeg programs that came with the bot and then stops with an error. The second run downloads FFmpeg.
 
+**Version 2.1.0 or older:** check `config/permissions.ini` after the update. If `CommandBlacklist` below `[Default]` is empty, everyone can use admin commands like `shutdown`. Replace that line with the one from [`config/example_permissions.ini`](./config/example_permissions.ini).
+
 ## Tests
 
 ```

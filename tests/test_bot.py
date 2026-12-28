@@ -432,6 +432,20 @@ class SettingsTest(BotTestCase):
         await self.bot.cmd_config(None, "set", ["BindToChannels", "<#7>"])
         self.assertEqual(self.bot.config.bound_channels, {7})
 
+    async def test_warning_when_everyone_can_use_admin_commands(self) -> None:
+        file = pathlib.Path("old_permissions.ini")
+        self.addCleanup(file.unlink)
+        for option, open_commands in (
+            ("CommandBlacklist =", "config restart setperms shutdown"),
+            ("CommandBlacklist = config setperms shutdown", "restart"),
+            ("CommandWhitelist = play skip", ""),
+        ):
+            file.write_text(f"[Default]\n{option}\n", encoding="utf8")
+            with patch("musicbot.permissions.log.warning") as warning:
+                Permissions(file)
+            shown = [call.args[1]["commands"] for call in warning.call_args_list]
+            self.assertEqual(shown, [open_commands] if open_commands else [])
+
     async def test_save_permissions_that_are_not_in_the_file(self) -> None:
         permissions = self.bot.permissions
         file = pathlib.Path("short_permissions.ini")

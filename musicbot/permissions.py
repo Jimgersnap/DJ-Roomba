@@ -182,6 +182,25 @@ class Permissions:
                     fmt_args={"raw_error": e},
                 ) from e
 
+        # the example file of version 2.1.0 and older did not deny any command.
+        open_commands = [
+            command
+            for command in ("config", "restart", "setperms", "shutdown")
+            if self.default_group.can_use_command(command)
+        ]
+        if open_commands:
+            log.warning(
+                "Everyone can use these admin commands:  %(commands)s\n"
+                "To deny them, open this file:\n"
+                "  %(perms_file)s\n"
+                "and replace the CommandBlacklist line below [Default] with the one from:\n"
+                "  config/example_permissions.ini",
+                {
+                    "commands": " ".join(open_commands),
+                    "perms_file": self.perms_file,
+                },
+            )
+
     def _generate_default_group(self, name: str) -> "PermissionGroup":
         """Generate a group with `name` using PermissionDefaults."""
         return PermissionGroup(name, self, PermissionsDefaults)
