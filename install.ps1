@@ -301,6 +301,9 @@ foreach ($command in "python", "py -3")
     }
 }
 
+if (-Not $PYTHON) {
+    ErrorExit "DJ-Roomba needs Python 3.10 or newer. Install it from https://www.python.org and run this installer again."
+}
 "Using $PYTHON to install and run MusicBot..."
 ""
 Invoke-Expression "$PYTHON -m pip install --upgrade -r requirements.txt"
