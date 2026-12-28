@@ -2898,34 +2898,20 @@ class Blocklist:
 
         return False
 
-    def append_items(
-        self,
-        items: Iterable[str],
-        comment: str = "",
-        spacer: str = "\t\t%s ",
-    ) -> bool:
+    def append_items(self, items: Iterable[str]) -> bool:
         """
         Appends the given `items` to the block list file.
-
-        :param: items:  An iterable of strings to be appended.
-        :param: comment:  An optional comment added to each new item.
-        :param: spacer:
-            A format string for placing comments, where %s is replaced with the
-            comment character used by this block list.
 
         :returns: True if updating is successful.
         """
         try:
-            space = ""
-            if comment:
-                space = spacer.format(self._comment_char)
             text = self._blocklist_file.read_bytes()
             with open(self._blocklist_file, "a", encoding="utf8") as f:
                 # a file edited by hand may not end with a new line.
                 if text and not text.endswith(b"\n"):
                     f.write("\n")
                 for item in items:
-                    f.write(f"{item}{space}{comment}\n")
+                    f.write(f"{item}\n")
                     self.items.add(item)
             return True
         except (OSError, UnicodeError):
