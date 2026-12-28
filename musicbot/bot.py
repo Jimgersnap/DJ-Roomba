@@ -2635,6 +2635,8 @@ class MusicBot(discord.Client):
         """
         if self.on_ready_count > 0:
             log.debug("Event on_ready has fired %s times", self.on_ready_count)
+        # a new session starts without a status.
+        self.last_status = None
         self.create_task(self._on_ready_call_later(), name="MB_PostOnReady")
 
     async def _on_ready_call_later(self) -> None:

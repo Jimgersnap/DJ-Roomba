@@ -682,6 +682,20 @@ class ReadyTest(BotTestCase):
         self.assertTrue(bot.can_listen_in(self.guild, 5))
         self.assertFalse(bot.can_listen_in(self.guild, 6))
 
+    async def test_each_session_gets_the_status(self) -> None:
+        bot: Any = self.bot
+        del bot.update_now_playing_status  # use the real one.
+        bot.config.status_message = "Type !play"
+        bot.change_presence = AsyncMock()
+        bot._auto_join_channels = AsyncMock()
+        sleep = asyncio.sleep
+        with patch("asyncio.sleep", AsyncMock()):
+            for session in (1, 2):
+                await bot._on_ready_always()
+                for _ in range(5):
+                    await sleep(0)
+                self.assertEqual(bot.change_presence.await_count, session)
+
 
 class AutoJoinTest(BotTestCase):
     async def test_one_failure_does_not_stop_the_others(self) -> None:
