@@ -70,6 +70,14 @@ class AutoPlaylist(UserList[str]):
                 self.data = []
                 self._is_loaded = False
                 return
+            except UnicodeError:
+                log.error(
+                    "Auto playlist was not loaded, save the file as UTF-8:  %s",
+                    self._file,
+                )
+                self.data = []
+                self._is_loaded = False
+                return
             self._is_loaded = True
 
     def _read_playlist(self) -> List[str]:
@@ -82,7 +90,8 @@ class AutoPlaylist(UserList[str]):
 
         # Read in the file and add non-comments to the playlist.
         playlist: List[str] = []
-        with open(self._file, "r", encoding="utf8") as fh:
+        # some editors add an invisible mark, which "utf-8-sig" removes.
+        with open(self._file, "r", encoding="utf-8-sig") as fh:
             for line in fh:
                 line = line.strip()
                 if not line or line.startswith(comment_char):
@@ -129,7 +138,7 @@ class AutoPlaylist(UserList[str]):
             # read the original file in and update lines with the URL.
             # this is done to preserve the comments and formatting.
             try:
-                lines = self._file.read_text(encoding="utf8").split("\n")
+                lines = self._file.read_text(encoding="utf-8-sig").split("\n")
                 text = "\n".join(
                     f"# Removed # {x.strip()}" if x.strip() in all_tracks else x
                     for x in lines
@@ -205,7 +214,7 @@ class AutoPlaylist(UserList[str]):
                 # read the original file in and update lines with the URL.
                 # this is done to preserve the comments and formatting.
                 try:
-                    data = self._file.read_text(encoding="utf8").split("\n")
+                    data = self._file.read_text(encoding="utf-8-sig").split("\n")
                     data = [_filter_replace(x, song_subject) for x in data]
                     text = "\n".join(data)
                     write_file(self._file, text)
@@ -246,7 +255,7 @@ class AutoPlaylist(UserList[str]):
                         lines.append(f"\n{song_subject}\n")
                     fh.seek(0)
                     fh.writelines(lines)
-            except (OSError, PermissionError, FileNotFoundError):
+            except (OSError, UnicodeError):
                 log.exception("Failed to save playlist file:  %s", self._file)
 
 

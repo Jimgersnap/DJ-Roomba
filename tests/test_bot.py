@@ -35,6 +35,7 @@ from .helpers import (
     MusicBot,
     MusicPlayerState,
     Permissions,
+    SongBlocklist,
     Spotify,
     SpotifyPlaylist,
     UserBlocklist,
@@ -385,6 +386,22 @@ class BlocklistTest(BotTestCase):
         self.assertEqual(UserBlocklist(file).items, {"111111", "222222"})
         UserBlocklist(file).remove_items(["222222"])
         self.assertEqual(file.read_text(encoding="utf8"), "111111\n")
+
+    async def test_files_from_windows_editors(self) -> None:
+        file = pathlib.Path("config/test_blocklist.txt")
+        file.write_text("first\nsecond\n", encoding="utf-8-sig")
+        blocklist = SongBlocklist(file)
+        self.assertEqual(blocklist.items, {"first", "second"})
+        blocklist.remove_items(["first"])
+        self.assertEqual(file.read_bytes(), b"second\n")
+
+        # other encodings are reported, and do not stop the bot.
+        file.write_bytes(b"\xfcber\n")
+        with patch("musicbot.config.log") as log:
+            blocklist = SongBlocklist(file)
+        self.assertIn("UTF-8", log.error.call_args.args[0])
+        blocklist.append_items(["third"])
+        self.assertTrue(blocklist.is_blocked("third"))
 
 
 class GuildTest(BotTestCase):
@@ -771,6 +788,22 @@ class AutoPlaylistTest(BotTestCase):
             file.read_text(encoding="utf8"),
             "# my songs\n# Removed # song1\n# Removed # song2\n",
         )
+
+    async def test_files_from_windows_editors(self) -> None:
+        file = pathlib.Path("config/playlists/windows.txt")
+        file.parent.mkdir(exist_ok=True)
+        file.write_text("song1\nsong2\n", encoding="utf-8-sig")
+        playlist = self.bot.playlist_mgr.get_playlist("windows.txt")
+        await playlist.load()
+        self.assertEqual(list(playlist), ["song1", "song2"])
+        await playlist.remove_track("song1", delete_from_ap=True)
+        self.assertEqual(file.read_bytes(), b"# Removed # song1\nsong2\n")
+
+        # other encodings do not raise, and the file is kept.
+        file.write_bytes(b"\xfcber\n")
+        await playlist.load(force=True)
+        await playlist.add_track("song3")
+        self.assertEqual(file.read_bytes(), b"\xfcber\n")
 
     async def test_playlist_name_with_capitals(self) -> None:
         folder = pathlib.Path("config/playlists")

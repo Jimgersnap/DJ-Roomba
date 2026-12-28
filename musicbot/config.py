@@ -2816,7 +2816,8 @@ class Blocklist:
             return False
 
         try:
-            with open(self._blocklist_file, "r", encoding="utf8") as f:
+            # some editors add an invisible mark, which "utf-8-sig" removes.
+            with open(self._blocklist_file, "r", encoding="utf-8-sig") as f:
                 for line in f:
                     line = line.strip()
 
@@ -2836,6 +2837,11 @@ class Blocklist:
                 "Could not load block list from file:  %s",
                 self._blocklist_file,
                 exc_info=True,
+            )
+        except UnicodeError:
+            log.error(
+                "Block list was not loaded, save the file as UTF-8:  %s",
+                self._blocklist_file,
             )
 
         return False
@@ -2864,10 +2870,10 @@ class Blocklist:
             space = ""
             if comment:
                 space = spacer.format(self._comment_char)
-            text = self._blocklist_file.read_text(encoding="utf8")
+            text = self._blocklist_file.read_bytes()
             with open(self._blocklist_file, "a", encoding="utf8") as f:
                 # a file edited by hand may not end with a new line.
-                if text and not text.endswith("\n"):
+                if text and not text.endswith(b"\n"):
                     f.write("\n")
                 for item in items:
                     f.write(f"{item}{space}{comment}\n")
@@ -2895,7 +2901,7 @@ class Blocklist:
         try:
             # read the original file in and remove lines with our items.
             # this is done to preserve the comments and formatting.
-            text = self._blocklist_file.read_text(encoding="utf8")
+            text = self._blocklist_file.read_text(encoding="utf-8-sig")
             lines = text.removesuffix("\n").split("\n")
             kept = ""
             for line in lines:

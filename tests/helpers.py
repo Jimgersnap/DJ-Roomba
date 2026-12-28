@@ -47,6 +47,7 @@ from musicbot.config import (  # noqa: E402, F401
     Config,
     ConfigDefaults,
     ExtendedConfigParser,
+    SongBlocklist,
     UserBlocklist,
 )
 from musicbot.constructs import GuildSpecificData  # noqa: E402, F401
