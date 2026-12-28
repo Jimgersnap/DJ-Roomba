@@ -391,7 +391,7 @@ class PermissionGroup:
                 "List of command names allowed for use, separated by spaces.\n"
                 "Sub-command access can be controlled by adding _ and the sub-command name.\n"
                 "That is `config_set` grants only the `set` sub-command of the config command.\n"
-                "This option overrides CommandBlacklist if set.\n"
+                "Commands that are also in CommandBlacklist are still denied.\n"
             ),
             empty_display_val="(All allowed)",
         )
@@ -403,7 +403,7 @@ class PermissionGroup:
             getter="getstrset",
             comment=_Dd(
                 "List of command names denied from use, separated by spaces.\n"
-                "Will not work if CommandWhitelist is set!"
+                "They are denied even if they are in CommandWhitelist."
             ),
             empty_display_val="(None denied)",
         )
@@ -414,8 +414,7 @@ class PermissionGroup:
             getter="getboolean",
             default=defaults.advanced_commandlists,
             comment=_Dd(
-                "When enabled, CommandBlacklist and CommandWhitelist are used together.\n"
-                "Only commands in the whitelist are allowed, however sub-commands may be denied by the blacklist.\n"
+                "When enabled, a sub-command in CommandWhitelist is allowed even if its command is in CommandBlacklist.\n"
             ),
         )
         self.ignore_non_voice = self._mgr.register.init_option(
