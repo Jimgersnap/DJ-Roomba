@@ -44,6 +44,7 @@ from .helpers import (
     MusicPlayer,
     MusicPlayerState,
     Permissions,
+    PermissionsDefaults,
     SongBlocklist,
     Spotify,
     SpotifyPlaylist,
@@ -587,6 +588,40 @@ class SettingsTest(BotTestCase):
         await self.bot.cmd_setperms(None, ["DJ"], "save")
         saved = Permissions(permissions.perms_file).groups["DJ"]
         self.assertEqual(saved.extractors, set())
+
+    async def test_new_group_cannot_use_admin_commands(self) -> None:
+        permissions = self.bot.permissions
+        self.addCleanup(
+            permissions.perms_file.write_bytes, permissions.perms_file.read_bytes()
+        )
+        self.addCleanup(permissions.remove_group, "New")
+        await self.bot.cmd_setperms(None, ["New"], "add")
+        group = permissions.groups["New"]
+        self.assertFalse(group.can_use_command("shutdown"))
+        self.assertTrue(group.can_use_command("play"))
+        await self.bot.cmd_setperms(None, ["New", "CommandBlacklist", "play"], "set")
+        self.assertTrue(group.can_use_command("shutdown"))
+        await self.bot.cmd_setperms(None, ["New", "CommandBlacklist"], "set")
+        self.assertFalse(group.can_use_command("shutdown"))
+
+        file = pathlib.Path("group_permissions.ini")
+        self.addCleanup(file.unlink)
+        for line, allowed in (("", False), ("CommandBlacklist =", True)):
+            file.write_text(f"[New]\nMaxSongs = 1\n{line}\n", encoding="utf8")
+            loaded = Permissions(file)
+            self.assertEqual(loaded.groups["New"].can_use_command("shutdown"), allowed)
+            # an emptied list is still empty after it is saved.
+            loaded.groups["New"].command_blacklist = set()
+            self.assertTrue(loaded.save_group("New"))
+            saved = Permissions(file).groups["New"]
+            self.assertTrue(saved.can_use_command("shutdown"))
+
+        example = Permissions(ROOT / "config/example_permissions.ini")
+        self.assertEqual(
+            example.default_group.command_blacklist,
+            PermissionsDefaults.command_blacklist,
+        )
+        self.assertTrue(example.groups["MusicMaster"].can_use_command("shutdown"))
 
     async def test_warning_when_everyone_can_use_admin_commands(self) -> None:
         file = pathlib.Path("old_permissions.ini")

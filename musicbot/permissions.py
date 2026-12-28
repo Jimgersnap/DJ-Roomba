@@ -35,7 +35,30 @@ class PermissionsDefaults:
     """
 
     command_whitelist: Set[str] = set()
-    command_blacklist: Set[str] = set()
+    # the commands that manage the bot itself, as in the example permissions.
+    command_blacklist: Set[str] = {
+        "autoplaylist_add",
+        "autoplaylist_clear",
+        "autoplaylist_remove",
+        "autoplaylist_set",
+        "blockuser",
+        "blocksong",
+        "cache",
+        "config",
+        "language",
+        "leaveserver",
+        "pldump",
+        "resetplaylist",
+        "restart",
+        "setalias",
+        "setavatar",
+        "setcookies",
+        "setname",
+        "setnick",
+        "setperms",
+        "setprefix",
+        "shutdown",
+    }
     advanced_commandlists: bool = False
     ignore_non_voice: Set[str] = set()
     grant_to_roles: Set[int] = set()
@@ -412,10 +435,11 @@ class PermissionGroup:
             option="CommandBlacklist",
             dest="command_blacklist",
             default=defaults.command_blacklist,
-            getter="getstrset",
+            getter="getcmdset",
             comment=_Dd(
                 "List of command names denied from use, separated by spaces.\n"
                 "They are denied even if they are in CommandWhitelist.\n"
+                "Without this line, the commands that manage the bot itself are denied. When empty, no command is denied.\n"
                 "Slash commands use the prefix command names:  clear for /clearqueue, remove for /removequeue, shuffle for /shufflequeue.\n"
             ),
             empty_display_val="(None denied)",
@@ -814,6 +838,8 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
                 )
 
             conf_value = getattr(group, option.dest)
+        if option.option == "CommandBlacklist":
+            conf_value = sorted(conf_value)  # type: ignore[arg-type,type-var,assignment]
         # apply a sort to the extractors.
         if option.option == "Extractors":
             conf_value = sorted(list(conf_value))  # type: ignore[arg-type,type-var,assignment]

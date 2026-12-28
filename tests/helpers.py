@@ -56,7 +56,10 @@ from musicbot.config import (  # noqa: E402, F401
 from musicbot.constructs import GuildSpecificData  # noqa: E402, F401
 from musicbot.downloader import Downloader, YtdlpResponseDict  # noqa: E402, F401
 from musicbot.entry import LocalFilePlaylistEntry  # noqa: E402
-from musicbot.permissions import Permissions  # noqa: E402, F401
+from musicbot.permissions import (  # noqa: E402, F401
+    Permissions,
+    PermissionsDefaults,
+)
 from musicbot.player import MusicPlayer, MusicPlayerState  # noqa: E402
 from musicbot.playlist import Playlist  # noqa: E402
 from musicbot.spotify import Spotify, SpotifyPlaylist  # noqa: E402, F401

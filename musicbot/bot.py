@@ -7491,6 +7491,8 @@ class MusicBot(discord.Client):
                 "Doing set on %(option)s with value: %(value)s",
                 {"option": opt, "value": value_arg},
             )
+            if not value_arg:
+                value_arg = self.permissions.register.to_ini(opt, use_default=True)
             async with self.aiolocks["permission_update"]:
                 updated = self.permissions.update_option(opt, value_arg)
             if not updated:

@@ -2149,7 +2149,7 @@ class ConfigOptionRegistry:
         if getter == "getboolean":
             return "yes" if conf_value else "no"
 
-        if getter in ["getstrset", "getidset"] and isinstance(conf_value, (list, set)):
+        if getter in ["getstrset", "getcmdset", "getidset"] and isinstance(conf_value, (list, set)):
             return ", ".join(str(x) for x in conf_value)
 
         if getter == "getdatasize" and isinstance(conf_value, int):
@@ -2644,6 +2644,19 @@ class ExtendedConfigParser(configparser.ConfigParser):
         if not val and fallback:
             return set(fallback)
         return set(x for x in val.replace(",", " ").split())
+
+    def getcmdset(
+        self,
+        section: str,
+        key: str,
+        fallback: Set[str],
+        raw: bool = False,
+        vars: ConfVars = None,  # pylint: disable=redefined-builtin
+    ) -> Set[str]:
+        """Like getstrset, but an empty value is an empty set and not the fallback."""
+        if not self.has_option(section, key):
+            return set(fallback)
+        return self.getstrset(section, key, fallback=set(), raw=raw, vars=vars)
 
 
 class ConfigRenameManager:
