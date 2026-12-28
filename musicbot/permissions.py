@@ -116,6 +116,10 @@ class Permissions:
 
         if not self.config.read(self.perms_file):
             example_file = PermissionsDefaults.example_perms_file
+            if not example_file.is_file():
+                # with --write-dir, the example is only in the install folder.
+                install_dir = pathlib.Path(__file__).resolve().parent.parent
+                example_file = install_dir / EXAMPLE_PERMS_FILE
             if example_file.is_file():
                 log.warning(
                     "Permissions file not found, copying from:  %s",

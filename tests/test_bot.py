@@ -446,6 +446,15 @@ class SettingsTest(BotTestCase):
             shown = [call.args[1]["commands"] for call in warning.call_args_list]
             self.assertEqual(shown, [open_commands] if open_commands else [])
 
+    async def test_new_permissions_file_in_another_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp)
+            defaults = "musicbot.permissions.PermissionsDefaults.example_perms_file"
+            with patch(defaults, folder / "example_permissions.ini"):
+                permissions = Permissions(folder / "permissions.ini")
+        self.assertIn("DJ", permissions.groups)
+        self.assertFalse(permissions.default_group.can_use_command("shutdown"))
+
     async def test_save_permissions_that_are_not_in_the_file(self) -> None:
         permissions = self.bot.permissions
         file = pathlib.Path("short_permissions.ini")
