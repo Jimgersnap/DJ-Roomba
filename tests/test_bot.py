@@ -666,6 +666,15 @@ class SearchTest(BotTestCase):
             self.assertEqual(answer.description, "No videos found.")
 
 
+class StartTest(BotTestCase):
+    async def test_missing_intents_are_explained(self) -> None:
+        bot: Any = self.bot
+        bot._setup_windows_signal_handler = MagicMock()
+        bot.start = AsyncMock(side_effect=discord.PrivilegedIntentsRequired(None))
+        with self.assertRaisesRegex(exceptions.HelpfulError, "Message Content Intent"):
+            await bot.run_musicbot()
+
+
 class StatusTest(BotTestCase):
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()

@@ -21,7 +21,7 @@ The name fits this bot on two levels. Like Tom's Roomba, it quietly cleans up af
 
 ## Setup
 
-1. Create a bot application at the [Discord Developer Portal](https://discord.com/developers/applications) and copy your bot token.
+1. Create a bot application at the [Discord Developer Portal](https://discord.com/developers/applications) and copy your bot token. On the **Bot** page, turn on **Server Members Intent** and **Message Content Intent**. The bot can't start without them.
 2. Clone this repository:
    ```
    git clone https://github.com/Jimgersnap/DJ-Roomba.git

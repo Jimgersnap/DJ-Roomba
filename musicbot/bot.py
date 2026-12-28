@@ -2348,6 +2348,22 @@ class MusicBot(discord.Client):
                 # fmt: on
             ) from e
 
+        except discord.errors.PrivilegedIntentsRequired as e:
+            raise exceptions.HelpfulError(
+                # fmt: off
+                "Discord did not allow the bot to start!\n"
+                "\n"
+                "Problem:\n"
+                "  DJ-Roomba needs permission to read messages and to see members.\n"
+                "\n"
+                "Solution:\n"
+                "  Go to https://discord.com/developers/applications and open your bot.\n"
+                "  On the page \"Bot\", turn on these two switches and save:\n"
+                "    Server Members Intent\n"
+                "    Message Content Intent"
+                # fmt: on
+            ) from e
+
         finally:
             # Shut down the thread pool executor.
             log.info("Waiting for download threads to finish up...")
