@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Type, Union
 import configupdater
 import discord
 
-from . import write_path
+from . import bundled_path, write_path
 from .config import ConfigOption, ConfigOptionRegistry, ExtendedConfigParser, RegTypes
 from .constants import (
     DEFAULT_OWNER_GROUP_NAME,
@@ -115,11 +115,7 @@ class Permissions:
         self.groups: Dict[str, PermissionGroup] = {}
 
         if not self.config.read(self.perms_file):
-            example_file = PermissionsDefaults.example_perms_file
-            if not example_file.is_file():
-                # with --write-dir, the example is only in the install folder.
-                install_dir = pathlib.Path(__file__).resolve().parent.parent
-                example_file = install_dir / EXAMPLE_PERMS_FILE
+            example_file = bundled_path(EXAMPLE_PERMS_FILE)
             if example_file.is_file():
                 log.warning(
                     "Permissions file not found, copying from:  %s",

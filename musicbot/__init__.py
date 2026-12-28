@@ -59,3 +59,14 @@ def write_path(path: Union[str, pathlib.Path]) -> pathlib.Path:
     if BASE_WRITE_PATH:
         return pathlib.Path(BASE_WRITE_PATH).resolve().joinpath(path)
     return pathlib.Path(path).resolve()
+
+
+def bundled_path(path: Union[str, pathlib.Path]) -> pathlib.Path:
+    """
+    Get the path of a file that comes with the bot. With --write-dir, such files
+    are only in the install folder, unless the user has copied them.
+    """
+    own_path = write_path(path)
+    if own_path.is_file():
+        return own_path
+    return pathlib.Path(__file__).resolve().parent.parent.joinpath(path)

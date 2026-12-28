@@ -22,12 +22,13 @@ import discord
 from aiohttp import web
 from yt_dlp.utils import DownloadError, UnsupportedError
 
-from musicbot import exceptions
+from musicbot import exceptions, write_path
 from musicbot.constants import DISCORD_MSG_CHAR_LIMIT
 from musicbot.constructs import Response
 
 from .helpers import (
     ROOT,
+    Aliases,
     BotTestCase,
     Config,
     ConfigDefaults,
@@ -446,14 +447,20 @@ class SettingsTest(BotTestCase):
             shown = [call.args[1]["commands"] for call in warning.call_args_list]
             self.assertEqual(shown, [open_commands] if open_commands else [])
 
-    async def test_new_permissions_file_in_another_folder(self) -> None:
+    async def test_new_files_in_another_folder(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             folder = pathlib.Path(tmp)
-            defaults = "musicbot.permissions.PermissionsDefaults.example_perms_file"
-            with patch(defaults, folder / "example_permissions.ini"):
+            with patch("musicbot.BASE_WRITE_PATH", tmp):
                 permissions = Permissions(folder / "permissions.ini")
+                aliases = Aliases(folder / "aliases.json", ["play"])
         self.assertIn("DJ", permissions.groups)
         self.assertFalse(permissions.default_group.can_use_command("shutdown"))
+        self.assertEqual(aliases.from_alias("p"), ("play", ""))
+
+    async def test_aliases_are_in_the_folder_of_the_other_settings(self) -> None:
+        self.assertEqual(
+            self.bot.aliases.aliases_file, write_path("config/aliases.json")
+        )
 
     async def test_save_permissions_that_are_not_in_the_file(self) -> None:
         permissions = self.bot.permissions

@@ -5,6 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, DefaultDict, Dict, List, Tuple
 
+from . import bundled_path, write_path
 from .constants import DEFAULT_COMMAND_ALIAS_FILE, EXAMPLE_COMMAND_ALIAS_FILE
 from .exceptions import HelpfulError
 from .utils import write_file
@@ -47,10 +48,13 @@ class Aliases:
 
         # find aliases file
         if not self.aliases_file.is_file():
-            example_aliases = Path(EXAMPLE_COMMAND_ALIAS_FILE)
-            if example_aliases.is_file():
-                shutil.copy(str(example_aliases), str(self.aliases_file))
-                log.warning("Aliases file not found, copying example_aliases.json")
+            # version 2.1.0 and older kept the aliases in the install folder.
+            source = bundled_path(DEFAULT_COMMAND_ALIAS_FILE)
+            if not source.is_file():
+                source = bundled_path(EXAMPLE_COMMAND_ALIAS_FILE)
+            if source.is_file():
+                shutil.copy(source, self.aliases_file)
+                log.warning("Aliases file not found, copying from:  %s", source)
             else:
                 raise HelpfulError(
                     # fmt: off
@@ -235,6 +239,6 @@ class Aliases:
 
 
 class AliasesDefault:
-    aliases_file: Path = Path(DEFAULT_COMMAND_ALIAS_FILE)
+    aliases_file: Path = write_path(DEFAULT_COMMAND_ALIAS_FILE)
     aliases_seed: RawAliasJSON = {}
     complex_aliases: AliasesDict = {}

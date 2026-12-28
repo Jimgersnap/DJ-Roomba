@@ -23,7 +23,7 @@ OWNER_ID = 1
 
 # The bot writes config and data files, so give it a folder of its own.
 # It picks its paths on import, and must not touch the real config.
-if "musicbot.config" in sys.modules:
+if {"musicbot.config", "musicbot.aliases"} & set(sys.modules):
     raise RuntimeError("Use:  python -m unittest discover -t . tests")
 _TMP = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
 os.chdir(_TMP.name)
@@ -42,6 +42,7 @@ logging.disable(logging.CRITICAL)
 I18n._i18n_compiled = True  # the tests use the English source text.
 I18n()
 
+from musicbot.aliases import Aliases  # noqa: E402, F401
 from musicbot.bot import MusicBot  # noqa: E402
 from musicbot.config import (  # noqa: E402, F401
     Config,
