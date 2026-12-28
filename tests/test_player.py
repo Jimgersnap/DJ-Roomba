@@ -750,6 +750,30 @@ class QueuePageTest(BotTestCase):
             reaction = MagicMock(emoji=emoji, message=message)
             self.assertEqual(check(reaction, self.user), expected)
 
+    async def test_fast_click(self) -> None:
+        """A click counts while the bot still adds the other emojis."""
+        bot: Any = self.bot
+        bot._connection.user = MagicMock(spec=discord.ClientUser, id=99)
+        message = AsyncMock(spec=discord.Message, id=1)
+
+        async def add_reaction(emoji: str) -> None:
+            reaction = MagicMock(emoji=emoji, message=message)
+            bot.dispatch("reaction_add", reaction, bot.user)
+            if emoji == EMOJI_NEXT_ICON:
+                bot.dispatch("reaction_add", reaction, self.user)
+            await asyncio.sleep(0.01)
+
+        message.add_reaction.side_effect = add_reaction
+        bot.safe_send_message = AsyncMock(return_value=message)
+        bot.safe_edit_message = AsyncMock(return_value=None)
+        player = self.make_player("now", *"ABCDEFGHIJKL")
+        bot.config.delete_delay_long = 0.5
+        with self.assertRaises(exceptions.CommandError):  # there is no new message.
+            await bot.cmd_queue(None, MagicMock(), player)
+        page = bot.safe_edit_message.await_args.args[1]
+        self.assertIn("Page 2/2", page.description)
+        self.assertEqual(message.add_reaction.await_count, 2)
+
     async def test_arrows_wrap_around(self) -> None:
         self.assertEqual(
             await self.pages("1", 20, EMOJI_NEXT_ICON, EMOJI_NEXT_ICON),

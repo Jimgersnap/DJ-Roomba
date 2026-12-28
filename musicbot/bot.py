@@ -20,6 +20,7 @@ from io import BytesIO, StringIO
 from typing import (
     TYPE_CHECKING,
     Any,
+    Callable,
     DefaultDict,
     Dict,
     List,
@@ -2180,6 +2181,32 @@ class MusicBot(discord.Client):
             )
 
         return None
+
+    async def _wait_for_click(
+        self,
+        message: discord.Message,
+        emojis: List[str],
+        check: Callable[[discord.Reaction, discord.Member], bool],
+        timeout: float,
+    ) -> str:
+        """
+        Add `emojis` to a message, and return the emoji that a user clicked.
+
+        :raises: asyncio.TimeoutError  If nobody clicked in time.
+        """
+        # Adding emojis is slow, so listen first or a fast click is lost.
+        click = asyncio.ensure_future(
+            self.wait_for("reaction_add", timeout=timeout, check=check)
+        )
+        try:
+            for emoji in emojis:
+                if click.done():
+                    break
+                await message.add_reaction(emoji)
+            reaction, _user = await click
+            return str(reaction.emoji)
+        finally:
+            click.cancel()
 
     async def _wait_delete_msg(
         self, message: discord.Message, after: Union[int, float]
@@ -4531,9 +4558,6 @@ class MusicBot(discord.Client):
                 )
                 return
 
-            for r in [EMOJI_CHECK_MARK_BUTTON, EMOJI_CROSS_MARK_BUTTON]:
-                await msg.add_reaction(r)
-
             def _check_react(reaction: discord.Reaction, user: discord.Member) -> bool:
                 return (
                     msg == reaction.message
@@ -4543,10 +4567,13 @@ class MusicBot(discord.Client):
                 )
 
             try:
-                reaction, _user = await self.wait_for(
-                    "reaction_add", timeout=60, check=_check_react
+                emoji = await self._wait_for_click(
+                    msg,
+                    [EMOJI_CHECK_MARK_BUTTON, EMOJI_CROSS_MARK_BUTTON],
+                    _check_react,
+                    timeout=60,
                 )
-                if reaction.emoji == EMOJI_CHECK_MARK_BUTTON:
+                if emoji == EMOJI_CHECK_MARK_BUTTON:
                     await self._cmd_play(
                         message,
                         player,
@@ -4560,7 +4587,7 @@ class MusicBot(discord.Client):
                         ignore_video_id=ignore_vid,
                     )
                     await self.safe_delete_message(msg)
-                elif reaction.emoji == EMOJI_CROSS_MARK_BUTTON:
+                elif emoji == EMOJI_CROSS_MARK_BUTTON:
                     await self.safe_delete_message(msg)
             except asyncio.TimeoutError:
                 await self.safe_delete_message(msg)
@@ -5231,18 +5258,16 @@ class MusicBot(discord.Client):
                     EMOJI_CROSS_MARK_BUTTON,
                     EMOJI_STOP_SIGN,
                 ]
-                for r in reactions:
-                    await result_message.add_reaction(r)
 
                 try:
-                    reaction, _user = await self.wait_for(
-                        "reaction_add", timeout=60.0, check=check_react
+                    emoji = await self._wait_for_click(
+                        result_message, reactions, check_react, timeout=60
                     )
                 except asyncio.TimeoutError:
                     await self.safe_delete_message(result_message)
                     return None
 
-                if str(reaction.emoji) == EMOJI_CHECK_MARK_BUTTON:  # check
+                if emoji == EMOJI_CHECK_MARK_BUTTON:  # check
                     # play the next and respond, stop the search entry loop.
                     await self.safe_delete_message(result_message)
                     await self.cmd_play(
@@ -5259,7 +5284,7 @@ class MusicBot(discord.Client):
                         _D("Alright, coming right up!", ssd_),
                     )
 
-                if str(reaction.emoji) == EMOJI_CROSS_MARK_BUTTON:  # cross
+                if emoji == EMOJI_CROSS_MARK_BUTTON:  # cross
                     # delete last result and move on to next
                     await self.safe_delete_message(result_message)
                 else:  # stop
@@ -6795,9 +6820,6 @@ class MusicBot(discord.Client):
         prev_page = (page_number - 1) % pages_total
         next_page = (page_number + 1) % pages_total
 
-        for r in [EMOJI_PREV_ICON, EMOJI_NEXT_ICON, EMOJI_CROSS_MARK_BUTTON]:
-            await q_msg.add_reaction(r)
-
         def _check_react(reaction: discord.Reaction, user: discord.Member) -> bool:
             # Do not check for the requesting author, any reaction is valid.
             if not self.user:
@@ -6810,12 +6832,13 @@ class MusicBot(discord.Client):
             )
 
         try:
-            reaction, _user = await self.wait_for(
-                "reaction_add",
+            emoji = await self._wait_for_click(
+                q_msg,
+                [EMOJI_PREV_ICON, EMOJI_NEXT_ICON, EMOJI_CROSS_MARK_BUTTON],
+                _check_react,
                 timeout=self.config.delete_delay_long,
-                check=_check_react,
             )
-            if reaction.emoji == EMOJI_CROSS_MARK_BUTTON:
+            if emoji == EMOJI_CROSS_MARK_BUTTON:
                 await self.safe_delete_message(q_msg)
                 return
 
@@ -6824,7 +6847,7 @@ class MusicBot(discord.Client):
             except discord.Forbidden:
                 log.debug("No permission to clear the reactions of a queue message.")
 
-            page = next_page if reaction.emoji == EMOJI_NEXT_ICON else prev_page
+            page = next_page if emoji == EMOJI_NEXT_ICON else prev_page
             await self._show_queue_page(ssd_, channel, player, page, q_msg)
 
         except asyncio.TimeoutError:
