@@ -6438,7 +6438,10 @@ class MusicBot(discord.Client):
                 default = _D(
                     "By default this option is set to: %(default)s",
                     ssd_,
-                ) % {"default": opt.default}
+                ) % {
+                    "default": self.config.register.to_ini(opt, use_default=True)
+                    or _D("(empty)", ssd_)
+                }
             return Response(
                 _D(
                     "**Option:** `%(config)s`\n%(comment)s\n\n%(default)s",
@@ -6479,14 +6482,13 @@ class MusicBot(discord.Client):
                     "Option `%(option)s` is not editable, value cannot be displayed.",
                     fmt_args={"option": opt},
                 )
-            # TODO: perhaps make use of currently unused display value for empty configs.
-            cur_val, ini_val, disp_val = self.config.register.get_values(opt)
-            cur_val = str(cur_val)
-            ini_val = str(ini_val)
-            if not cur_val:
-                cur_val = " " if not disp_val else disp_val
-            if not ini_val:
-                ini_val = " " if not disp_val else disp_val
+            reg = self.config.register
+            empty = _D("(empty)", ssd_)
+            # show the values as they are written in the INI file.
+            cur_val, ini_val = (
+                reg._value_to_ini(value, opt.getter) or empty
+                for value in reg.get_values(opt)[:2]
+            )
 
             return Response(
                 _D(

@@ -290,6 +290,20 @@ class SettingsTest(BotTestCase):
             response = await self.bot.cmd_setperms(None, ["Default", option], "show")
             self.assertIn(f"Current Value:  `{value}`", response.description)
 
+    async def test_show_config_values(self) -> None:
+        self.bot.config.autojoin_channels = {7}
+        for section, option, value in (
+            ("ChatCommands", "BindToChannels", "(empty)"),
+            ("MusicBot", "AutojoinChannels", "7"),
+            ("Playback", "UseOpusAudio", "yes"),
+        ):
+            response = await self.bot.cmd_config(None, "show", [section, option])
+            self.assertIn(f"Current Value:  `{value}`", response.description)
+        response = await self.bot.cmd_config(
+            None, "help", ["ChatCommands", "BindToChannels"]
+        )
+        self.assertIn("is set to: (empty)", response.description)
+
     async def test_set_permission_with_a_mention(self) -> None:
         for args, expected in (
             (["DJ", "UserList", "<@2>", "<@!3>"], {2, 3}),
