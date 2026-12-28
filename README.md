@@ -47,6 +47,12 @@ The name fits this bot on two levels. Like Tom's Roomba, it quietly cleans up af
 
 See [`config/example_options.ini`](./config/example_options.ini) for all available configuration options.
 
+## Updating
+
+Stop the bot, then run `./update.sh` on Linux/macOS or `update.bat` on Windows. Your settings, playlists and saved queues are kept.
+
+**Windows, version 2.1.0 or older:** run `update.bat` twice. The first run removes the FFmpeg programs that came with the bot and then stops with an error. The second run downloads FFmpeg.
+
 ## Tests
 
 ```
