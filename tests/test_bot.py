@@ -501,6 +501,16 @@ class GuildTest(BotTestCase):
         bot._get_owner_member = MagicMock(return_value=self.owner)
         bot.tree.sync = AsyncMock()
         self.guild.get_member.return_value = None
+        # the member list may be incomplete, and Discord may not answer.
+        reply = MagicMock(status=500)
+        for answer in (self.owner, discord.HTTPException(reply, "x")):
+            self.guild.fetch_member = AsyncMock(side_effect=[answer])
+            await bot.on_guild_join(self.guild)
+        self.guild.leave.assert_not_awaited()
+        bot.config.data_path.joinpath(str(self.guild.id)).rmdir()
+
+        error = discord.NotFound(reply, "Unknown Member")
+        self.guild.fetch_member = AsyncMock(side_effect=error)
         await bot.on_guild_join(self.guild)
         self.guild.leave.assert_awaited_once()
         text = bot.safe_send_message.await_args.args[1].description

@@ -540,6 +540,21 @@ class MusicBot(discord.Client):
         )
         return owner
 
+    async def _is_member(self, guild: discord.Guild, user_id: int) -> bool:
+        """
+        Check if a user is in the guild, even if its member list is not loaded.
+        Assumes that they are, if Discord does not give an answer.
+        """
+        if guild.get_member(user_id):
+            return True
+        try:
+            await guild.fetch_member(user_id)
+        except discord.NotFound:
+            return False
+        except discord.HTTPException:
+            log.warning("Could not check the members of guild:  %s", guild.name)
+        return True
+
     def _get_auto_join_channel(
         self, guild: discord.Guild
     ) -> Optional[VoiceableChannel]:
@@ -2445,14 +2460,12 @@ class MusicBot(discord.Client):
                 if self.config.leavenonowners:
                     if s.unavailable:
                         unavailable_servers += 1
-                    else:
-                        check = s.get_member(owner.id)
-                        if check is None:
-                            await s.leave()
-                            log.info(
-                                "Left %s due to bot owner not found",
-                                s.name,
-                            )
+                    elif not await self._is_member(s, owner.id):
+                        await s.leave()
+                        log.info(
+                            "Left %s due to bot owner not found",
+                            s.name,
+                        )
             if unavailable_servers != 0:
                 log.info(
                     "Not proceeding with checks in %s servers due to unavailability",
@@ -9226,9 +9239,7 @@ class MusicBot(discord.Client):
             # Get the owner so we can notify them of the leave via DM.
             owner = self._get_owner_member()
             if owner:
-                # check for the owner in the guild.
-                check = guild.get_member(owner.id)
-                if check is None:
+                if not await self._is_member(guild, owner.id):
                     await guild.leave()
                     log.info(
                         "Left guild '%s' due to bot owner not found.",
