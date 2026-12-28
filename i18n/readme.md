@@ -197,10 +197,6 @@ The script provides these command line flags:
   Existing translation files will have new strings to translate.  
   This requires the `polib` python package.
 
-- `-A`  
-  Update all missing translations in PO files with Argos-translate machine translations.  
-  This requires the `polib` as well as `argostranslate` and `marko` python packages.  
-
 - `--new [LOCALE]`  
   Create a new language with code LOCALE.  
   This creates folders and PO files ready for translation.  
