@@ -636,6 +636,18 @@ class RepeatTest(BotTestCase):
             self.assertEqual(self.queue_of(player), ["A"])
             self.assertEqual(entry.start_time, 0)
 
+    async def test_seek_needs_a_time(self) -> None:
+        player = self.make_player("A")
+        for text in ("abc", "5 apples", "-", "+-5", "1:", "1:1:1:1"):
+            with self.assertRaises(exceptions.CommandError):
+                await self.bot.cmd_seek(None, self.guild, player, [], text)
+        for text, start in (("+0:20", 25), ("1m 5s", 65), ("1:10.5", 70.5)):
+            self.start_playing(player, player.current_entry)
+            await self.bot.cmd_seek(None, self.guild, player, [], text)
+            entry = player.playlist.entries.popleft()
+            self.assertEqual(entry.start_time, start)
+            self.start_playing(player, entry)
+
     async def test_broken_song_is_not_repeated(self) -> None:
         for mode in ("repeatsong", "loopqueue"):
             for sound in (b"", b"sound"):

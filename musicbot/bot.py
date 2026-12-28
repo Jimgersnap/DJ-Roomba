@@ -98,6 +98,7 @@ from .utils import (
     format_song_duration,
     format_time_to_seconds,
     is_empty_voice_channel,
+    is_time,
     lookup_status,
     mentions_to_ids,
     owner_only,
@@ -4429,6 +4430,12 @@ class MusicBot(discord.Client):
             relative_seek = -1
         if seek_time.startswith("+"):
             relative_seek = 1
+
+        if not is_time(seek_time[1:] if relative_seek else seek_time):
+            raise exceptions.CommandError(
+                "Could not convert `%(input)s` to a valid time in seconds.",
+                fmt_args={"input": seek_time},
+            )
 
         if "." in seek_time:
             try:

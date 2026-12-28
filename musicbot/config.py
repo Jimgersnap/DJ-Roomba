@@ -55,6 +55,7 @@ from .utils import (
     format_size_from_bytes,
     format_size_to_bytes,
     format_time_to_seconds,
+    is_time,
     write_file,
 )
 
@@ -2667,7 +2668,7 @@ class ExtendedConfigParser(configparser.ConfigParser):
         val = self.get(section, key, fallback="", raw=raw, vars=vars).strip()
         if not val and fallback:
             return float(fallback)
-        if val and (val.startswith("-") or not re.search(r"\d", val)):
+        if val and not is_time(val):
             return self._use_default(section, key, val, float(fallback))
         seconds = format_time_to_seconds(val)
         return float(seconds)

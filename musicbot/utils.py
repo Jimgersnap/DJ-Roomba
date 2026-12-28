@@ -410,6 +410,20 @@ def format_size_to_bytes(size_str: str, strict_si: bool = False) -> int:
     return int(float(size_str))
 
 
+def is_time(text: str) -> bool:
+    """
+    Check if format_time_to_seconds() understands all of the `text`.
+    Without this check it ignores unknown words, like in `5 apples`.
+    """
+    unit = r"y(?:ea)?rs?|y|days?|d|h(?:ou)?rs?|h|min(?:ute)?s?|m|sec(?:ond)?s?|s"
+    left, found = re.subn(
+        rf"\d+(?::\d+){{1,2}}(?:\.\d*)?|(?:\d+\.?\d*|\.\d+)\s*(?:{unit})?",
+        " ",
+        text.lower(),
+    )
+    return found > 0 and not re.sub(r"and|[\s,+]", "", left)
+
+
 def format_time_to_seconds(time_str: Union[str, int]) -> int:
     """
     Convert a phrase containing time duration(s) to seconds as int
@@ -424,6 +438,7 @@ def format_time_to_seconds(time_str: Union[str, int]) -> int:
     :param: time_str:  is assumed to contain a time duration as str or int.
 
     :returns:  0 if no time value is recognized, rather than raise a ValueError.
+        Use is_time() first for text that a user typed.
     """
     if isinstance(time_str, int):
         return time_str

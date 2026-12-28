@@ -624,6 +624,7 @@ class SettingsTest(BotTestCase):
             ("Playback", "DefaultVolume", "-50"),
             ("MusicBot", "StorageLimitBytes", "-1GB"),
             ("ChatResponses", "DeleteDelayShort", "-5"),
+            ("ChatResponses", "DeleteDelayShort", "5 apples"),
         ):
             opt = self.bot.config.register.get_config_option(section, option)
             assert opt
