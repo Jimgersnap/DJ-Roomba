@@ -974,6 +974,18 @@ class AddSongTest(BotTestCase):
         self.assertEqual(self.queue_of(player), ["A", "list - #2", "B"])
 
 
+class WaitingTimeTest(BotTestCase):
+    async def test_speed_is_respected(self) -> None:
+        player = self.make_player("A", "B", "C")
+        entries: Any = [player.current_entry, *player.playlist.entries]
+        entries[0].set_playback_speed(2.0)
+        entries[1].set_playback_speed(0.5)
+        # 95 of the 100 seconds are left of the first song.
+        for position, seconds in ((1, 95 / 2), (2, 95 / 2 + 100 / 0.5)):
+            wait = await player.playlist.estimate_time_until(position, player)
+            self.assertEqual(wait.total_seconds(), seconds)
+
+
 class QueuePageTest(BotTestCase):
     async def pages(self, page: str, songs: int, *reactions: str) -> List[str]:
         """Shows the queue at `page`, presses `reactions`, returns what was shown."""
