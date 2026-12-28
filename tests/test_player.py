@@ -446,6 +446,30 @@ class OutageTest(BotTestCase):
             self.assertEqual(play.call_count, 1 if songs else 0)
 
 
+class DownloadTest(BotTestCase):
+    async def test_same_song_is_downloaded_once(self) -> None:
+        cache = self.bot.filecache
+        file = cache.cache_path / "A.opus"
+        self.addCleanup(file.unlink)
+        info = make_info("A", __expected_filename=str(file))
+        info["__header_data"] = {"CONTENT-LENGTH": "4"}
+        running: List[int] = []
+
+        async def extract_info(_url: str, download: bool) -> Any:
+            self.assertTrue(download)
+            running.append(1)
+            await asyncio.sleep(0.01)
+            file.write_bytes(b"song")
+            return info
+
+        self.bot.downloader.extract_info = extract_info  # type: ignore
+        songs = [URLPlaylistEntry(self.make_player().playlist, info) for _ in "ab"]
+        await asyncio.gather(*(song.get_ready_future() for song in songs))
+        self.assertEqual([song.filename for song in songs], [str(file)] * 2)
+        self.assertEqual(len(running), 1)
+        self.assertEqual(len(cache._download_locks), 0)
+
+
 class PreDownloadTest(BotTestCase):
     async def test_song_is_picked_after_the_wait(self) -> None:
         self.bot.config.pre_download_next_song = True

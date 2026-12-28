@@ -7,6 +7,7 @@ import pathlib
 import shutil
 import time
 from typing import TYPE_CHECKING, Dict, List, Set, Tuple
+from weakref import WeakValueDictionary
 
 from . import write_path
 from .constants import DATA_FILE_CACHEMAP, DEFAULT_DATA_DIR
@@ -41,6 +42,11 @@ class AudioFileCache:
         self.auto_playlist_cachemap: Dict[str, str] = {}
         self.cachemap_file_lock: asyncio.Lock = asyncio.Lock()
 
+        # Locks are removed as soon as nobody uses them.
+        self._download_locks: WeakValueDictionary[str, asyncio.Lock] = (
+            WeakValueDictionary()
+        )
+
         if self.config.auto_playlist:
             self.load_autoplay_cachemap()
 
@@ -48,6 +54,10 @@ class AudioFileCache:
     def config(self) -> "Config":
         """The current config. The config command can replace it at any time."""
         return self.bot.config
+
+    def get_download_lock(self, filename: str) -> asyncio.Lock:
+        """Returns the lock to hold while `filename` is downloaded."""
+        return self._download_locks.setdefault(filename, asyncio.Lock())
 
     def get_if_cached(self, filename: str, ignore_ext: bool = True) -> str:
         """

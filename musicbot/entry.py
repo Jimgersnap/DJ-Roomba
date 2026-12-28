@@ -609,31 +609,38 @@ class URLPlaylistEntry(FilePlaylistEntry):
 
             # check and see if the expected file already exists in cache.
             if self.expected_filename:
-                # get an existing cache path if we have one.
-                file_cache_path = self.filecache.get_if_cached(self.expected_filename)
+                # The same song may be in the queue twice, or in two servers.
+                # Two downloads into one file fail, so wait for the first one.
+                async with self.filecache.get_download_lock(self.expected_filename):
+                    # get an existing cache path if we have one.
+                    file_cache_path = self.filecache.get_if_cached(
+                        self.expected_filename
+                    )
 
-                # win a cookie if cache worked but extension was different.
-                if file_cache_path and self.expected_filename != file_cache_path:
-                    log.warning("Download cached with different extension...")
+                    # win a cookie if cache worked but extension was different.
+                    if file_cache_path and self.expected_filename != file_cache_path:
+                        log.warning("Download cached with different extension...")
 
-                # check if cache size matches remote, basic validation.
-                if file_cache_path:
-                    local_size = os.path.getsize(file_cache_path)
-                    remote_size = int(self.info.http_header("CONTENT-LENGTH", 0))
+                    # check if cache size matches remote, basic validation.
+                    if file_cache_path:
+                        local_size = os.path.getsize(file_cache_path)
+                        remote_size = int(self.info.http_header("CONTENT-LENGTH", 0))
 
-                    if local_size != remote_size:
-                        log.debug(
-                            "Local size different from remote size. Re-downloading..."
-                        )
-                        await self._really_download()
+                        if local_size != remote_size:
+                            log.debug(
+                                "Local size different from remote size. Re-downloading..."
+                            )
+                            await self._really_download()
+                        else:
+                            log.debug(
+                                "Download already cached at:  %s", file_cache_path
+                            )
+                            self.filename = file_cache_path
+                            self._is_downloaded = True
+
+                    # nothing cached, time to download for real.
                     else:
-                        log.debug("Download already cached at:  %s", file_cache_path)
-                        self.filename = file_cache_path
-                        self._is_downloaded = True
-
-                # nothing cached, time to download for real.
-                else:
-                    await self._really_download()
+                        await self._really_download()
 
             # check for duration and attempt to extract it if missing.
             if self.duration is None:
