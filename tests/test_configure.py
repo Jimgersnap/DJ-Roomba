@@ -16,7 +16,7 @@ except ImportError:  # Windows
     pty = None  # type: ignore[assignment]
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ENTER, ESCAPE, RIGHT, DOWN = "\n", "\x1b", "\x1bOC", "\x1bOB"
+ENTER, ESCAPE, RIGHT, UP, DOWN = "\n", "\x1b", "\x1bOC", "\x1bOA", "\x1bOB"
 F2, F5, F7, F8 = "\x1bOQ", "\x1b[15~", "\x1b[18~", "\x1b[19~"
 PERMISSIONS, ALIASES, SERVERS = ([RIGHT] * n + [ENTER] for n in (1, 2, 3))
 
@@ -115,6 +115,21 @@ class ConfigureTest(unittest.TestCase):
             text = file.read_text(encoding="utf8")
             self.assertNotEqual(text, old)
             old = text
+
+    def test_long_value(self) -> None:
+        file = self.config / "permissions.ini"
+        ids = [str(10**17 + n) for n in range(12)]
+        old = file.read_text(encoding="utf8")
+        file.write_text(f"{old}\n[Zed]\nUserList = {' '.join(ids)}\n", encoding="utf8")
+        self.size = {"LINES": "24", "COLUMNS": "80"}
+        home, left, backspace, delete = "\x1bOH", "\x1bOD", "\x7f", "\x1b[3~"
+        # change the last number, and remove the first one.
+        keys = (backspace, "7", left, RIGHT, home, *[delete] * 20)
+        self.press(*PERMISSIONS, UP, ENTER, ENTER, *keys, ENTER, F2)
+        saved = file.read_text(encoding="utf8").split("[Zed]")[1]
+        expected = {*ids[1:-1], ids[-1][:-1] + "7"}
+        numbers = saved.split("=")[1].replace(",", " ").split()
+        self.assertEqual(set(numbers), expected)
 
     def test_failed_save_is_shown(self) -> None:
         # nothing can be written, not even as root.

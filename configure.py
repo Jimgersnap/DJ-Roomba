@@ -10,7 +10,6 @@ from typing import Any, Callable, DefaultDict, Dict, List, Optional, Set
 
 try:
     import curses
-    from curses import textpad
 except Exception as e1:
     if sys.platform.startswith("win"):
         import subprocess
@@ -330,12 +329,35 @@ class ConfigAssistantTextSystem:
         x = min(x, max(0, curses.COLS - 20))  # pylint: disable=no-member
         cols = min(cols, curses.COLS - x)  # pylint: disable=no-member
         twin = curses.newwin(lines, cols, y, x)
-        twin.addstr(0, 0, value)
-        tpad = textpad.Textbox(twin, insert_mode=True)
-        tpad.stripspaces = False
-        t = tpad.edit().strip()
+        twin.keypad(True)
+        pos = len(value)
+        while True:
+            # show the part of a long value that has the cursor.
+            start = max(0, pos - cols + 1)
+            twin.erase()
+            twin.insstr(0, 0, value[start : start + cols])
+            twin.move(0, pos - start)
+            key = twin.get_wch()
+            if key in ("\n", "\r", curses.KEY_ENTER):
+                break
+            if key == curses.KEY_LEFT:
+                pos = max(0, pos - 1)
+            elif key == curses.KEY_RIGHT:
+                pos = min(len(value), pos + 1)
+            elif key == curses.KEY_HOME:
+                pos = 0
+            elif key == curses.KEY_END:
+                pos = len(value)
+            elif key == curses.KEY_DC:
+                value = value[:pos] + value[pos + 1 :]
+            elif key in ("\x7f", "\b", curses.KEY_BACKSPACE):
+                value = value[: max(0, pos - 1)] + value[pos:]
+                pos = max(0, pos - 1)
+            elif isinstance(key, str) and key.isprintable():
+                value = value[:pos] + key + value[pos:]
+                pos += 1
         curses.curs_set(0)
-        return t
+        return value.strip()
 
     def do_key_nav(
         self,
