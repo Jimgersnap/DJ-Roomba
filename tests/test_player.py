@@ -1,6 +1,7 @@
 """Queue, repeat and stop behaviour."""
 
 import asyncio
+import gc
 import io
 import os
 import pathlib
@@ -470,7 +471,7 @@ class PreDownloadTest(BotTestCase):
         playlist = self.make_player("A", "B", "C").playlist
         songs = list(playlist.entries)
         for song in songs:
-            song.get_ready_future = MagicMock()
+            song.get_ready_future = AsyncMock()
         last = make_entry("A")
 
         async def remove_next(_seconds: float) -> None:
@@ -480,6 +481,25 @@ class PreDownloadTest(BotTestCase):
             await playlist._pre_download_entry_after_next(last)
             await playlist._pre_download_entry_after_next(last)  # now it is empty.
         self.assertEqual([s.get_ready_future.call_count for s in songs], [0, 1])
+
+    async def test_failure_is_logged(self) -> None:
+        self.bot.config.pre_download_next_song = True
+        playlist = self.make_player("A", "B").playlist
+        song = playlist.entries[0]
+        error = exceptions.ExtractionError("no internet")
+        song._download = AsyncMock(  # type: ignore[method-assign]
+            side_effect=lambda: song._for_each_future(lambda f: f.set_exception(error))
+        )
+        reported: List[Any] = []
+        self.bot.loop.set_exception_handler(lambda _, info: reported.append(info))
+        with patch("musicbot.playlist.DEFAULT_PRE_DOWNLOAD_DELAY", 0), patch(
+            "musicbot.playlist.log.warning"
+        ) as warning:
+            await playlist._pre_download_entry_after_next(make_entry("A"))
+            await asyncio.sleep(0.01)
+            gc.collect()
+        self.assertEqual(reported, [])
+        self.assertIn("no internet", str(warning.call_args.args[1]))
 
 
 class RemoveTest(BotTestCase):

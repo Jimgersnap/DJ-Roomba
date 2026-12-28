@@ -507,7 +507,10 @@ class Playlist(EventEmitter, Serializable):
             log.everything(  # type: ignore[attr-defined]
                 "Pre-downloading next track:  %r", next_entry
             )
-            next_entry.get_ready_future()
+            try:
+                await next_entry.get_ready_future()
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                log.warning("Failed to pre-download, will try again later:  %s", e)
 
     def peek(self) -> Optional[EntryTypes]:
         """
