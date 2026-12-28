@@ -634,6 +634,19 @@ class SettingsTest(BotTestCase):
 
 
 class BlocklistTest(BotTestCase):
+    async def test_blocked_songs_with_a_hash_sign(self) -> None:
+        file = pathlib.Path("hash.txt")
+        self.addCleanup(file.unlink)
+        items = {"Lofi #1", "#shorts", "a\\#b", "plain"}
+        SongBlocklist(file).append_items(items)
+        with file.open("a", encoding="utf8") as f:
+            f.write("word # comment\n#comment\n")
+        blocklist = SongBlocklist(file)
+        self.assertEqual(blocklist.items, items | {"word"})
+        blocklist.remove_items(items)
+        self.assertEqual(SongBlocklist(file).items, {"word"})
+        self.assertIn("\n#comment\n", file.read_text(encoding="utf8"))
+
     async def test_file_without_a_new_line_at_the_end(self) -> None:
         file = pathlib.Path("config/test_blocklist.txt")
         file.write_text("111111", encoding="utf8")

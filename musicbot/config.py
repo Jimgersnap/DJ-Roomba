@@ -3,6 +3,7 @@ import datetime
 import logging
 import os
 import pathlib
+import re
 import shutil
 from typing import (
     TYPE_CHECKING,
@@ -2841,8 +2842,7 @@ class Blocklist:
         strip away discriminators from usernames.
         User IDs should be used instead, if definite ID is needed.
 
-        Similarly, URL fragments will be removed from URLs as well. This typically
-        is not an issue as fragments are only client-side by specification.
+        Entries which need the comment character must have a backslash before it.
 
         :param: blocklist_file:  A file path to a block list, which will be created if it does not exist.
         :param: comment_char:  A character used to denote comments in the file.
@@ -2871,18 +2871,9 @@ class Blocklist:
             # some editors add an invisible mark, which "utf-8-sig" removes.
             with open(self._blocklist_file, "r", encoding="utf-8-sig") as f:
                 for line in f:
-                    line = line.strip()
-
-                    if line:
-                        # Skip lines starting with comments.
-                        if self._comment_char and line.startswith(self._comment_char):
-                            continue
-
-                        # strip comments from the remainder of a line.
-                        if self._comment_char and self._comment_char in line:
-                            line = line.split(self._comment_char, maxsplit=1)[0].strip()
-
-                        self.items.add(line)
+                    item = self._parse_line(line)
+                    if item:
+                        self.items.add(item)
             return True
         except OSError:
             log.error(
@@ -2898,6 +2889,12 @@ class Blocklist:
 
         return False
 
+    def _parse_line(self, line: str) -> str:
+        """Get the entry of a `line` without its comment, or an empty string."""
+        char = re.escape(self._comment_char)
+        entry = re.split(rf"(?<!\\){char}", line, maxsplit=1)[0]
+        return entry.replace(f"\\{self._comment_char}", self._comment_char).strip()
+
     def append_items(self, items: Iterable[str]) -> bool:
         """
         Appends the given `items` to the block list file.
@@ -2905,13 +2902,15 @@ class Blocklist:
         :returns: True if updating is successful.
         """
         try:
-            text = self._blocklist_file.read_bytes()
+            old = self._blocklist_file.read_bytes()
             with open(self._blocklist_file, "a", encoding="utf8") as f:
                 # a file edited by hand may not end with a new line.
-                if text and not text.endswith(b"\n"):
+                if old and not old.endswith(b"\n"):
                     f.write("\n")
                 for item in items:
-                    f.write(f"{item}\n")
+                    # keep the comment character of an entry, such as "#shorts".
+                    text = item.replace(self._comment_char, f"\\{self._comment_char}")
+                    f.write(f"{text}\n")
                     self.items.add(item)
             return True
         except (OSError, UnicodeError):
@@ -2937,11 +2936,8 @@ class Blocklist:
             lines = text.removesuffix("\n").split("\n")
             kept = ""
             for line in lines:
-                # strip comment from line.
-                line_strip = line.split(self._comment_char, maxsplit=1)[0].strip()
-
                 # don't add the line if it matches any given items.
-                if line in items or line_strip in items:
+                if self._parse_line(line) in items:
                     continue
                 kept += f"{line}\n"
             write_file(self._blocklist_file, kept)
@@ -3029,6 +3025,7 @@ class SongBlocklist(Blocklist):
                 f"{c} will block 'juice press' and 'press release' but not 'Press'\n",
                 f"{c} Block list entries will be tested against input and extraction info.\n",
                 f"{c} Lines starting with {c} are comments. All characters follow it are ignored.\n",
+                f"{c} Write \\{c} for an entry with this character, such as \\{c}shorts\n",
             ],
         )
         super().__init__(blocklist_file, comment_char)
