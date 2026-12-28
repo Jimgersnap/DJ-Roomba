@@ -325,8 +325,10 @@ class ConfigAssistantTextSystem:
         Value is returned with leading and trailing space removed.
         """
         curses.curs_set(1)
-        lines = min(lines, curses.LINES - 1 - y)  # pylint: disable=no-member
-        cols = min(cols, curses.COLS - 1 - x)  # pylint: disable=no-member
+        # stay inside of a small window.
+        y = min(y, curses.LINES - lines)  # pylint: disable=no-member
+        x = min(x, max(0, curses.COLS - 20))  # pylint: disable=no-member
+        cols = min(cols, curses.COLS - x)  # pylint: disable=no-member
         twin = curses.newwin(lines, cols, y, x)
         twin.addstr(0, 0, value)
         tpad = textpad.Textbox(twin, insert_mode=True)
@@ -810,9 +812,9 @@ class ConfigAssistantTextSystem:
                 cflags = 0
                 if len(cval) >= 199:
                     cflags = curses.color_pair(12)
+                last_y = 7
                 if len(cval) <= max_desc_x:
                     self.winaddstr(6, 33, cval, cflags)
-                    last_y = 7
                 else:
                     cval_lines = textwrap.wrap(cval, width=max(1, max_desc_x))
                     for i, line in enumerate(cval_lines):
@@ -1038,9 +1040,9 @@ class ConfigAssistantTextSystem:
                 cflags = 0
                 if len(cval) >= 199:
                     cflags = curses.color_pair(12)
+                last_y = 7
                 if len(cval) <= max_opt_x:
                     self.winaddstr(6, 33, cval, cflags)
-                    last_y = 7
                 else:
                     cval_lines = textwrap.wrap(cval, width=max(1, max_opt_x))
                     for i, line in enumerate(cval_lines):

@@ -23,6 +23,8 @@ PERMISSIONS, ALIASES, SERVERS = ([RIGHT] * n + [ENTER] for n in (1, 2, 3))
 
 @unittest.skipUnless(pty, "needs a unix terminal")
 class ConfigureTest(unittest.TestCase):
+    size = {"LINES": "40", "COLUMNS": "150"}
+
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(folder.cleanup)
@@ -35,7 +37,7 @@ class ConfigureTest(unittest.TestCase):
     def press(self, *keys: str) -> str:
         """Press the keys, leave the tool, and return everything it has shown."""
         main, terminal = pty.openpty()
-        env = {**os.environ, "TERM": "xterm", "LINES": "40", "COLUMNS": "150"}
+        env = {**os.environ, "TERM": "xterm", **self.size}
         with subprocess.Popen(
             [sys.executable, ROOT / "configure.py", "--write-dir", self.root],
             cwd=self.root,  # some default paths start here.
@@ -102,6 +104,17 @@ class ConfigureTest(unittest.TestCase):
         file.write_text('{"command_prefix": null}', encoding="utf8")
         self.press(*SERVERS, *change_prefix)
         self.assertEqual(file.read_text(encoding="utf8"), '{"command_prefix": "?"}')
+
+    def test_small_window(self) -> None:
+        file = self.config / "permissions.ini"
+        old = file.read_text(encoding="utf8")
+        for lines, columns, value in (("8", "80", "7"), ("40", "30", "8")):
+            self.size = {"LINES": lines, "COLUMNS": columns}
+            keys = (ENTER, *[DOWN] * 3, ENTER, *["\x1b[3~"] * 9, value, ENTER, F2)
+            self.press(*PERMISSIONS, *keys)
+            text = file.read_text(encoding="utf8")
+            self.assertNotEqual(text, old)
+            old = text
 
     def test_failed_save_is_shown(self) -> None:
         # nothing can be written, not even as root.
