@@ -6601,10 +6601,9 @@ class MusicBot(discord.Client):
 
     @owner_only
     @command_helper(
-        usage=["{cmd} <info | clear | update>"],
+        usage=["{cmd} <info | clear>"],
         desc=_Dd(
-            "Display information about cache storage or clear cache according to configured limits.\n"
-            "Using update option will scan the cache for external changes before displaying details."
+            "Display information about cache storage or clear cache according to configured limits."
         ),
     )
     async def cmd_cache(
@@ -6614,19 +6613,12 @@ class MusicBot(discord.Client):
         Command to enable cache management from discord.
         """
         opt = opt.lower()
+        # info used to show old numbers until "update" was used.
         if opt not in ["info", "update", "clear"]:
-            raise exceptions.CommandError(
-                "Invalid option specified, use: info, update, or clear"
-            )
-
-        # actually query the filesystem.
-        if opt == "update":
-            self.filecache.scan_audio_cache()
-            # force output of info after we have updated it.
-            opt = "info"
+            raise exceptions.CommandError("Invalid option specified, use: info or clear")
 
         # report cache info as it is.
-        if opt == "info":
+        if opt != "clear":
             save_videos = [_D("Disabled", ssd_), _D("Enabled", ssd_)][
                 self.config.save_videos
             ]
@@ -6641,7 +6633,7 @@ class MusicBot(discord.Client):
             if not self.config.storage_limit_days:
                 time_limit = _D("Unlimited", ssd_)
 
-            cached_bytes, cached_files = self.filecache.get_cache_size()
+            cached_bytes, cached_files = self.filecache.scan_audio_cache()
             return Response(
                 _D(
                     "**Video Cache:** *%(state)s*\n"

@@ -770,6 +770,11 @@ class CacheCommandTest(BotTestCase):
         for number in range(3):
             (folder / f"{number}.opus").write_bytes(bytes(1000))
 
+    async def test_info(self) -> None:
+        for option in ("info", "update"):
+            response = await self.bot.cmd_cache(None, option)
+            self.assertIn("2.930 KiB in 3 file(s)", response.description)
+
     async def test_clear(self) -> None:
         config = self.bot.config
         config.storage_limit_days = 0

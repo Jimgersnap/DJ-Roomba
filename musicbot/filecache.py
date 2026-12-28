@@ -36,7 +36,6 @@ class AudioFileCache:
         self.cachemap_file = write_path(DEFAULT_DATA_DIR).joinpath(DATA_FILE_CACHEMAP)
 
         self.size_bytes: int = 0
-        self.file_count: int = 0
 
         # Stores filenames without extension associated to a playlist URL.
         self.auto_playlist_cachemap: Dict[str, str] = {}
@@ -95,27 +94,14 @@ class AudioFileCache:
         """Wrapper for self.cache.is_dir() for external use."""
         return self.cache_path.is_dir()
 
-    def get_cache_size(self) -> Tuple[int, int]:
-        """
-        Returns AudioFileCache size as a two member tuple containing size_bytes and file_count.
-        """
-        return (self.size_bytes, self.file_count)
-
     def scan_audio_cache(self) -> Tuple[int, int]:
         """
         Scan the audio cache directory and return a tuple with info.
         Returns (size_in_bytes:int, number_of_files:int)
         """
-        cached_bytes = 0
-        cached_files = 0
-        if os.path.isdir(self.cache_path):
-            for cache_file in pathlib.Path(self.cache_path).iterdir():
-                cached_files += 1
-                cached_bytes += os.path.getsize(cache_file)
-        self.size_bytes = cached_bytes
-        self.file_count = cached_files
-
-        return self.get_cache_size()
+        files = self.get_files()
+        self.size_bytes = sum(os.path.getsize(file) for file in files)
+        return (self.size_bytes, len(files))
 
     def get_files(self) -> List[pathlib.Path]:
         """Returns all files in the cache directory."""
@@ -141,7 +127,6 @@ class AudioFileCache:
         try:
             shutil.rmtree(self.cache_path)
             self.size_bytes = 0
-            self.file_count = 0
             log.debug("Audio cache directory has been removed.")
             return True
         except (OSError, PermissionError, NotADirectoryError):
@@ -242,13 +227,12 @@ class AudioFileCache:
                     "size": format_size_from_bytes(retained_size),
                 },
             )
-        self.file_count = len(cached_files) - removed_count
         self.size_bytes = cached_size
         log.debug(
             "Audio cache is now %(size)s over %(number)s file(s).",
             {
                 "size": format_size_from_bytes(self.size_bytes),
-                "number": self.file_count,
+                "number": len(cached_files) - removed_count,
             },
         )
         return True
