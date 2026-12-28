@@ -466,6 +466,23 @@ class StatusTest(BotTestCase):
         names = [c.kwargs["activity"].name for c in self.shown.await_args_list]
         self.assertEqual(names, ["A", "C"])
 
+    async def test_text(self) -> None:
+        config = self.bot.config
+        config.status_message = "{n_playing}/{n_paused}: {p0_title} {p0_length}"
+        for with_paused in (False, True):
+            config.status_include_paused = with_paused
+            for show_song in (False, True):
+                config.activity_status = show_song
+                player = self.make_player("A")
+                text = "A" if show_song else "1/0: A 01:40"
+                self.assertEqual(self.bot._get_status_text(), text)
+                player.state = MusicPlayerState.PAUSED
+                paused = "A" if show_song else "0/1: A 01:40"
+                text = paused if with_paused else "0/0:  "
+                self.assertEqual(self.bot._get_status_text(), text)
+                self.start_playing(player, make_entry("x" * 200))
+                self.assertEqual(len(self.bot._get_status_text()), 128)
+
 
 class LeaveServerTest(BotTestCase):
     async def test_name_or_id(self) -> None:

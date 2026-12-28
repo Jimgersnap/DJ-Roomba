@@ -209,7 +209,7 @@ class MusicBot(discord.Client):
         self.init_ok: bool = False
         self.logout_called: bool = False
         self.cached_app_info: Optional[discord.AppInfo] = None
-        self.last_status: Optional[Tuple[discord.Status, Optional[str]]] = None
+        self.last_status: Optional[Tuple[discord.Status, str]] = None
         self.players: Dict[int, MusicPlayer] = {}
         self.task_pool: Set[asyncio.Task[Any]] = set()
 
@@ -1767,64 +1767,37 @@ class MusicBot(discord.Client):
                 except asyncio.CancelledError:
                     pass
 
-    def _get_status_text(self) -> Optional[str]:
+    def _get_status_text(self) -> str:
         """Get the text for the bot status, from the players or StatusMessage."""
-        playing = sum(1 for p in self.players.values() if p.is_playing)
+        playing = [p for p in self.players.values() if p.is_playing]
+        paused: List[MusicPlayer] = []
         if self.config.status_include_paused:
-            paused = sum(1 for p in self.players.values() if p.is_paused)
+            paused = [p for p in self.players.values() if p.is_paused]
             total = len(self.players)
         else:
-            paused = 0
-            total = playing
+            total = len(playing)
 
-        def format_status_msg(player: Optional[MusicPlayer]) -> str:
-            msg = self.config.status_message
-            msg = msg.replace("{n_playing}", str(playing))
-            msg = msg.replace("{n_paused}", str(paused))
-            msg = msg.replace("{n_connected}", str(total))
-            if player and player.current_entry:
-                msg = msg.replace("{p0_title}", player.current_entry.title)
-                msg = msg.replace(
-                    "{p0_length}",
-                    format_song_duration(player.current_entry.duration_td),
-                )
-                msg = msg.replace("{p0_url}", player.current_entry.url)
-            else:
-                msg = msg.replace("{p0_title}", "")
-                msg = msg.replace("{p0_length}", "")
-                msg = msg.replace("{p0_url}", "")
-            return msg
-
-        text = None  # type: Optional[str]
+        # with more than one server, the details are about the first player.
+        entry = next((p.current_entry for p in playing + paused), None)
 
         if self.config.activity_status:
-            # multiple servers active
             if total > 1:
-                text = f"Jamming in {total} servers"
-            # single server playing
-            elif playing:
-                player = None
-                for p in self.players.values():
-                    if p.is_playing:
-                        player = p
-                        break
-                if player and player.current_entry:
-                    text = player.current_entry.title.strip()[:128]
-            # single server paused
-            elif paused:
-                player = None
-                for p in self.players.values():
-                    if p.is_paused:
-                        player = p
-                        break
-                if player and player.current_entry:
-                    text = player.current_entry.title.strip()[:128]
+                return f"Jamming in {total} servers"
+            if entry:
+                return entry.title.strip()[:128]
 
         # fall back to StatusMessage when idle or activity_status is off
-        if text is None and self.config.status_message:
-            text = format_status_msg(None)
-
-        return text
+        text = self.config.status_message
+        for name, value in {
+            "{n_playing}": len(playing),
+            "{n_paused}": len(paused),
+            "{n_connected}": total,
+            "{p0_length}": format_song_duration(entry.duration_td) if entry else "",
+            "{p0_url}": entry.url if entry else "",
+            "{p0_title}": entry.title if entry else "",
+        }.items():
+            text = text.replace(name, str(value))
+        return text[:128]
 
     async def serialize_queue(self, guild: discord.Guild) -> None:
         """
