@@ -6663,20 +6663,26 @@ class MusicBot(discord.Client):
 
         # clear cache according to settings.
         if opt == "clear":
-            if self.filecache.cache_dir_exists():
-                if self.filecache.delete_old_audiocache():
-                    return Response(
-                        _D(
-                            "Cache has been cleared.",
-                            ssd_,
-                        ),
-                    )
-
+            files = len(self.filecache.get_files())
+            if not files:
+                return Response(
+                    _D("No cache found to clear.", ssd_),
+                )
+            if not self.filecache.delete_old_audiocache():
                 raise exceptions.CommandError(
-                    "**Failed** to delete cache, check logs for more info...",
+                    "There is no storage limit, so no files are deleted.\n"
+                    "Set `StorageLimitBytes` or `StorageLimitDays` in the config first.",
                 )
             return Response(
-                _D("No cache found to clear.", ssd_),
+                _D(
+                    "Deleted **%(number)s** of **%(total)s** cached file(s).\n"
+                    "Files within the storage limits are kept.",
+                    ssd_,
+                )
+                % {
+                    "number": files - len(self.filecache.get_files()),
+                    "total": files,
+                },
             )
         # TODO: maybe add a "purge" option that fully empties cache regardless of settings.
         return None

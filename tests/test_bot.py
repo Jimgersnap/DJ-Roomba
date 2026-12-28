@@ -760,6 +760,28 @@ class LocalNetworkTest(BotTestCase):
         self.assertEqual(self.opened, [])
 
 
+class CacheCommandTest(BotTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.bot.config.save_videos = True
+        folder = self.bot.filecache.cache_path
+        folder.mkdir(exist_ok=True)
+        self.addCleanup(shutil.rmtree, folder)
+        for number in range(3):
+            (folder / f"{number}.opus").write_bytes(bytes(1000))
+
+    async def test_clear(self) -> None:
+        config = self.bot.config
+        config.storage_limit_days = 0
+        for limit, expected in ((5000, "**0** of **3**"), (1500, "**1** of **3**")):
+            config.storage_limit_bytes = limit
+            response = await self.bot.cmd_cache(None, "clear")
+            self.assertIn(expected, response.description)
+        config.storage_limit_bytes = 0
+        with self.assertRaisesRegex(exceptions.CommandError, "no storage limit"):
+            await self.bot.cmd_cache(None, "clear")
+
+
 class CacheMapTest(BotTestCase):
     async def test_broken_file(self) -> None:
         cache, config = self.bot.filecache, self.bot.config
