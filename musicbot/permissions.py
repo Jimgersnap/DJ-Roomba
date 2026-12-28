@@ -623,7 +623,8 @@ class PermissionGroup:
         if sub:
             terms.append(csub)
 
-        if not self.advanced_commandlists:
+        # without a whitelist, only the blacklist can deny a command.
+        if not (self.advanced_commandlists and self.command_whitelist):
             if self.command_whitelist and all(
                 c not in self.command_whitelist for c in terms
             ):
@@ -635,9 +636,7 @@ class PermissionGroup:
                 return False
 
         else:
-            if self.command_whitelist and all(
-                x not in self.command_whitelist for x in terms
-            ):
+            if all(x not in self.command_whitelist for x in terms):
                 return False
 
             if (

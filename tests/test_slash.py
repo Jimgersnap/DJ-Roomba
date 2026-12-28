@@ -321,6 +321,21 @@ class PermissionTest(BotTestCase):
             self.assertFalse(group.can_use_command("autoplaylist", sub), sub)
         self.assertTrue(group.can_use_command("autoplaylist", "show"))
 
+    async def test_advanced_command_lists(self) -> None:
+        group = self.bot.permissions.for_user(self.user)
+        group.advanced_commandlists = True
+        # there is no whitelist, so everything but the blacklist is allowed.
+        self.assertFalse(await self.check("shutdown", self.user))
+        self.assertFalse(group.can_use_command("autoplaylist", "add"))
+        self.assertTrue(await self.check("play", self.user))
+        group.command_whitelist = {"autoplaylist", "language_show"}
+        group.command_blacklist = {"autoplaylist_add", "language"}
+        self.assertFalse(await self.check("play", self.user))
+        self.assertFalse(group.can_use_command("autoplaylist", "add"))
+        self.assertTrue(group.can_use_command("autoplaylist", "show"))
+        self.assertTrue(group.can_use_command("language", "show"))
+        self.assertFalse(group.can_use_command("language", "set"))
+
     async def test_renamed_and_sub_commands(self) -> None:
         group = self.bot.permissions.for_user(self.user)
         group.command_blacklist = {"play", "clear", "language_set"}
