@@ -547,6 +547,47 @@ class NowPlayingTest(BotTestCase):
         self.assertEqual(message.title, "A" * 256)
 
 
+class SearchTest(BotTestCase):
+    async def search(self, results: int) -> Any:
+        songs = [make_info(f"{i:02}" + "A" * 98).data for i in range(results)]
+        info = make_info("list", _type="playlist", entries=songs)
+        self.bot.downloader.extract_info = AsyncMock(  # type: ignore[method-assign]
+            return_value=info
+        )
+        self.bot.wait_for = AsyncMock(  # type: ignore[method-assign]
+            side_effect=asyncio.TimeoutError
+        )
+        self.bot.safe_delete_message = AsyncMock()  # type: ignore[method-assign]
+        permissions = self.bot.permissions.for_user(self.owner)
+        permissions.max_search_items = 20
+        channel = AsyncMock(spec=discord.TextChannel)
+        channel.typing = FakeTyping
+        return await self.bot.cmd_search(
+            None,
+            MagicMock(),
+            self.make_player(),
+            channel,
+            self.guild,
+            self.owner,
+            permissions,
+            ["20", "song"],
+        )
+
+    async def test_list_fits_into_a_message(self) -> None:
+        self.bot.config.searchlist = True
+        for results in (1, 10, 20):
+            await self.search(results)
+            message = self.bot.safe_send_message.await_args.args[1]
+            self.assertIn(f"**{results}**. **{results - 1:02}AAA", message.description)
+            self.assertLess(len(message.to_markdown()), DISCORD_MSG_CHAR_LIMIT)
+            self.assertEqual(message.fields, [])
+
+    async def test_no_results(self) -> None:
+        for self.bot.config.searchlist in (True, False):
+            answer = await self.search(0)
+            self.assertEqual(answer.description, "No videos found.")
+
+
 class StatusTest(BotTestCase):
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()

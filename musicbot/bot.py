@@ -5096,42 +5096,30 @@ class MusicBot(discord.Client):
             if search_msg:
                 await self.safe_delete_message(search_msg)
 
-        if not info:
+        entries = info.get_entries_objects() if info else []
+        if not entries:
             return Response(_D("No videos found.", ssd_))
-
-        entries = info.get_entries_objects()
 
         # Decide if the list approach or the reaction approach should be used
         if self.config.searchlist:
-            result_message_array = []
-
-            content = Response(
-                _D("To select a song, type the corresponding number.", ssd_),
-                title=_D("Search results from %(service)s:", ssd_)
-                % {"service": service},
-            )
-
-            for entry in entries:
-                # This formats the results and adds it to an array
+            # Text messages have the lowest limit. Leave some room for other text.
+            title_size = max((DISCORD_MSG_CHAR_LIMIT - 300) // len(entries) - 30, 10)
+            lines = [_D("To select a song, type the corresponding number.", ssd_), ""]
+            for index, entry in enumerate(entries, 1):
                 # format_song_duration removes the hour section
                 # if the song is shorter than an hour
-                result_message_array.append(
+                lines.append(
                     _D("**%(index)s**. **%(track)s** | %(length)s", ssd_)
                     % {
-                        "index": entries.index(entry) + 1,
-                        "track": entry["title"],
+                        "index": index,
+                        "track": str(entry["title"])[:title_size],
                         "length": format_song_duration(entry.duration_td),
                     },
                 )
-            # This combines the formatted result strings into one list.
-            result_string = "\n".join(str(result) for result in result_message_array)
-            result_string += _D("\n**0**. Cancel", ssd_)
-
-            # Add the result entries to the embedded message and send it to the channel
-            content.add_field(
-                name=_D("Pick a song", ssd_),
-                value=result_string,
-                inline=False,
+            content = Response(
+                "\n".join(lines) + _D("\n**0**. Cancel", ssd_),
+                title=_D("Search results from %(service)s:", ssd_)
+                % {"service": service},
             )
             result_message = await self.safe_send_message(channel, content)
 
