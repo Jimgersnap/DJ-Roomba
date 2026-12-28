@@ -685,6 +685,15 @@ class LanguageTest(BotTestCase):
             log_langs, msg_langs = self.languages("sv_SE", *args)
             self.assertEqual((log_langs[0], msg_langs[0]), (log, msg))
 
+    async def test_answers_name_the_language_in_use(self) -> None:
+        ssd = self.bot.server_data[self.guild.id]
+        header = "Content-Type: text/plain\nLanguage: sv_SE\n"
+        for text, expected in ((header, "`sv_SE`"), ("", "`en_US`")):
+            with patch.dict("builtins.__dict__", _D=lambda m, _, t=text: m or t):
+                for command in ("show", "reset"):
+                    answer: Any = await self.bot.cmd_language(ssd, command)
+                    self.assertIn(expected, answer.description)
+
 
 class StartTest(BotTestCase):
     async def test_missing_intents_are_explained(self) -> None:

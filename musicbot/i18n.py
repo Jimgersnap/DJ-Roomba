@@ -6,6 +6,7 @@ import locale
 import logging
 import os
 import pathlib
+import re
 import subprocess
 import sys
 from typing import TYPE_CHECKING, Dict, List, NoReturn, Optional, Union
@@ -63,6 +64,15 @@ def _Dd(msg: str) -> str:  # pylint: disable=invalid-name
     Translation is deferred until later in runtime.
     """
     return msg
+
+
+def get_language(ssd: Optional["GuildSpecificData"]) -> str:
+    """Get the code of the language that a server sees now."""
+    # gettext keeps the header of a language file as the translation of "".
+    # As a variable, "" is not collected as a text to translate.
+    msg = ""
+    match = re.search(r"^Language: *(\S+)", _D(msg, ssd), re.M)
+    return match.group(1) if match else DEFAULT_I18N_LANG
 
 
 class I18n:

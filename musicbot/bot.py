@@ -49,7 +49,6 @@ from .constants import (
     DEFAULT_BOT_NAME,
     DEFAULT_FOOTER_TEXT,
     DEFAULT_I18N_DIR,
-    DEFAULT_I18N_LANG,
     DEFAULT_OWNER_GROUP_NAME,
     DEFAULT_PERMS_GROUP_NAME,
     DEFAULT_PING_HTTP_URI,
@@ -83,7 +82,7 @@ from .constants import (
 from .constructs import ErrorResponse, GuildSpecificData, MusicBotResponse, Response
 from .entry import LocalFilePlaylistEntry, StreamPlaylistEntry, URLPlaylistEntry
 from .filecache import AudioFileCache
-from .i18n import _D, _L, _Dd
+from .i18n import _D, _L, _Dd, get_language
 from .logs import muffle_discord_console_log, mute_discord_console_log
 from .opus_loader import load_opus_lib
 from .permissions import PermissionGroup, Permissions, PermissionsDefaults
@@ -7660,7 +7659,10 @@ class MusicBot(discord.Client):
                     "**Available Languages:**\n```\n%(languages)s```",
                     ssd_,
                 )
-                % {"locale": ssd_.lang_code, "languages": ", ".join(available_langs)}
+                % {
+                    "locale": get_language(ssd_),
+                    "languages": ", ".join(available_langs),
+                }
             )
 
         if subcmd == "set":
@@ -7684,7 +7686,7 @@ class MusicBot(discord.Client):
                     "Language for this server has been reset to: `%(locale)s`",
                     ssd_,
                 )
-                % {"locale": DEFAULT_I18N_LANG},
+                % {"locale": get_language(ssd_)},
             )
 
         return None
