@@ -15,6 +15,7 @@ param (
     # -anybranch  Enables the use of any named branch, if it exists on repo.
     [switch]$anybranch = $false,
     [switch]$auto = $false,
+    # -branch  Uses the given branch name without asking.
     [string]$branch = ""
 )
 # Where to put MusicBot by default.  Updated by repo detection.
@@ -256,7 +257,12 @@ if((Test-Path $MB_Reqs_File) -and (Test-Path $MB_Module_Dir) -and (Test-Path $MB
     "   *     - WARNING: Any branch name is allowed, if it exists on github."
     }
     ""
-    $experimental = AskInput "Enter the branch name you want to install" "$branch"
+    if($branch) {
+        $anybranch = $true
+        $experimental = $branch
+    } else {
+        $experimental = AskInput "Enter the branch name you want to install" "main"
+    }
     $experimental = $experimental.Trim()
     switch($experimental) {
         "dev" {
