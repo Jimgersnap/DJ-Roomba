@@ -496,11 +496,10 @@ class Playlist(EventEmitter, Serializable):
         if not self.entries:
             return
 
-        # get the next entry to pre-download before we wait.
-        next_entry = self.peek()
-
         await asyncio.sleep(DEFAULT_PRE_DOWNLOAD_DELAY)
 
+        # the queue may have changed while we waited.
+        next_entry = self.peek()
         if next_entry and next_entry != last_entry:
             log.everything(  # type: ignore[attr-defined]
                 "Pre-downloading next track:  %r", next_entry

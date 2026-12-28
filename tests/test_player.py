@@ -402,6 +402,24 @@ class OutageTest(BotTestCase):
             self.assertEqual(play.call_count, 1 if songs else 0)
 
 
+class PreDownloadTest(BotTestCase):
+    async def test_song_is_picked_after_the_wait(self) -> None:
+        self.bot.config.pre_download_next_song = True
+        playlist = self.make_player("A", "B", "C").playlist
+        songs = list(playlist.entries)
+        for song in songs:
+            song.get_ready_future = MagicMock()
+        last = make_entry("A")
+
+        async def remove_next(_seconds: float) -> None:
+            playlist.entries.popleft()
+
+        with patch("musicbot.playlist.asyncio.sleep", remove_next):
+            await playlist._pre_download_entry_after_next(last)
+            await playlist._pre_download_entry_after_next(last)  # now it is empty.
+        self.assertEqual([s.get_ready_future.call_count for s in songs], [0, 1])
+
+
 class RemoveTest(BotTestCase):
     async def test_remove_songs_of_a_user(self) -> None:
         player = self.make_player("now", "A", "B")
