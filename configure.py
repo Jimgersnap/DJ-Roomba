@@ -1172,6 +1172,10 @@ class ConfigAssistantTextSystem:
             self.win.vline(0, 14, curses.ACS_VLINE, max_y)
             self.scr.addch(min(2, max_y), 14, curses.ACS_TTEE)
 
+            # a name without a command is forgotten if another alias is selected.
+            if self.sct_selno != 0:
+                new_alias_name = ""
+
             # Show HUD
             hud = " [F2] Save  [F5] Reload  [ESC] Go Back"
             pad = max_x - len(hud) - 15
@@ -1259,6 +1263,15 @@ class ConfigAssistantTextSystem:
             # handle getting the edited string.
             edit_buffer = ""
             if self.edit_mode == MODE_EDIT_FIELD:
+                # [New] only becomes an alias when it has a name and a command.
+                if self.sct_selno == 0 and (
+                    self.opt_selno == 2 or (self.opt_selno == 1 and not new_alias_name)
+                ):
+                    self.edit_error_msg = "Enter the name first, then the command."
+                    self.opt_selno = 0
+                    self.edit_mode = MODE_PICK_FIELD
+                    continue
+
                 edit_cmd = selected_cmd
                 if not edit_cmd:
                     edit_cmd = ("", "")

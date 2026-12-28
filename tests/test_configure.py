@@ -94,6 +94,22 @@ class ConfigureTest(unittest.TestCase):
         self.assertIn("could not be read", self.press(*ALIASES, F2))
         self.assertEqual(file.read_text(encoding="utf8"), "{broken")
 
+    def test_new_alias_needs_a_name(self) -> None:
+        file = self.config / "aliases.json"
+        file.write_text('{"play": ["aa"]}', encoding="utf8")
+        for steps in ([DOWN], [DOWN, DOWN]):
+            shown = self.press(*ALIASES, ENTER, *steps, ENTER, F2)
+            self.assertIn("Enter the name first", shown)
+            self.assertNotIn("[New]", file.read_text(encoding="utf8"))
+        # a name without a command is not used for the next alias.
+        self.press(
+            *(*ALIASES, ENTER, ENTER, "zz", ENTER, ENTER, ESCAPE),
+            *(DOWN, ENTER, DOWN, ENTER, "skip", ENTER, F2),
+        )
+        new = json.loads(file.read_text(encoding="utf8"))
+        self.assertEqual(new["skip"], ["aa"])
+        self.assertNotIn("zz", json.dumps(new))
+
     def test_add_permission_group(self) -> None:
         file = self.config / "permissions.ini"
         old = file.read_text(encoding="utf8")
