@@ -576,6 +576,7 @@ class Spotify:
         except (
             aiohttp.ClientError,
             aiohttp.ContentTypeError,
+            asyncio.TimeoutError,
             JSONDecodeError,
             SpotifyError,
         ) as e:
@@ -583,7 +584,7 @@ class Spotify:
             if isinstance(e, SpotifyError):
                 error = _L(e.message) % e.fmt_args
             else:
-                error = str(e)
+                error = str(e) or type(e).__name__
             raise SpotifyError(
                 "Could not make GET to URL:  %(url)s  Reason:  %(raw_error)s",
                 fmt_args={"url": url, "raw_error": error},
@@ -612,6 +613,7 @@ class Spotify:
         except (
             aiohttp.ClientError,
             aiohttp.ContentTypeError,
+            asyncio.TimeoutError,
             JSONDecodeError,
             SpotifyError,
         ) as e:
@@ -619,7 +621,7 @@ class Spotify:
             if isinstance(e, SpotifyError):
                 error = _L(e.message) % e.fmt_args
             else:
-                error = str(e)
+                error = str(e) or type(e).__name__
             raise SpotifyError(
                 "Could not make POST to URL:  %(url)s  Reason:  %(raw_error)s",
                 fmt_args={"url": url, "raw_error": error},

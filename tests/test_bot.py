@@ -1137,6 +1137,15 @@ class AutoJoinTest(BotTestCase):
 
 
 class SpotifyTest(unittest.IsolatedAsyncioTestCase):
+    async def test_no_answer_is_explained(self) -> None:
+        session = MagicMock()
+        session.get.side_effect = session.post.side_effect = asyncio.TimeoutError()
+        spotify = Spotify("id", "secret", session)
+        for request in (spotify._make_get("x"), spotify._make_post("x", {})):
+            with self.assertRaises(exceptions.SpotifyError) as caught:
+                await request
+            self.assertEqual(caught.exception.fmt_args["raw_error"], "TimeoutError")
+
     async def test_old_and_new_playlist_format(self) -> None:
         url = "https://open.spotify.com/playlist/p"
         spotify: Any = Spotify("id", "secret", MagicMock())
