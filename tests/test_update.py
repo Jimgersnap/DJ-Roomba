@@ -41,6 +41,12 @@ class DenoTest(unittest.TestCase):
 
 
 class StartCheckTest(unittest.TestCase):
+    def test_exit_without_a_keyboard(self) -> None:
+        with patch("builtins.input", side_effect=EOFError), patch("builtins.print"):
+            with self.assertRaises(SystemExit) as caught:
+                run.bugger_off()
+        self.assertEqual(caught.exception.code, 1)
+
     def test_failed_check_is_not_reported_as_up_to_date(self) -> None:
         git, pip = "run.GIT.check_updates", "run.PIP.run_install"
         with patch("run.GIT.works", return_value=True), patch(

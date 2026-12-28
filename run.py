@@ -325,7 +325,10 @@ class PIP:
 
 def bugger_off(msg: str = _L("Press enter to continue . . ."), code: int = 1) -> None:
     """Make the console wait for the user to press enter/return."""
-    input(msg)
+    try:
+        input(msg)
+    except EOFError:
+        print()  # a background service has no keyboard.
     sys.exit(code)
 
 
