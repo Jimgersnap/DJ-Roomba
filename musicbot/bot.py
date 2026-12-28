@@ -3367,7 +3367,8 @@ class MusicBot(discord.Client):
             return aliases
 
         if command:
-            if command.lower() == "all":
+            command = command.lower()
+            if command == "all":
                 is_all = True
                 commands = await self.gen_cmd_list(message, list_all_cmds=True)
 

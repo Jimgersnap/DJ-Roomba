@@ -508,6 +508,13 @@ class SettingsTest(BotTestCase):
         response = await self.bot.cmd_config(None, "help", ["Files", "LogsMaxKept"])
         self.assertIn("number is 100.", response.description)
 
+    async def test_help_ignores_upper_case(self) -> None:
+        for command in ("Play", "ALL"):
+            args: Any = (None, MagicMock(author=self.owner), self.guild)
+            response = await self.bot.cmd_help(*args, command)
+            expected = await self.bot.cmd_help(*args, command.lower())
+            self.assertEqual(response.description, expected.description)
+
     async def test_follow(self) -> None:
         other = make_member(3)
         data = self.bot.server_data[self.guild.id]
