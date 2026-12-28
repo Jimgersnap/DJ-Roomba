@@ -296,13 +296,12 @@ function in_venv() {
 }
 
 function clone_branch_selection() {
-    # If auto install but --branch wasn't given, we default to current branch name.
+    # If auto install but --branch wasn't given, we default to current branch name or main.
     if [ "$AUTO_INSTALL" == "1" ] && [ "$USING_BRANCH" == "" ] ; then
         if in_existing_repo ; then
             USING_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
         else
-            # TODO: change this when merging to main.
-            USING_BRANCH="dev"
+            USING_BRANCH="main"
         fi
     fi
 
