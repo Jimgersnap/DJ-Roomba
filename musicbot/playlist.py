@@ -327,9 +327,9 @@ class Playlist(EventEmitter, Serializable):
                 continue
 
             # Check youtube data to preemptively avoid adding Private or Deleted videos to the queue.
-            if info.extractor.startswith("youtube") and (
-                "[private video]" == item.get("title", "").lower()
-                or "[deleted video]" == item.get("title", "").lower()
+            if info.extractor.startswith("youtube") and item.title.lower() in (
+                "[private video]",
+                "[deleted video]",
             ):
                 log.warning(
                     "Not adding YouTube video because it is marked private or deleted:  %s",
@@ -340,7 +340,7 @@ class Playlist(EventEmitter, Serializable):
 
             # Soundcloud playlists don't get titles in flat extraction. A bug maybe?
             # Anyway we make a temp title here, the real one is fetched at play.
-            if "title" in info and "title" not in item:
+            if "title" in info and not item.title:
                 item["title"] = f"{info.title} - #{track_number}"
 
             try:

@@ -559,6 +559,14 @@ class AddSongTest(BotTestCase):
         self.assertEqual(entry.author, self.user)
         self.assertIsNotNone(entry.channel)
 
+    async def test_playlist_with_a_missing_title(self) -> None:
+        player = self.make_player()
+        titles = ("A", None, "[Private video]", "[Deleted video]", "B")
+        items = [dict(make_info(str(t)).data, title=t) for t in titles]
+        info = make_info("list", _type="playlist", entries=items)
+        await player.playlist.import_from_info(info, head=False)
+        self.assertEqual(self.queue_of(player), ["A", "list - #2", "B"])
+
 
 class QueuePageTest(BotTestCase):
     async def pages(self, page: str, songs: int, *reactions: str) -> List[str]:
