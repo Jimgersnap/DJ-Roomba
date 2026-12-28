@@ -28,6 +28,7 @@ from musicbot.constants import DISCORD_MSG_CHAR_LIMIT
 from musicbot.constructs import Response
 
 from .helpers import (
+    STARTUP_OPTIONS,
     ROOT,
     Aliases,
     AutoPlaylistManager,
@@ -419,6 +420,15 @@ class SettingsTest(BotTestCase):
         ):
             response = await self.bot.cmd_setperms(None, ["Default", option], "show")
             self.assertIn(f"Current Value:  `{value}`", response.description)
+
+    async def test_options_that_need_a_restart(self) -> None:
+        options = {o.option: o for o in self.bot.config.register.option_list}
+        self.assertLessEqual(STARTUP_OPTIONS, set(options))
+        for name, expected in (("YtdlpConcurrentFrags", True), ("QueueLength", False)):
+            section = options[name].section
+            for sub, args in (("set", ["4"]), ("reset", [])):
+                response = await self.bot.cmd_config(None, sub, [section, name, *args])
+                self.assertEqual("restart" in response.description, expected)
 
     async def test_show_config_values(self) -> None:
         self.bot.config.autojoin_channels = {7}

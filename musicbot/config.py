@@ -72,6 +72,22 @@ RegTypes = Union[str, int, bool, float, Set[int], Set[str], DebugLevel, pathlib.
 
 log = logging.getLogger(__name__)
 
+# The bot reads these options only once, when it starts.
+STARTUP_OPTIONS = {
+    "AudioCachePath",
+    "AutoPlaylistDirectory",
+    "DownloaderTheadsMax",
+    "EnableNetworkChecker",
+    "LogsDateFormat",
+    "LogsMaxKept",
+    "SongBlocklistFile",
+    "UserBlocklistFile",
+    "YtdlpConcurrentFrags",
+    "YtdlpProxy",
+    "YtdlpSourceAddress",
+    "YtdlpUserAgent",
+}
+
 
 def create_file_ifnoexist(
     path: pathlib.Path, content: Optional[Union[str, List[str]]]

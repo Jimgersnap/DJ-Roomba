@@ -40,7 +40,7 @@ from update import check_bot_updates, get_bot_branch
 from . import downloader, exceptions, write_path
 from .aliases import Aliases, AliasesDefault
 from .autoplaylist import AutoPlaylistManager
-from .config import Config, ConfigDefaults
+from .config import STARTUP_OPTIONS, Config, ConfigDefaults
 from .constants import (
     DATA_FILE_SERVERS,
     DATA_GUILD_FILE_CUR_SONG,
@@ -6366,7 +6366,11 @@ class MusicBot(discord.Client):
                 self.config = new_conf
 
                 return Response(
-                    _D("Config options reloaded from file successfully!", ssd_)
+                    _D(
+                        "Config options reloaded from file successfully!\n"
+                        "Some options, like `YtdlpProxy`, are only read when the bot starts.",
+                        ssd_,
+                    )
                 )
             except Exception as e:
                 raise exceptions.CommandError(
@@ -6422,6 +6426,12 @@ class MusicBot(discord.Client):
                 fmt_args={"option": option_arg},
             )
         opt = p_opt
+        restart_note = ""
+        if opt.option in STARTUP_OPTIONS:
+            restart_note = _D(
+                "\nThe bot reads this option when it starts, so save it and restart the bot.",
+                ssd_,
+            )
 
         # Display some commentary about the option and its default.
         if option == "help":
@@ -6529,6 +6539,7 @@ class MusicBot(discord.Client):
                     ssd_,
                 )
                 % {"config": opt, "section": opt.section, "option": opt.option}
+                + restart_note
             )
 
         # reset an option to default value as defined in ConfigDefaults
@@ -6569,6 +6580,7 @@ class MusicBot(discord.Client):
                     "section": opt.section,
                     "default": reset_value_display,
                 }
+                + restart_note
             )
 
         return None
