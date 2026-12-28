@@ -11,18 +11,13 @@ import discord
 from discord import app_commands
 
 from musicbot import exceptions
-from musicbot.constants import (
-    VERSION as BOTVERSION,
-    MUSICBOT_EMBED_COLOR_NORMAL,
-)
-from musicbot.entry import StreamPlaylistEntry
+from musicbot.constants import VERSION as BOTVERSION
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import (
     invoke_response,
     report_error,
     respond,
 )
-from musicbot.utils import format_song_duration
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -146,55 +141,6 @@ class NowPlayingView(discord.ui.View):
 
 
 # ------------------------------------------------------------------ #
-#  Now Playing embed builder                                           #
-# ------------------------------------------------------------------ #
-
-def _build_np_embed(player: "MusicPlayer") -> discord.Embed:
-    entry = player.current_entry
-    streaming = isinstance(entry, StreamPlaylistEntry)
-
-    song_progress = format_song_duration(player.progress)
-    song_total = (
-        format_song_duration(entry.duration_td)
-        if entry.duration is not None
-        else "~"
-    )
-    prog_str = (
-        f"`({song_progress})`"
-        if streaming
-        else f"`({song_progress} / {song_total})`"
-    )
-
-    percentage = 0.0
-    if entry.duration and entry.duration_td.total_seconds() > 0:
-        percentage = player.progress / entry.duration_td.total_seconds()
-
-    bar_length = 30
-    bar = "".join(
-        "■" if percentage >= (i / bar_length) else "□"
-        for i in range(bar_length)
-    )
-
-    added_by = entry.author.name if entry.author else "autoplaylist"
-
-    embed = discord.Embed(
-        title=entry.title,
-        color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
-    )
-    embed.add_field(name="Added By:", value=f"`{added_by}`", inline=False)
-    embed.add_field(name="Progress:", value=f"{prog_str}\n{bar}", inline=False)
-
-    display_url = entry.info.input_subject if streaming else entry.url
-    if display_url and len(display_url) <= 1024:
-        embed.add_field(name="URL:", value=display_url, inline=False)
-
-    if entry.thumbnail_url:
-        embed.set_image(url=entry.thumbnail_url)
-
-    return embed
-
-
-# ------------------------------------------------------------------ #
 #  Registration                                                        #
 # ------------------------------------------------------------------ #
 
@@ -226,7 +172,9 @@ def register(bot: "MusicBot") -> None:
                 pass
             bot.server_data[guild.id].last_np_msg = None
 
-        embed = _build_np_embed(player)
+        embed = bot.make_np_message(
+            ctx.ssd, player, player.current_entry, show_progress=True
+        )
         view = await NowPlayingView.replace_last(bot, player)
 
         await interaction.response.send_message(embed=embed, view=view)

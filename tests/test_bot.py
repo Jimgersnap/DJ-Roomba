@@ -523,6 +523,25 @@ class LoginTest(unittest.IsolatedAsyncioTestCase):
                 await connector.close()
 
 
+class NowPlayingTest(BotTestCase):
+    async def test_message(self) -> None:
+        player = self.make_player("A")  # it played 5 of 100 seconds.
+        auto = make_entry("B")
+        for entry, progress, added_by in (
+            (player.current_entry, True, "user2"),
+            (auto, False, "[autoplaylist]"),
+        ):
+            message = self.bot.make_np_message(None, player, entry, progress)
+            fields = {str(field.name): str(field.value) for field in message.fields}
+            self.assertEqual(message.title, entry.title)
+            self.assertEqual(fields["Added By:"], f"`{added_by}`")
+            self.assertEqual(fields["URL:"], entry.url)
+            self.assertEqual("Progress:" in fields, progress)
+            if progress:
+                bar = "■" * 2 + "□" * 28
+                self.assertEqual(fields["Progress:"], f"`(00:05 / 01:40)`\n{bar}")
+
+
 class StatusTest(BotTestCase):
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()

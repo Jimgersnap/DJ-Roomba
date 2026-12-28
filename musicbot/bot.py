@@ -1125,6 +1125,56 @@ class MusicBot(discord.Client):
 
         return player
 
+    def make_np_message(
+        self,
+        ssd_: Optional[GuildSpecificData],
+        player: MusicPlayer,
+        entry: EntryTypes,
+        show_progress: bool = False,
+    ) -> Response:
+        """Make the now-playing message for `entry`."""
+        streaming = isinstance(entry, StreamPlaylistEntry)
+        content = Response("", title=_D(entry.title, ssd_), delete_after=0)
+
+        if entry.thumbnail_url:
+            content.set_image(url=entry.thumbnail_url)
+        else:
+            log.warning("No thumbnail set for entry with URL: %s", entry.url)
+
+        added_by = _D("[autoplaylist]", ssd_)
+        if entry.author:
+            added_by = entry.author.name
+        content.add_field(
+            name=_D("Added By:", ssd_),
+            value=_D("`%(user)s`", ssd_) % {"user": added_by},
+            inline=False,
+        )
+
+        if show_progress:
+            total = entry.duration_td.total_seconds() if entry.duration else 0
+            played = player.progress / total if total else 0
+            time_str = format_song_duration(player.progress)
+            if not streaming:
+                known = entry.duration is not None
+                time_str += " / "
+                time_str += format_song_duration(entry.duration_td) if known else "~"
+            size = 30
+            bar = "".join("■" if played >= i / size else "□" for i in range(size))
+            content.add_field(
+                name=_D("Progress:", ssd_),
+                value=f"`({time_str})`\n{bar}",
+                inline=False,
+            )
+        elif self.config.now_playing_mentions and entry.author:
+            content.add_field(name="\n", value=entry.author.mention, inline=True)
+
+        # For streams, entry.url is the internal manifest URL — use the original input instead.
+        display_url = entry.info.input_subject if streaming else entry.url
+        if display_url and len(display_url) <= 1024:
+            # TRANSLATORS:  URL field title for embeds.
+            content.add_field(name=_D("URL:", ssd_), value=display_url, inline=False)
+        return content
+
     async def on_player_play(self, player: MusicPlayer, entry: EntryTypes) -> None:
         """
         Event called by MusicPlayer when playback of an entry is started.
@@ -1244,37 +1294,7 @@ class MusicBot(discord.Client):
             if not np_channel and entry.channel:
                 np_channel = entry.channel  # type: ignore[assignment]
 
-        streaming = isinstance(entry, StreamPlaylistEntry)
-        entry_author = entry.author
-        added_by = _D("[autoplaylist]", ssd_)
-        if entry_author:
-            added_by = entry_author.name
-
-        content = Response("", delete_after=0)
-        content.title = _D(entry.title, ssd_)
-
-        if entry.thumbnail_url:
-            content.set_image(url=entry.thumbnail_url)
-        else:
-            log.warning(
-                "No thumbnail set for entry with URL: %s",
-                entry.url,
-            )
-
-        content.add_field(
-            name=_D("Added By:", ssd_),
-            value=_D("`%(user)s`", ssd_) % {"user": added_by},
-            inline=False,
-        )
-
-        if self.config.now_playing_mentions and entry.author:
-            content.add_field(name="\n", value=entry.author.mention, inline=True)
-
-        # For streams, entry.url is the internal manifest URL — use the original input instead.
-        display_url = entry.info.input_subject if streaming else entry.url
-        if display_url and len(display_url) <= 1024:
-            # TRANSLATORS:  URL field title for embeds.
-            content.add_field(name=_D("URL:", ssd_), value=display_url, inline=False)
+        content = self.make_np_message(ssd_, player, entry)
 
         # send it in specified channel
         if not np_channel:
@@ -5277,64 +5297,9 @@ class MusicBot(discord.Client):
                 await self.safe_delete_message(last_np_msg)
                 self.server_data[guild.id].last_np_msg = None
 
-            song_progress = format_song_duration(player.progress)
-            song_total = (
-                format_song_duration(player.current_entry.duration_td)
-                if player.current_entry.duration is not None
-                else "~"
+            content = self.make_np_message(
+                ssd_, player, player.current_entry, show_progress=True
             )
-
-            streaming = isinstance(player.current_entry, StreamPlaylistEntry)
-            prog_str = (
-                "`({progress})`" if streaming else "`({progress} / {total})`"
-            ).format(progress=song_progress, total=song_total)
-            prog_bar_str = ""
-
-            # percentage shows how much of the current song has already been played
-            percentage = 0.0
-            if (
-                player.current_entry.duration
-                and player.current_entry.duration_td.total_seconds() > 0
-            ):
-                percentage = (
-                    player.progress / player.current_entry.duration_td.total_seconds()
-                )
-
-            # create the actual bar
-            progress_bar_length = 30
-            for i in range(progress_bar_length):
-                if percentage < 1 / progress_bar_length * i:
-                    prog_bar_str += "□"
-                else:
-                    prog_bar_str += "■"
-
-            entry = player.current_entry
-            entry_author = player.current_entry.author
-            added_by = _D("[autoplaylist]", ssd_)
-            if entry_author:
-                added_by = entry_author.name
-
-            content = Response("", title=_D(entry.title, ssd_), delete_after=0)
-            content.add_field(
-                name=_D("Added By:", ssd_),
-                value=_D("`%(user)s`", ssd_) % {"user": added_by},
-                inline=False,
-            )
-            content.add_field(
-                name=_D("Progress:", ssd_),
-                value=f"{prog_str}\n{prog_bar_str}\n\n",
-                inline=False,
-            )
-            np_streaming = isinstance(entry, StreamPlaylistEntry)
-            display_url = entry.info.input_subject if np_streaming else entry.url
-            if display_url and len(display_url) <= 1024:
-                # TRANSLATORS:  URL field title for embeds.
-                content.add_field(name=_D("URL:", ssd_), value=display_url, inline=False)
-            if entry.thumbnail_url:
-                content.set_image(url=entry.thumbnail_url)
-            else:
-                log.warning("No thumbnail set for entry with URL: %s", entry.url)
-
             self.server_data[guild.id].last_np_msg = await self.safe_send_message(
                 channel,
                 content,
