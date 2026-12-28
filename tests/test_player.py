@@ -404,6 +404,14 @@ class RepeatTest(BotTestCase):
         await self.bot.cmd_repeat(None, player, "off")
         self.assertFalse(player.repeatsong or player.loopqueue)
 
+    async def test_volume_change_by_one(self) -> None:
+        player = self.make_player()
+        for volume in range(1, 100):
+            await self.bot.cmd_volume(None, player, str(volume))
+            await self.bot.cmd_volume(None, player, "+1")
+            response = await self.bot.cmd_volume(None, player)
+            self.assertIn(f"**{volume + 1}%**", response.description)
+
     async def test_volume_change_does_not_copy_the_song(self) -> None:
         for mode in ("repeatsong", "loopqueue"):
             with self.subTest(mode=mode):

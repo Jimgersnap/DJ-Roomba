@@ -2774,7 +2774,7 @@ class MusicBot(discord.Client):
             "  Command by @mention: %s", on_or_off(self.config.commands_via_mention)
         )
         log.info("  Command aliases: %s", on_or_off(self.config.usealias))
-        log.info("  Default volume: %d%%", int(self.config.default_volume * 100))
+        log.info("  Default volume: %d%%", round(self.config.default_volume * 100))
         log.info(
             "  Skip threshold: %(num)d votes or %(percent).0f%%",
             {
@@ -5992,7 +5992,7 @@ class MusicBot(discord.Client):
         if not new_volume:
             return Response(
                 _D("Current volume: **%(volume)s%%**", ssd_)
-                % {"volume": int(player.volume * 100)},
+                % {"volume": round(player.volume * 100)},
             )
 
         relative = False
@@ -6011,9 +6011,9 @@ class MusicBot(discord.Client):
         vol_change = 0
         if relative:
             vol_change = int_volume
-            int_volume += int(player.volume * 100)
+            int_volume += round(player.volume * 100)
 
-        old_volume = int(player.volume * 100)
+        old_volume = round(player.volume * 100)
 
         if 0 < int_volume <= 100:
             player.volume = int_volume / 100.0
