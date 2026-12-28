@@ -532,6 +532,17 @@ class NowPlayingMessageTest(BotTestCase):
             self.assertEqual(self.titles(), [])
             message.delete.assert_awaited_once()
 
+    async def test_quick_skips_leave_no_messages(self) -> None:
+        player = self.join()
+        for title in ("A", "B", "C"):
+            self.start(player, title)
+            await asyncio.sleep(0.005)
+            player.skip()
+            await asyncio.sleep(0)
+        self.start(player, "D")
+        await asyncio.sleep(0.1)
+        self.assertEqual(self.titles(), ["D"])
+
     async def test_message_is_deleted_when_the_bot_leaves(self) -> None:
         for delete in (True, False):
             self.bot.config.delete_nowplaying = delete

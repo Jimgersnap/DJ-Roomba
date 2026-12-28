@@ -1363,17 +1363,7 @@ class MusicBot(discord.Client):
                 player.current_entry.url
             )
 
-        np_msg = await self.safe_send_message(np_channel, content)
-        self.server_data[guild.id].last_np_msg = np_msg
-
-        if np_msg:
-            try:
-                from musicbot.slash.utility import NowPlayingView
-                view = await NowPlayingView.replace_last(self, player)
-                view.message = np_msg
-                await np_msg.edit(view=view)
-            except Exception:
-                log.debug("Could not attach NowPlayingView to auto-NP message", exc_info=True)
+        await self._send_np_message(player, entry, np_channel, content)
 
         # TODO: Check channel voice state?
 
@@ -1409,6 +1399,36 @@ class MusicBot(discord.Client):
         self.create_task(
             self.handle_player_inactivity(player), name="MB_HandleInactivePlayer"
         )
+
+    async def _send_np_message(
+        self,
+        player: MusicPlayer,
+        entry: EntryTypes,
+        channel: MessageableChannel,
+        content: Response,
+    ) -> None:
+        """Send the now-playing message for `entry`, with its buttons."""
+        ssd = self.server_data[player.voice_client.guild.id]
+        msg = await self.safe_send_message(channel, content)
+        if self.config.delete_nowplaying and player.current_entry is not entry:
+            # the song ended before its message was sent.
+            if msg:
+                await self.safe_delete_message(msg)
+            return
+
+        # there is an old one if two messages were sent at the same time.
+        old_msg, ssd.last_np_msg = ssd.last_np_msg, msg
+        if old_msg and self.config.delete_nowplaying:
+            await self.safe_delete_message(old_msg)
+
+        if msg:
+            try:
+                from musicbot.slash.utility import NowPlayingView
+                view = await NowPlayingView.replace_last(self, player)
+                view.message = msg
+                await msg.edit(view=view)
+            except Exception:
+                log.debug("Could not attach NowPlayingView to auto-NP message", exc_info=True)
 
     async def _delete_np_message(self, guild: discord.Guild) -> None:
         """Delete the last now-playing message, if there is one."""
