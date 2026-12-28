@@ -122,6 +122,24 @@ class OnMessageTest(BotTestCase):
         config.user_blocklist_enabled = False
         self.assertTrue(await self.ran(f"{config.command_prefix}shuffle"))
 
+    async def test_unblock_a_user_who_left(self) -> None:
+        file = pathlib.Path("left.txt")
+        self.addCleanup(file.unlink)
+        blocklist = self.bot.config.user_blocklist = UserBlocklist(file)
+        blocklist.append_items(["222", "333", "name"])
+        for text in ("222", "<@333>", "name"):
+            response = await self.bot.cmd_blockuser(None, [], "remove", [text])
+            self.assertIn("1 user(s)", response.description)
+        self.assertEqual(UserBlocklist(file).items, set())
+        for option in ("remove", "add"):
+            with self.assertRaises(exceptions.CommandError):
+                await self.bot.cmd_blockuser(None, [], option, ["222"])
+        # the text of a mention is not a second user.
+        users = [self.user]
+        with patch.object(self.bot, "get_user", return_value=self.user):
+            await self.bot.cmd_blockuser(None, users, "status", ["<@2>"])
+        self.assertEqual(users, [self.user])
+
     async def test_unexpected_error_is_answered(self) -> None:
         self.bot.config.debug_mode = False
         with patch("musicbot.bot.log") as log:

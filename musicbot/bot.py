@@ -3491,13 +3491,17 @@ class MusicBot(discord.Client):
                 fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
-        for p_user in leftover_args:
-            if p_user.isdecimal():
-                u = self.get_user(int(p_user))
-                if u:
-                    user_mentions.append(u)
+        # users who left can only be removed by the ID or name in the block list.
+        unknown_users: Set[str] = set()
+        for p_user in map(mentions_to_ids, leftover_args):
+            u = self.get_user(int(p_user)) if p_user.isdecimal() else None
+            if u and u not in user_mentions:
+                user_mentions.append(u)
+            elif not u and option in ["-", "remove"]:
+                unknown_users.add(p_user)
+        unknown_users &= self.config.user_blocklist.items
 
-        if not user_mentions:
+        if not user_mentions and not unknown_users:
             raise exceptions.CommandError(
                 "I couldn't find the user(s) you specified.",
             )
@@ -3555,7 +3559,7 @@ class MusicBot(discord.Client):
                 }
             )
 
-        if self.config.user_blocklist.is_disjoint(user_mentions):
+        if not unknown_users and self.config.user_blocklist.is_disjoint(user_mentions):
             return Response(_D("None of those users are in the blacklist.", ssd_))
 
         if option in ["?", "status"]:
@@ -3573,7 +3577,9 @@ class MusicBot(discord.Client):
         async with self.aiolocks["user_blocklist"]:
             # users can be listed by name too.
             user_names = {user.name for user in user_mentions}
-            self.config.user_blocklist.remove_items(user_ids | user_names)
+            self.config.user_blocklist.remove_items(
+                user_ids | user_names | unknown_users
+            )
 
         n_users = old_len - len(self.config.user_blocklist)
         return Response(
