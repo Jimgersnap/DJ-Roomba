@@ -6,7 +6,7 @@ import os
 import pathlib
 import shutil
 import time
-from typing import TYPE_CHECKING, Dict, Set, Tuple
+from typing import TYPE_CHECKING, Dict, List, Set, Tuple
 
 from . import write_path
 from .constants import DATA_FILE_CACHEMAP, DEFAULT_DATA_DIR
@@ -107,7 +107,13 @@ class AudioFileCache:
 
         return self.get_cache_size()
 
-    def _delete_cache_file(self, path: pathlib.Path) -> bool:
+    def get_files(self) -> List[pathlib.Path]:
+        """Returns all files in the cache directory."""
+        if not self.cache_dir_exists():
+            return []
+        return [path for path in self.cache_path.iterdir() if path.is_file()]
+
+    def delete_file(self, path: pathlib.Path) -> bool:
         """
         Wrapper for pathlib unlink(missing_ok=True) while logging exceptions.
         """
@@ -196,14 +202,14 @@ class AudioFileCache:
                 self.config.storage_limit_bytes
                 and self.config.storage_limit_bytes < cached_size
             ):
-                self._delete_cache_file(cache_file)
+                self.delete_file(cache_file)
                 removed_count += 1
                 removed_size += file_size
                 continue
 
             if self.config.storage_limit_days:
                 if file_time < max_age:
-                    self._delete_cache_file(cache_file)
+                    self.delete_file(cache_file)
                     removed_count += 1
                     removed_size += file_size
                     continue

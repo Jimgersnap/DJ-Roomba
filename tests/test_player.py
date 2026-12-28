@@ -4,6 +4,7 @@ import asyncio
 import io
 import os
 import pathlib
+import shutil
 import sys
 import threading
 from typing import Any, List
@@ -176,15 +177,28 @@ class FFmpegErrorTest(BotTestCase):
 
 
 class CleanupTest(BotTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.folder = self.bot.filecache.cache_path
+        self.folder.mkdir(exist_ok=True)
+        self.addCleanup(shutil.rmtree, self.folder)
+
+    def add_file(self, entry: Any) -> pathlib.Path:
+        file = self.folder / f"{entry.title}.opus"
+        file.touch()
+        entry.filename = str(file)
+        return file
+
+    def files(self) -> List[str]:
+        return sorted(file.name for file in self.folder.iterdir())
+
     async def test_only_downloads_are_deleted(self) -> None:
         player = self.make_player()
-        file = pathlib.Path("song.opus")
         for entry, is_kept in (
             (make_entry("A"), True),
             (URLPlaylistEntry(player.playlist, make_info("A")), False),
         ):
-            file.touch()
-            entry.filename = str(file)
+            file = self.add_file(entry)
             await player._handle_file_cleanup(entry)
             self.assertEqual(file.exists(), is_kept)
 
@@ -194,12 +208,42 @@ class CleanupTest(BotTestCase):
         self.bot.players = {1: player, 2: other}
         assert other.current_entry is not None
         for used_by in (other.current_entry, other.playlist.entries[0]):
-            file = pathlib.Path(used_by.filename)
-            file.touch()
+            file = self.add_file(used_by)
             entry = URLPlaylistEntry(player.playlist, make_info(used_by.title))
             entry.filename = used_by.filename
             await player._handle_file_cleanup(entry)
             self.assertTrue(file.exists())
+
+    async def test_unused_files_are_deleted(self) -> None:
+        """Songs that were removed, and downloads that failed, never end."""
+        player = self.make_player()
+        other = self.make_player("Current", "Queued")
+        self.bot.players = {1: player, 2: other}
+        for used in (other.current_entry, *other.playlist.entries):
+            self.add_file(used)
+        ended = URLPlaylistEntry(player.playlist, make_info("Ended"))
+        unused = [self.folder / "Removed.opus", self.folder / "Failed.opus.part"]
+        in_use = ["Current.opus", "Queued.opus"]
+
+        def make_files() -> None:
+            self.add_file(ended)
+            for file in unused:
+                file.touch()
+
+        # another server downloads a song, or is about to start one.
+        make_files()
+        other.playlist.entries[0]._is_downloading = True
+        await player._handle_file_cleanup(ended)
+        self.assertEqual(
+            self.files(), sorted([*in_use, *(file.name for file in unused)])
+        )
+        other.playlist.entries[0]._is_downloading = False
+        async with other._play_lock:
+            await player._handle_file_cleanup(ended)
+        self.assertEqual(len(self.files()), 4)
+
+        await player._handle_file_cleanup(ended)
+        self.assertEqual(self.files(), in_use)
 
 
 class ReconnectTest(BotTestCase):

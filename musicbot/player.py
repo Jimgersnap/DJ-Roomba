@@ -3,6 +3,7 @@ import io
 import json
 import logging
 import os
+import pathlib
 import time
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
@@ -534,51 +535,35 @@ class MusicPlayer(EventEmitter, Serializable):
 
     async def _handle_file_cleanup(self, entry: EntryTypes) -> None:
         """
-        A helper used to clean up media files via call-later, when file
-        cache is not enabled.
+        Deletes downloads after use, when the file cache is not enabled.
+        This includes the files of failed downloads and of removed songs.
         Only downloads are deleted. Local files belong to the bot owner.
         """
-        if isinstance(entry, URLPlaylistEntry):
-            # Servers share the download folder, so look at all players.
-            if any(
-                e and e.filename == entry.filename
-                for player in {self, *self.bot.players.values()}
-                for e in (player.current_entry, *player.playlist.entries)
-            ):
-                log.debug(
-                    "Skipping deletion of '%s', the song is still in use",
-                    entry.filename,
-                )
-            else:
-                log.debug("Deleting file:  %s", os.path.relpath(entry.filename))
-                filename = entry.filename
-                for _ in range(3):
-                    try:
-                        os.unlink(filename)
-                        log.debug("File deleted:  %s", filename)
-                        break
-                    except PermissionError as e:
-                        if e.errno == 32:  # File is in use
-                            log.warning("Cannot delete file, it is currently in use.")
-                        else:
-                            log.warning(
-                                "Cannot delete file due to a permission error.",
-                                exc_info=True,
-                            )
-                    except FileNotFoundError:
-                        log.warning(
-                            "Cannot delete file, it was not found.",
-                            exc_info=True,
-                        )
-                        break
-                    except (OSError, IsADirectoryError):
-                        log.warning(
-                            "Error while trying to delete file.",
-                            exc_info=True,
-                        )
-                        break
-                else:
-                    log.debug("Could not delete file, giving up and moving on")
+        if not isinstance(entry, URLPlaylistEntry):
+            return
+
+        # Servers share the download folder, so look at all players.
+        players = {self, *self.bot.players.values()}
+        entries = [
+            e for p in players for e in (p.current_entry, *p.playlist.entries) if e
+        ]
+        in_use = {os.path.basename(e.filename) for e in entries}
+
+        # A song that is about to start is not in the queue, and not current yet.
+        # Other files can wait for the next cleanup, which sees where it went.
+        filecache = self.bot.filecache
+        if any(p._play_lock.locked() for p in players) or any(
+            e.is_downloading for e in entries
+        ):
+            files = [pathlib.Path(entry.filename)] if entry.filename else []
+        else:
+            files = filecache.get_files()
+
+        for file in files:
+            if file.name in in_use:
+                log.debug("Skipping deletion of '%s', the song is still in use", file)
+            elif filecache.delete_file(file):
+                log.debug("File deleted:  %s", file)
 
     def __json__(self) -> Dict[str, Any]:
         return self._enclose_json(
