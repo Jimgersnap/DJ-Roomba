@@ -824,6 +824,20 @@ class RemoveTest(BotTestCase):
         self.assertIn("Removed **2** song(s)", response.description)
         self.assertEqual(self.queue_of(player), [])
 
+    async def test_remove_by_position(self) -> None:
+        player = self.make_player("now", "A", "B", "C", "D")
+
+        async def remove(first: str, *others: str) -> None:
+            await self.bot.cmd_remove(
+                None, [], self.owner, MagicMock(remove=True), player, [*others], first
+            )
+
+        with self.assertRaises(exceptions.CommandError):
+            await remove("1", "2", "3")
+        self.assertEqual(self.queue_of(player), ["A", "B", "C", "D"])
+        await remove("3", "2")
+        self.assertEqual(self.queue_of(player), ["A", "D"])
+
 
 class SaveQueueTest(BotTestCase):
     def use_real_save(self) -> pathlib.Path:

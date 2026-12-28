@@ -5708,6 +5708,11 @@ class MusicBot(discord.Client):
         if not player.playlist.entries:
             raise exceptions.CommandError("There's nothing in the queue to remove.")
 
+        if len(leftover_args) > 1 and not user_mentions:
+            raise exceptions.CommandError(
+                "Use one position, or the first and the last position of a range.",
+            )
+
         # removing range (2 positions used, FROM and TO)
         if len(leftover_args) == 1:
             indexes = []
