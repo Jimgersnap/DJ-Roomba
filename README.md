@@ -31,6 +31,14 @@ The name fits this bot on two levels. Like Tom's Roomba, it quietly cleans up af
    ```
    pip install -r requirements.txt
    ```
+   If this stops with `externally-managed-environment`, give the bot its own Python environment (a "venv"). Run this from the `DJ-Roomba` folder; `run.sh` and `update.sh` find the environment there:
+   ```
+   cd ..
+   python3 -m venv DJ-Roomba-venv
+   mv DJ-Roomba DJ-Roomba-venv/
+   cd DJ-Roomba-venv/DJ-Roomba
+   ../bin/pip install -r requirements.txt
+   ```
 4. Copy `config/example_options.ini` to `config/options.ini` and paste your bot token in the `Token` field.
 5. Optionally copy `config/example_permissions.ini` to `config/permissions.ini` to customize permissions.
 6. Start the bot:
