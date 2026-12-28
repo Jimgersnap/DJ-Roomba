@@ -835,6 +835,22 @@ class AutoPlaylistTest(BotTestCase):
         await playlist.add_track("song3")
         self.assertEqual(file.read_bytes(), b"\xfcber\n")
 
+    async def test_reload_reads_the_file_again(self) -> None:
+        file = pathlib.Path("config/playlists/edited.txt")
+        file.parent.mkdir(exist_ok=True)
+        playlist = self.bot.playlist_mgr.get_playlist("edited.txt")
+        for songs in (["song1"], ["song1", "song2"]):
+            file.write_text("\n".join(songs), encoding="utf8")
+            await self.bot.cmd_autoplaylist(
+                *[None] * 8, option="reload", opt_url="edited"  # type: ignore
+            )
+            self.assertEqual(list(playlist), songs)
+        file.write_bytes(b"\xfcber\n")
+        with self.assertRaises(exceptions.CommandError):
+            await self.bot.cmd_autoplaylist(
+                *[None] * 8, option="reload", opt_url="edited"  # type: ignore
+            )
+
     async def test_playlist_name_with_capitals(self) -> None:
         folder = pathlib.Path("config/playlists")
         folder.mkdir(exist_ok=True)

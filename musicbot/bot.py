@@ -3889,7 +3889,12 @@ class MusicBot(discord.Client):
 
         if option == "reload":
             plname = _get_playlist_name()
-            await self.playlist_mgr.get_playlist(plname).load()
+            pl = self.playlist_mgr.get_playlist(plname)
+            await pl.load(force=True)
+            if not pl.loaded:
+                raise exceptions.CommandError(
+                    "The playlist could not be loaded, check logs for more info..."
+                )
             return Response(_D("The playlist has been reloaded from disk.", ssd_))
 
         return None
