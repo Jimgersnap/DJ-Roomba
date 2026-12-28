@@ -690,7 +690,7 @@ class LanguageTest(BotTestCase):
             self.assertEqual(self.languages(system), (["en_US"], ["en_US"]))
 
     async def test_windows_language_that_python_does_not_know(self) -> None:
-        for code, langs in ((0x41D, ["sv_SE", "en_US"]), (0x241A, ["en_US"])):
+        for code, langs in ((0x41D, ["sv_SE", "en_US"]), (0x1000, ["en_US"])):
             windll = MagicMock()
             windll.kernel32.GetUserDefaultUILanguage.return_value = code
             with patch("musicbot.i18n.os", MagicMock(wraps=os)) as system:
