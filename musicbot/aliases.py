@@ -79,7 +79,8 @@ class Aliases:
         self.is_loaded = False
         # parse json
         try:
-            with self.aliases_file.open(encoding="utf8") as f:
+            # some editors add an invisible mark, which "utf-8-sig" removes.
+            with self.aliases_file.open(encoding="utf-8-sig") as f:
                 self.aliases_seed = json.load(f)
             if not isinstance(self.aliases_seed, dict):
                 raise ValueError("The file must start with { and end with }")

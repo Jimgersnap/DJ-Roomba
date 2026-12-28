@@ -1638,7 +1638,12 @@ class AliasTest(BotTestCase):
     async def test_wrong_entries_are_skipped(self) -> None:
         file = pathlib.Path("wrong_aliases.json")
         self.addCleanup(file.unlink)
-        for text, loaded in (('{"play": [5, null, "p"]}', ["p"]), ('["play"]', [])):
+        for text, loaded in (
+            ('{"play": [5, null, "p"]}', ["p"]),
+            ('["play"]', []),
+            # with the invisible mark of some editors.
+            ('\ufeff{"play": ["p"]}', ["p"]),
+        ):
             file.write_text(text, encoding="utf8")
             aliases = Aliases(file, ["play"])
             self.assertEqual(list(aliases.aliases), loaded)

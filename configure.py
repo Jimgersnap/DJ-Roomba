@@ -124,7 +124,7 @@ class ServerData:
         if not self.path.is_file():
             return
         try:
-            parsed = json.loads(self.path.read_text(encoding="utf8"))
+            parsed = json.loads(self.path.read_text(encoding="utf-8-sig"))
             if not isinstance(parsed, dict):
                 raise TypeError("it must contain an object")
             self._options = parsed
