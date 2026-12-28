@@ -689,6 +689,15 @@ class LanguageTest(BotTestCase):
         for system in ("C", "C.UTF-8"):
             self.assertEqual(self.languages(system), (["en_US"], ["en_US"]))
 
+    async def test_windows_language_that_python_does_not_know(self) -> None:
+        for code, langs in ((0x41D, ["sv_SE", "en_US"]), (0x241A, ["en_US"])):
+            windll = MagicMock()
+            windll.kernel32.GetUserDefaultUILanguage.return_value = code
+            with patch("musicbot.i18n.os", MagicMock(wraps=os)) as system:
+                system.name = "nt"
+                with patch("ctypes.windll", windll, create=True):
+                    self.assertEqual(I18n(auto_install=False).log_langs, langs)
+
     async def test_answers_name_the_language_in_use(self) -> None:
         ssd = self.bot.server_data[self.guild.id]
         header = "Content-Type: text/plain\nLanguage: sv_SE\n"

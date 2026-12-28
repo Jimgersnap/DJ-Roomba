@@ -191,7 +191,7 @@ class I18n:
         if os.name == "nt":
             # Windows yet again needs cytpes here, the gettext lib does not do this for us.
             windll = ctypes.windll.kernel32  # type: ignore[attr-defined]
-            lang = locale.windows_locale[windll.GetUserDefaultUILanguage()]
+            lang = locale.windows_locale.get(windll.GetUserDefaultUILanguage())
             if lang:
                 self._sys_langs = [lang]
         else:
