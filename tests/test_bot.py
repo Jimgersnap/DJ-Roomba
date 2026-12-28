@@ -48,6 +48,7 @@ from .helpers import (
     UserBlocklist,
     make_entry,
     make_info,
+    make_member,
     write_file,
 )
 
@@ -421,6 +422,22 @@ class SettingsTest(BotTestCase):
             None, "help", ["ChatCommands", "BindToChannels"]
         )
         self.assertIn("is set to: (empty)", response.description)
+
+    async def test_follow(self) -> None:
+        other = make_member(3)
+        data = self.bot.server_data[self.guild.id]
+        for author, mentions, expected in (
+            (self.user, [], self.user),
+            (self.owner, [other], other),
+            (self.owner, [], self.owner),
+            (self.owner, [other], other),
+            (self.owner, [other], None),
+            # only the owner can choose another member.
+            (self.user, [other], self.user),
+            (self.user, [], None),
+        ):
+            await self.bot.cmd_follow(None, self.guild, author, mentions)
+            self.assertIs(data.follow_user, expected)
 
     async def test_set_permission_with_a_mention(self) -> None:
         for args, expected in (

@@ -5473,32 +5473,6 @@ class MusicBot(discord.Client):
         """
         Bind a user to be followed by DJ-Roomba between channels in a server.
         """
-        # If MusicBot is already following a user, either change user or un-follow.
-        followed_user = self.server_data[guild.id].follow_user
-        if followed_user is not None:
-            # Un-follow current user.
-            if followed_user.id == author.id:
-                # TODO:  maybe check the current channel for users and decide if
-                # we should automatically move back to guilds auto_join_channel.
-                self.server_data[guild.id].follow_user = None
-                return Response(
-                    _D(
-                        "No longer following user `%(user)s`",
-                        ssd_,
-                    )
-                    % {"user": author.name}
-                )
-
-            # Change to following a new user.
-            self.server_data[guild.id].follow_user = author
-            return Response(
-                _D(
-                    "Now following user `%(user)s` between voice channels.",
-                    ssd_,
-                )
-                % {"user": author.name}
-            )
-
         # Follow the invoking user.
         # If owner mentioned a user, bind to the mentioned user instead.
         bind_to_member = author
@@ -5509,6 +5483,20 @@ class MusicBot(discord.Client):
                     "I can only follow members of this server.",
                 )
             bind_to_member = m
+
+        # If DJ-Roomba is already following this user, un-follow instead.
+        followed_user = self.server_data[guild.id].follow_user
+        if followed_user is not None and followed_user.id == bind_to_member.id:
+            # TODO:  maybe check the current channel for users and decide if
+            # we should automatically move back to guilds auto_join_channel.
+            self.server_data[guild.id].follow_user = None
+            return Response(
+                _D(
+                    "No longer following user `%(user)s`",
+                    ssd_,
+                )
+                % {"user": bind_to_member.name}
+            )
 
         self.server_data[guild.id].follow_user = bind_to_member
         return Response(
