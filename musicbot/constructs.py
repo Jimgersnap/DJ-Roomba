@@ -295,12 +295,15 @@ class GuildSpecificData:
                     )
                     return
 
-            self.lang_code = options.get("language", "")
+            # the file may be edited by hand, so ignore values of a wrong type.
+            language = options.get("language", None)
+            self.lang_code = language if isinstance(language, str) else ""
 
-            self._last_np_ch_id = int(options.get("last_np_ch_id", 0))
+            channel_id = options.get("last_np_ch_id", None)
+            self._last_np_ch_id = channel_id if isinstance(channel_id, int) else 0
 
             guild_prefix = options.get("command_prefix", None)
-            if guild_prefix:
+            if guild_prefix and isinstance(guild_prefix, str):
                 self._command_prefix = guild_prefix
                 log.info(
                     "Guild %(id)s/%(name)s has custom command prefix: %(prefix)s",
@@ -312,7 +315,7 @@ class GuildSpecificData:
                 )
 
             guild_playlist = options.get("auto_playlist", None)
-            if guild_playlist:
+            if guild_playlist and isinstance(guild_playlist, str):
                 self.autoplaylist = self._bot.playlist_mgr.get_playlist(guild_playlist)
                 await self.autoplaylist.load()
 

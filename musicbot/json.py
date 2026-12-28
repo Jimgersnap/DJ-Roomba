@@ -21,7 +21,7 @@ class Json:
     def parse(self) -> Dict[str, Any]:
         """Parse the file as JSON"""
         try:
-            parsed = json.loads(self.file.read_text(encoding="utf-8"))
+            parsed = json.loads(self.file.read_text(encoding="utf-8-sig"))
             if not isinstance(parsed, dict):
                 raise TypeError("Parsed information must be of type Dict[str, Any]")
             return parsed

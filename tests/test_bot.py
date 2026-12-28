@@ -1635,6 +1635,23 @@ class AliasTest(BotTestCase):
         self.assertFalse(bot.config.usealias)
         self.assertEqual(bot.aliases.from_alias("p"), ("play", ""))
 
+    async def test_wrong_server_options_are_ignored(self) -> None:
+        self.bot.config.enable_options_per_guild = True
+        file = self.bot.config.data_path.joinpath("13", "options.json")
+        file.parent.mkdir(parents=True, exist_ok=True)
+        for good, bad, prefix in (
+            ('"command_prefix": "?"', '"last_np_ch_id": null', "?"),
+            ('"command_prefix": "?"', '"last_np_ch_id": "x"', "?"),
+            ('"command_prefix": "?"', '"auto_playlist": 3', "?"),
+            ('"language": "de"', '"command_prefix": 5', "!"),
+        ):
+            # with the invisible mark of some editors.
+            file.write_text(f"\ufeff{{{good}, {bad}}}", encoding="utf8")
+            data = GuildSpecificData(self.bot)
+            data._guild_id = 13
+            await data.load_guild_options_file()
+            self.assertEqual(data.command_prefix, prefix, bad)
+
     async def test_wrong_entries_are_skipped(self) -> None:
         file = pathlib.Path("wrong_aliases.json")
         self.addCleanup(file.unlink)
