@@ -40,9 +40,9 @@ class Aliases:
         # File Path used to locate and load the alias json.
         self.aliases_file: Path = aliases_file
         # "raw" dict from json file.
-        self.aliases_seed: RawAliasJSON = AliasesDefault.aliases_seed
+        self.aliases_seed: RawAliasJSON = {}
         # Simple aliases
-        self.aliases: AliasesDict = AliasesDefault.complex_aliases
+        self.aliases: AliasesDict = {}
         # Reverse lookup list generated when loading aliases.
         self.cmd_aliases: CommandDict = defaultdict(list)
 
@@ -81,13 +81,15 @@ class Aliases:
         try:
             with self.aliases_file.open(encoding="utf8") as f:
                 self.aliases_seed = json.load(f)
+            if not isinstance(self.aliases_seed, dict):
+                raise ValueError("The file must start with { and end with }")
         except OSError as e:
             log.error(
                 "Failed to load aliases file:  %s",
                 self.aliases_file,
                 exc_info=e,
             )
-            self.aliases_seed = AliasesDefault.aliases_seed
+            self.aliases_seed = {}
             return
         except ValueError as e:  # not valid JSON, or not UTF-8.
             log.error(
@@ -96,7 +98,7 @@ class Aliases:
                 self.aliases_file,
                 exc_info=e,
             )
-            self.aliases_seed = AliasesDefault.aliases_seed
+            self.aliases_seed = {}
             return
 
         # clear aliases data
@@ -137,6 +139,13 @@ class Aliases:
 
             # Loop over given aliases and associate them.
             for alias in aliases:
+                if not isinstance(alias, str):
+                    log.error(
+                        "Alias(es) skipped for invalid alias data:  %(command)s  ->  %(aliases)s",
+                        {"command": cmd, "aliases": alias},
+                    )
+                    continue
+
                 alias = alias.lower()
                 if alias in self.aliases:
                     log.error(
@@ -240,5 +249,3 @@ class Aliases:
 
 class AliasesDefault:
     aliases_file: Path = write_path(DEFAULT_COMMAND_ALIAS_FILE)
-    aliases_seed: RawAliasJSON = {}
-    complex_aliases: AliasesDict = {}

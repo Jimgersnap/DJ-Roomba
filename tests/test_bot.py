@@ -1512,6 +1512,14 @@ class AliasTest(BotTestCase):
         self.assertFalse(bot.config.usealias)
         self.assertEqual(bot.aliases.from_alias("p"), ("play", ""))
 
+    async def test_wrong_entries_are_skipped(self) -> None:
+        file = pathlib.Path("wrong_aliases.json")
+        self.addCleanup(file.unlink)
+        for text, loaded in (('{"play": [5, null, "p"]}', ["p"]), ('["play"]', [])):
+            file.write_text(text, encoding="utf8")
+            aliases = Aliases(file, ["play"])
+            self.assertEqual(list(aliases.aliases), loaded)
+
     async def test_new_alias_works_right_away(self) -> None:
         aliases = self.bot.aliases
         await self.bot.cmd_setalias(None, "add", ["Song"], "Foo", "Play")
