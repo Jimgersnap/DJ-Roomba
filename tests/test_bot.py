@@ -83,6 +83,26 @@ class OnMessageTest(BotTestCase):
         send: Any = self.bot.safe_send_message
         self.assertIn("**B**", send.await_args.args[1].description)
 
+    async def test_extra_spaces_do_no_harm(self) -> None:
+        player = self.make_player("A")
+        prefix = self.bot.config.command_prefix
+        await self.ran(f"{prefix}volume  50")
+        self.assertEqual(player.volume, 0.5)
+        got = []
+
+        async def cmd_play(song_url: str, leftover_args: List[str]) -> None:
+            got.append([song_url, *leftover_args])
+
+        bot: Any = self.bot
+        bot.cmd_play = cmd_play
+        for text, words in (
+            ("https://example.com", ["https://example.com"]),
+            ("a  b", ["a", "b"]),
+            ("file://my  song.mp3", ["file://my", "", "song.mp3"]),
+        ):
+            await self.ran(f"{prefix}play  {text}")
+            self.assertEqual(got.pop(), words)
+
     async def test_prefix(self) -> None:
         prefix = self.bot.config.command_prefix
         for mentions in (True, False):

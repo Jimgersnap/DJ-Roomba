@@ -8602,6 +8602,15 @@ class MusicBot(discord.Client):
             else:
                 return
 
+        # An extra space is not an empty argument, but code and file names keep theirs.
+        if command != "debug":
+            words, *file = re.split(
+                r"(?:^| )(?=file://)", " ".join(args), maxsplit=1, flags=re.IGNORECASE
+            )
+            args = [word for word in words.split(" ") if word]
+            if file:
+                args += file[0].split(" ")
+
         # Legacy / Backwards compat, remap alternative sub-command args.
         args = getattr(handler, "remap_subcommands", list)(args)
 
