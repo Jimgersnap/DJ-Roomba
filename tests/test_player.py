@@ -223,27 +223,21 @@ class CleanupTest(BotTestCase):
             self.add_file(used)
         ended = URLPlaylistEntry(player.playlist, make_info("Ended"))
         unused = [self.folder / "Removed.opus", self.folder / "Failed.opus.part"]
-        in_use = ["Current.opus", "Queued.opus"]
-
-        def make_files() -> None:
-            self.add_file(ended)
-            for file in unused:
-                file.touch()
+        self.add_file(ended)
+        for file in unused:
+            file.touch()
 
         # another server downloads a song, or is about to start one.
-        make_files()
         other.playlist.entries[0]._is_downloading = True
         await player._handle_file_cleanup(ended)
-        self.assertEqual(
-            self.files(), sorted([*in_use, *(file.name for file in unused)])
-        )
+        self.assertEqual(len(self.files()), 5)
         other.playlist.entries[0]._is_downloading = False
         async with other._play_lock:
             await player._handle_file_cleanup(ended)
-        self.assertEqual(len(self.files()), 4)
+        self.assertEqual(len(self.files()), 5)
 
         await player._handle_file_cleanup(ended)
-        self.assertEqual(self.files(), in_use)
+        self.assertEqual(self.files(), ["Current.opus", "Queued.opus"])
 
 
 class ReconnectTest(BotTestCase):

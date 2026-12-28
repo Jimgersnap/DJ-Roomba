@@ -3,7 +3,6 @@ import io
 import json
 import logging
 import os
-import pathlib
 import time
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
@@ -550,19 +549,14 @@ class MusicPlayer(EventEmitter, Serializable):
         in_use = {os.path.basename(e.filename) for e in entries}
 
         # A song that is about to start is not in the queue, and not current yet.
-        # Other files can wait for the next cleanup, which sees where it went.
-        filecache = self.bot.filecache
+        # So delete nothing now. The next cleanup looks at all files again.
         if any(p._play_lock.locked() for p in players) or any(
             e.is_downloading for e in entries
         ):
-            files = [pathlib.Path(entry.filename)] if entry.filename else []
-        else:
-            files = filecache.get_files()
+            return
 
-        for file in files:
-            if file.name in in_use:
-                log.debug("Skipping deletion of '%s', the song is still in use", file)
-            elif filecache.delete_file(file):
+        for file in self.bot.filecache.get_files():
+            if file.name not in in_use and self.bot.filecache.delete_file(file):
                 log.debug("File deleted:  %s", file)
 
     def __json__(self) -> Dict[str, Any]:
