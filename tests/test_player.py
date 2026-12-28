@@ -532,6 +532,18 @@ class NowPlayingMessageTest(BotTestCase):
             self.assertEqual(self.titles(), [])
             message.delete.assert_awaited_once()
 
+    async def test_np_command_keeps_the_buttons(self) -> None:
+        player = self.join()
+        self.start(player, "A")
+        # also while the first message is still being sent.
+        for _ in range(2):
+            await self.bot.cmd_np(None, player, self.channel, self.guild)
+            await asyncio.sleep(0.05)
+            self.assertEqual(self.titles(), ["A"])
+            view = self.bot.server_data[self.guild.id].last_np_view
+            self.chat[0].edit.assert_awaited_once_with(view=view)
+            self.assertIs(view.message, self.chat[0])
+
     async def test_quick_skips_leave_no_messages(self) -> None:
         player = self.join()
         for title in ("A", "B", "C"):

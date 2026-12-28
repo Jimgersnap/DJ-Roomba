@@ -5375,15 +5375,11 @@ class MusicBot(discord.Client):
         """
         # TODO: this may still need more tweaks for better i18n support.
         # Something to address the fragmented nature of strings in embeds.
-        if player.current_entry:
-            content = self.make_np_message(
-                ssd_, player, player.current_entry, show_progress=True
-            )
+        entry = player.current_entry
+        if entry:
+            content = self.make_np_message(ssd_, player, entry, show_progress=True)
             await self._delete_np_message(guild)
-            self.server_data[guild.id].last_np_msg = await self.safe_send_message(
-                channel,
-                content,
-            )
+            await self._send_np_message(player, entry, channel, content)
             return None
 
         return Response(
