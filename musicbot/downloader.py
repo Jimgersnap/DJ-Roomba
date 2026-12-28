@@ -637,6 +637,9 @@ class Downloader:
         filename = song_subject[7:]
         media_path = self.bot.config.media_file_dir.resolve()
         unclean_path = media_path.joinpath(filename).resolve()
+        # links of songs that were played before start with a slash.
+        if not unclean_path.is_relative_to(media_path):
+            unclean_path = media_path.joinpath(filename.lstrip("/\\")).resolve()
         if unclean_path.is_relative_to(media_path):
             local_file_path = unclean_path
         else:

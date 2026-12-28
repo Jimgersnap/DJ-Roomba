@@ -1438,8 +1438,19 @@ class LocalMediaTest(BotTestCase):
         self.bot.config.media_file_dir = media
         load = self.bot.downloader._return_local_media
         self.assertEqual(load("file://song.mp3")["_type"], "local")
-        with self.assertRaises(exceptions.MusicbotException):
-            load("file://../media_private/secret.mp3")
+        for link in ("../media_private/secret.mp3", "/../media_private/secret.mp3"):
+            with self.assertRaises(exceptions.MusicbotException):
+                load(f"file://{link}")
+
+    async def test_saved_link_of_a_file_in_a_folder(self) -> None:
+        media = pathlib.Path("media").resolve()
+        (media / "rock").mkdir(parents=True, exist_ok=True)
+        (media / "rock" / "folder.mp3").touch()
+        self.bot.config.media_file_dir = media
+        load = self.bot.downloader._return_local_media
+        info = load("file://rock/folder.mp3")
+        self.assertEqual(load(info["url"])["url"], info["url"])
+        self.assertEqual(load(f"file://{media}/rock/folder.mp3")["url"], info["url"])
 
 
 class AliasTest(BotTestCase):
