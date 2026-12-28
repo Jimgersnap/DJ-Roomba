@@ -366,6 +366,8 @@ class FilePlaylistEntry(BasePlaylistEntry):
     @property
     def playback_speed(self) -> float:
         """Get the current playback speed if one was set, or return 1.0 for normal playback."""
+        if self.playlist.bot.config.use_opus_probe:
+            return 1.0  # FFmpeg only copies the audio, so it ignores the speed.
         if self._playback_rate is not None:
             return self._playback_rate
         return self.playlist.bot.config.default_speed or 1.0

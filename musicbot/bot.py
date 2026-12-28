@@ -6009,6 +6009,11 @@ class MusicBot(discord.Client):
                 % {"volume": round(player.volume * 100)},
             )
 
+        if self.config.use_opus_probe:
+            raise exceptions.CommandError(
+                "This cannot be changed while the option `UseOpusProbe` is enabled.",
+            )
+
         relative = False
         if new_volume[0] in "+-":
             relative = True
@@ -6079,6 +6084,11 @@ class MusicBot(discord.Client):
         """
         Check for playing entry and apply a speed to ffmpeg for playback.
         """
+        if self.config.use_opus_probe:
+            raise exceptions.CommandError(
+                "This cannot be changed while the option `UseOpusProbe` is enabled.",
+            )
+
         if not player.current_entry:
             raise exceptions.CommandError(
                 "No track is playing, cannot set speed.\n"

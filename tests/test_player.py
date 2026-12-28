@@ -989,6 +989,20 @@ class AddSongTest(BotTestCase):
 
 
 class WaitingTimeTest(BotTestCase):
+    async def test_no_speed_or_volume_with_opus_probe(self) -> None:
+        player = self.make_player("A", "B")
+        entry: Any = player.current_entry
+        entry.set_playback_speed(2.0)
+        entry.playlist.bot.config.use_opus_probe = True
+        self.bot.config.use_opus_probe = True
+        wait = await player.playlist.estimate_time_until(1, player)
+        self.assertEqual(wait.total_seconds(), 95)
+        with self.assertRaisesRegex(exceptions.CommandError, "UseOpusProbe"):
+            await self.bot.cmd_speed(None, self.guild, player, "2")
+        with self.assertRaisesRegex(exceptions.CommandError, "UseOpusProbe"):
+            await self.bot.cmd_volume(None, player, "50")
+        self.assertEqual(self.queue_of(player), ["B"])
+
     async def test_speed_is_respected(self) -> None:
         player = self.make_player("A", "B", "C")
         entries: Any = [player.current_entry, *player.playlist.entries]

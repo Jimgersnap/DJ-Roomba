@@ -90,6 +90,7 @@ def make_entry(title: str, author: Any = None) -> LocalFilePlaylistEntry:
     info = make_info(title, __expected_filename=f"{title}.opus")
     playlist = MagicMock()
     playlist.bot.config.default_speed = 1.0
+    playlist.bot.config.use_opus_probe = False
     return LocalFilePlaylistEntry(playlist, info, author, channel)
 
 
