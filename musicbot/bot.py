@@ -68,7 +68,6 @@ from .constants import (
     EMOJI_UPDATE_GIT,
     EMOJI_UPDATE_PIP,
     EXAMPLE_OPTIONS_FILE,
-    EXAMPLE_PERMS_FILE,
     FALLBACK_PING_SLEEP,
     FALLBACK_PING_TIMEOUT,
     MUSICBOT_USER_AGENT_AIOHTTP,
@@ -8161,26 +8160,9 @@ class MusicBot(discord.Client):
 
     @dev_only
     @command_helper(desc=_Dd("Makes default INI files."))
-    async def cmd_makeini(
-        self,
-        ssd_: Optional[GuildSpecificData],
-        cfg: str = "opts",
-    ) -> CommandResponse:
+    async def cmd_makeini(self, ssd_: Optional[GuildSpecificData]) -> CommandResponse:
         """Generates an example ini file, used for comparing example_options.ini to documentation in code."""
-        valid_opts = ["opts", "perms"]
-        if cfg not in valid_opts:
-            opts = " ".join([f"`{o}`" for o in valid_opts])
-            raise exceptions.CommandError(
-                "Sub-command must be one of: %(options)s",
-                fmt_args={"options": opts},
-            )
-
-        if cfg == "opts":
-            self.config.register.write_default_ini(write_path(EXAMPLE_OPTIONS_FILE))
-
-        if cfg == "perms":
-            self.permissions.register.write_default_ini(write_path(EXAMPLE_PERMS_FILE))
-
+        self.config.register.write_default_ini(write_path(EXAMPLE_OPTIONS_FILE))
         return Response(_D("Saved the requested INI file to disk. Go check it", ssd_))
 
     @owner_only

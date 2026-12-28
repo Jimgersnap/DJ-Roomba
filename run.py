@@ -26,7 +26,6 @@ from musicbot.constants import (
     DEFAULT_MEDIA_FILE_DIR,
     DEFAULT_OPTIONS_FILE,
     EXAMPLE_OPTIONS_FILE,
-    EXAMPLE_PERMS_FILE,
     MAXIMUM_LOGS_LIMIT,
 )
 from musicbot.constants import VERSION as BOTVERSION
@@ -861,7 +860,7 @@ def parse_cli_args() -> argparse.Namespace:
         "--mk-examples",
         dest="make_examples",
         action="store_true",
-        help="Update or create example config files and then exit. Useful if code is changed or examples are out-of-date for some reason.",
+        help="Update or create the example options file and then exit. Useful if code is changed or the example is out-of-date for some reason.",
     )
 
     ap.add_argument(
@@ -1146,11 +1145,10 @@ def main() -> None:
                 use_certifi=use_certifi
             )
 
-            # Update example options / permissions as needed.
+            # Update example options as needed. The example permissions are written by hand.
             if cli_args.make_examples:
-                log.info("Updating example config files...")
+                log.info("Updating example options file...")
                 m.config.register.write_default_ini(write_path(EXAMPLE_OPTIONS_FILE))
-                m.permissions.register.write_default_ini(write_path(EXAMPLE_PERMS_FILE))
                 raise TerminateSignal()
 
             if cli_args.make_docs:
