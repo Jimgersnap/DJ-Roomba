@@ -3486,6 +3486,7 @@ class MusicBot(discord.Client):
                 "You must mention a user or provide their ID number.",
             )
 
+        option = option.lower()
         if option not in ["+", "-", "?", "add", "remove", "status"]:
             raise exceptions.CommandError(
                 "Invalid sub-command given. Use `%(prefix)shelp blockuser` for usage examples.",
@@ -3626,6 +3627,7 @@ class MusicBot(discord.Client):
                 )
             song_subject = valid_url
 
+        option = option.lower()
         if option not in ["+", "-", "add", "remove"]:
             raise exceptions.CommandError(
                 "Invalid sub-command given. Use `%(prefix)shelp blocksong` for usage examples.",
@@ -7070,6 +7072,7 @@ class MusicBot(discord.Client):
         """
 
         cats = ["channels", "roles", "users"]
+        cat = cat.lower()
 
         if cat not in cats and cat != "all":
             cats_str = " ".join([f"`{c}`" for c in cats])
@@ -7081,7 +7084,9 @@ class MusicBot(discord.Client):
             requested_cats = cats
         else:
             requested_cats = [cat] + [
-                c.strip(",") for c in leftover_args if c.strip(",") in cats
+                c.strip(",").lower()
+                for c in leftover_args
+                if c.strip(",").lower() in cats
             ]
 
         data = [f"Your ID: {author.id}"]

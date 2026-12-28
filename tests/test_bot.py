@@ -129,7 +129,7 @@ class OnMessageTest(BotTestCase):
         blocklist = self.bot.config.user_blocklist = UserBlocklist(file)
         blocklist.append_items(["222", "333", "name"])
         for text in ("222", "<@333>", "name"):
-            response = await self.bot.cmd_blockuser(None, [], "remove", [text])
+            response = await self.bot.cmd_blockuser(None, [], "Remove", [text])
             self.assertIn("1 user(s)", response.description)
         self.assertEqual(UserBlocklist(file).items, set())
         for option in ("remove", "add"):
@@ -140,6 +140,14 @@ class OnMessageTest(BotTestCase):
         with patch.object(self.bot, "get_user", return_value=self.user):
             await self.bot.cmd_blockuser(None, users, "status", ["<@2>"])
         self.assertEqual(users, [self.user])
+
+    async def test_listids_ignores_upper_case(self) -> None:
+        self.guild.members = [self.user]
+        self.guild.roles = []
+        response = await self.bot.cmd_listids(
+            None, self.guild, self.owner, ["ROLES"], "Users"
+        )
+        self.assertEqual(response.files[0].filename, "guild-ids-users.txt")
 
     async def test_unexpected_error_is_answered(self) -> None:
         self.bot.config.debug_mode = False
@@ -829,7 +837,7 @@ class BlocklistTest(BotTestCase):
             )
             return str(response.description)
 
-        self.assertIn("Added", await run("add", "press"))
+        self.assertIn("Added", await run("ADD", "press"))
         with self.assertRaises(exceptions.CommandError):
             await run("remove", "espresso")
         self.assertEqual(blocklist.items, {"press"})
