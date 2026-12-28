@@ -476,7 +476,8 @@ class MusicPlayer(EventEmitter, Serializable):
                 entry.probed_codec = codec
 
             if not entry.probed_bitrate:
-                entry.probed_bitrate = bitrate
+                # the probe finds nothing for some songs and streams.
+                entry.probed_bitrate = bitrate or MUSICBOT_VOICE_MAX_KBITRATE
 
             # Determine bitrate to use based on probe, channel setting, and bot limit.
             vc_kbitrate = self.voice_client.channel.bitrate / 1000

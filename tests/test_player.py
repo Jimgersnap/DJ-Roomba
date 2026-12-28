@@ -23,7 +23,12 @@ from musicbot.entry import (
     StreamPlaylistEntry,
     URLPlaylistEntry,
 )
-from musicbot.player import MusicPlayer, SourcePlaybackCounter, get_ffmpeg_error
+from musicbot.player import (
+    MusicPlayer,
+    MusicPlayerState,
+    SourcePlaybackCounter,
+    get_ffmpeg_error,
+)
 from musicbot.playlist import Playlist
 
 from .helpers import BotTestCase, make_entry, make_info
@@ -54,6 +59,22 @@ class PlaybackEndTest(BotTestCase):
         await asyncio.wait_for(finished.wait(), timeout=1)
         self.assertEqual(seen, [threading.main_thread()])
         self.assertIsNone(player.current_entry)
+
+
+class BitrateTest(BotTestCase):
+    async def test_unknown_bitrate(self) -> None:
+        self.bot.config.use_opus_audio = True
+        player = self.make_player()
+        player.playlist.get_next_entry = AsyncMock(return_value=make_entry("A"))
+        player.voice_client.play = MagicMock()
+        player.voice_client.channel.bitrate = 64000
+        with patch("musicbot.player.FFmpegOpusAudio") as source:
+            for found, used in ((None, 64), (48, 48), (200, 64)):
+                source.probe = AsyncMock(return_value=(None, found))
+                player.playlist.get_next_entry.return_value = make_entry("A")
+                player.state = MusicPlayerState.STOPPED
+                await player._play()
+                self.assertEqual(source.call_args.kwargs["bitrate"], used)
 
 
 class FailedStartTest(BotTestCase):
