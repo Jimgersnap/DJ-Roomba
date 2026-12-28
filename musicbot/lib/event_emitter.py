@@ -1,5 +1,6 @@
 import asyncio
 import collections
+import inspect
 import traceback
 from typing import Any, Callable, DefaultDict, List, Set
 
@@ -28,7 +29,7 @@ class EventEmitter:
 
         for cb in list(self._events[event]):
             try:
-                if asyncio.iscoroutinefunction(cb):
+                if inspect.iscoroutinefunction(cb):
                     # Create the task and save a reference to ensure it is not
                     # garbage collected early.
                     t = self.loop.create_task(

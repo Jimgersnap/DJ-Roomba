@@ -302,7 +302,7 @@ class MusicBot(discord.Client):
         if self.use_certifi:
             # discord.py uses this connector for all of its requests.
             ssl_ctx = ssl.create_default_context(cafile=certifi.where())
-            self.http.connector = aiohttp.TCPConnector(ssl_context=ssl_ctx)
+            self.http.connector = aiohttp.TCPConnector(ssl=ssl_ctx)
         await super().login(token)
 
     async def setup_hook(self) -> None:
