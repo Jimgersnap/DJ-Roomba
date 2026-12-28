@@ -37,10 +37,17 @@ class DenoTest(unittest.TestCase):
         ), patch(
             "update.run_or_raise_error", run
         ):
-            with self.assertRaises(RuntimeError):
-                update_deno(MagicMock())
+            update_deno(MagicMock())
             self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
         self.assertEqual(ran, ["exit 0"])
+
+    def test_failed_upgrade_does_not_stop_the_update(self) -> None:
+        failed = subprocess.CalledProcessError(1, "deno")
+        with patch("shutil.which", return_value="deno"), patch(
+            "update.yes_or_no_input", return_value=True
+        ), patch("subprocess.check_call", side_effect=failed) as call:
+            update_deno(MagicMock())
+        call.assert_called_once_with(["deno", "upgrade"])
 
 
 @unittest.skipUnless(BASH and sys.platform != "win32", "needs bash")

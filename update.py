@@ -197,11 +197,20 @@ def check_for_process(proc_path: str) -> None:
 
 
 def update_deno(cli_args: argparse.Namespace) -> None:
+    """Install or upgrade deno, and continue with the other updates if that fails."""
+    try:
+        _update_deno(cli_args)
+    except (RuntimeError, OSError) as e:
+        print(f"{e}\nDeno was not updated, continuing with the other updates.")
+
+
+def _update_deno(cli_args: argparse.Namespace) -> None:
     """
     Looks for and tries to run 'deno upgrade' at user discretion, if it is
     installed in user-space rather than globally.
     If deno is not found, this will notify the user to install it, and continue.
-    If deno fails to upgrade, the user is informed but the script continues.
+
+    :raises: RuntimeError or OSError  if deno could not be installed or upgraded.
     """
     # look for deno, make temp adjustments to PATH if needed.
     deno_bin = shutil.which("deno")
@@ -270,7 +279,7 @@ def update_deno(cli_args: argparse.Namespace) -> None:
     print("It is recommended to use the latest version of deno.")
     do_deno = yes_or_no_input("Would you like to run deno upgrade?", cli_args.q_deno)
     if do_deno:
-        run_or_raise_error([str(deno_bin), "upgrade"], "NoOp")
+        run_or_raise_error([str(deno_bin), "upgrade"], "The command `deno upgrade` failed.")
     else:
         print("Skipped deno upgrade.")
 
