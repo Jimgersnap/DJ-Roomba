@@ -2084,10 +2084,11 @@ class MusicBot(discord.Client):
         :returns:  May return a discord.Message object if edit/send did not fail.
         """
         try:
-            if isinstance(new, discord.Embed):
-                return await message.edit(embed=new)
+            # like safe_send_message(), and remove what the message had before.
+            if (self.config.embeds and not new.force_text) or new.force_embed:
+                return await message.edit(content=None, embed=new)
 
-            return await message.edit(content=new)
+            return await message.edit(content=new.to_markdown(), embed=None)
 
         except discord.NotFound:
             log.warning(

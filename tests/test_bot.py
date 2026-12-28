@@ -109,6 +109,19 @@ class SendMessageTest(BotTestCase):
         self.assertTrue(text.startswith('Failed to send message to "music":  500'))
         self.assertIn("try later", text)
 
+    async def test_edited_message_has_only_the_new_text(self) -> None:
+        new = Response("new")
+        cards = Response("cards", force_text=True)
+        for embeds, content, expected in (
+            (True, new, {"content": None, "embed": new}),
+            (True, cards, {"content": "cards\n", "embed": None}),
+            (False, new, {"content": "new\n", "embed": None}),
+        ):
+            self.bot.config.embeds = embeds
+            message = AsyncMock(spec=discord.Message)
+            await self.bot.safe_edit_message(message, content)
+            message.edit.assert_awaited_once_with(**expected)
+
     async def test_closed_direct_messages(self) -> None:
         """The answer is sent to the channel, with its files."""
         del self.bot.safe_send_message  # type: ignore[method-assign]
