@@ -532,6 +532,15 @@ class NowPlayingMessageTest(BotTestCase):
             self.assertEqual(self.titles(), [])
             message.delete.assert_awaited_once()
 
+    async def test_message_is_deleted_when_the_bot_leaves(self) -> None:
+        for delete in (True, False):
+            self.bot.config.delete_nowplaying = delete
+            player = self.join()
+            self.start(player, "A")
+            await asyncio.sleep(0.05)
+            await self.bot.disconnect_voice_client(self.guild)
+            self.assertEqual(self.titles(), [] if delete else ["A"])
+
     async def test_summon_is_not_a_now_playing_message(self) -> None:
         bot: Any = self.bot
         bot._connection.user = make_member(99)

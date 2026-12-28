@@ -966,6 +966,9 @@ class MusicBot(discord.Client):
         # ensure the player is dead and gone.
         player.kill()
 
+        if self.config.delete_nowplaying:
+            await self._delete_np_message(guild)
+
     async def disconnect_all_voice_clients(self) -> None:
         """
         Loop over all references that may have a VoiceClient and ensure they are
