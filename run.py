@@ -809,7 +809,6 @@ def parse_cli_args() -> argparse.Namespace:
     ap.add_argument(
         "--logs-kept",
         dest="keep_n_logs",
-        default=DEFAULT_LOGS_KEPT,
         metavar="NUMBER",
         type=kept_logs_int,
         help=_L(
@@ -832,7 +831,6 @@ def parse_cli_args() -> argparse.Namespace:
     ap.add_argument(
         "--log-rotate-fmt",
         dest="old_log_fmt",
-        default=DEFAULT_LOGS_ROTATE_FORMAT,
         metavar="FORMAT",
         type=str,
         help=_L(
@@ -877,14 +875,14 @@ def parse_cli_args() -> argparse.Namespace:
         print("DJ-Roomba\n" + _L("Version:  %s") % (BOTVERSION) + "\n")
         sys.exit(0)
 
-    if -1 < args.keep_n_logs <= MAXIMUM_LOGS_LIMIT:
-        set_logging_max_kept_logs(args.keep_n_logs)
+    if args.keep_n_logs is not None:
+        set_logging_max_kept_logs(args.keep_n_logs, override=True)
 
     if args.log_level != logging.NOTSET:
         set_logging_level(args.log_level, override=True)
 
-    if args.old_log_fmt != DEFAULT_LOGS_ROTATE_FORMAT:
-        set_logging_rotate_date_format(args.old_log_fmt)
+    if args.old_log_fmt:
+        set_logging_rotate_date_format(args.old_log_fmt, override=True)
 
     return args
 

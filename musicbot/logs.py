@@ -301,14 +301,27 @@ def set_logging_level(level: int, override: bool = False) -> None:
         dlogger.setLevel(level)
 
 
-def set_logging_max_kept_logs(number: int) -> None:
-    """Inform the logger how many logs it should keep."""
-    setattr(logging, "mb_max_logs_kept", number)
+def set_logging_max_kept_logs(number: int, override: bool = False) -> None:
+    """
+    Inform the logger how many logs it should keep.
+    With `override`, later calls without it change nothing. The command line uses
+    this, because the config file is loaded after it.
+    """
+    if override or not hasattr(logging, "mb_max_logs_override"):
+        setattr(logging, "mb_max_logs_kept", number)
+    if override:
+        setattr(logging, "mb_max_logs_override", True)
 
 
-def set_logging_rotate_date_format(sftime: str) -> None:
-    """Inform the logger how it should format rotated file date strings."""
-    setattr(logging, "mb_rot_date_fmt", sftime)
+def set_logging_rotate_date_format(sftime: str, override: bool = False) -> None:
+    """
+    Inform the logger how it should format rotated file date strings.
+    The `override` works as in set_logging_max_kept_logs().
+    """
+    if override or not hasattr(logging, "mb_rot_date_override"):
+        setattr(logging, "mb_rot_date_fmt", sftime)
+    if override:
+        setattr(logging, "mb_rot_date_override", True)
 
 
 def shutdown_loggers() -> None:

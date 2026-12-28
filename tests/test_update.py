@@ -1,5 +1,6 @@
 """The check for new commits, with real git folders."""
 
+import logging
 import os
 import pathlib
 import shutil
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import run
+from musicbot.logs import set_logging_max_kept_logs, set_logging_rotate_date_format
 from update import check_bot_updates, get_bot_branch, update_deno
 
 GIT = shutil.which("git") or ""
@@ -170,6 +172,20 @@ class StartCheckTest(unittest.TestCase):
 
 
 @unittest.skipUnless(GIT, "needs git")
+class LogOptionsTest(unittest.TestCase):
+    def test_command_line_wins_over_the_config(self) -> None:
+        names = ("mb_max_logs_kept", "mb_rot_date_fmt")
+        for options, expected in (
+            (["--logs-kept", "7", "--log-rotate-fmt", ".%Y"], [7, ".%Y"]),
+            ([], [3, ".%j"]),
+        ):
+            with patch.dict(vars(logging)), patch("sys.argv", ["run.py", *options]):
+                run.parse_cli_args()
+                set_logging_max_kept_logs(3)
+                set_logging_rotate_date_format(".%j")
+                self.assertEqual([getattr(logging, n) for n in names], expected)
+
+
 class UpdateCheckTest(unittest.TestCase):
     def git(self, folder: str, *args: str) -> str:
         config = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
