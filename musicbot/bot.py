@@ -55,6 +55,7 @@ from .constants import (
     DEFAULT_PING_SLEEP,
     DEFAULT_PING_TARGET,
     DEFAULT_PING_TIMEOUT,
+    DISCORD_EMBED_TITLE_LIMIT,
     DISCORD_MSG_CHAR_LIMIT,
     EMOJI_CHECK_MARK_BUTTON,
     EMOJI_CROSS_MARK_BUTTON,
@@ -1134,7 +1135,9 @@ class MusicBot(discord.Client):
     ) -> Response:
         """Make the now-playing message for `entry`."""
         streaming = isinstance(entry, StreamPlaylistEntry)
-        content = Response("", title=_D(entry.title, ssd_), delete_after=0)
+        # some titles are longer than Discord allows, like the link of a stream.
+        title = _D(entry.title, ssd_)[:DISCORD_EMBED_TITLE_LIMIT]
+        content = Response("", title=title, delete_after=0)
 
         if entry.thumbnail_url:
             content.set_image(url=entry.thumbnail_url)

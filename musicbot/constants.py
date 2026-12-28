@@ -128,6 +128,7 @@ DEFAULT_PRE_DOWNLOAD_DELAY: float = 4.0
 
 # Discord and other API constants
 DISCORD_MSG_CHAR_LIMIT: int = 2000
+DISCORD_EMBED_TITLE_LIMIT: int = 256
 
 # Limit bitrate to this value if per-channel bitrate is higher than this.
 MUSICBOT_VOICE_MAX_KBITRATE: int = 512

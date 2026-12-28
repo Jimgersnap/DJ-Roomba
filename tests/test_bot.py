@@ -541,6 +541,11 @@ class NowPlayingTest(BotTestCase):
                 bar = "■" * 2 + "□" * 28
                 self.assertEqual(fields["Progress:"], f"`(00:05 / 01:40)`\n{bar}")
 
+    async def test_long_title_is_cut(self) -> None:
+        player = self.make_player("A" * 300)
+        message = self.bot.make_np_message(None, player, player.current_entry)
+        self.assertEqual(message.title, "A" * 256)
+
 
 class StatusTest(BotTestCase):
     async def asyncSetUp(self) -> None:

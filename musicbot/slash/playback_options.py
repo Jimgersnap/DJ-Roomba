@@ -11,7 +11,10 @@ import discord
 from discord import app_commands
 
 from musicbot import exceptions
-from musicbot.constants import MUSICBOT_EMBED_COLOR_NORMAL
+from musicbot.constants import (
+    DISCORD_EMBED_TITLE_LIMIT,
+    MUSICBOT_EMBED_COLOR_NORMAL,
+)
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import (
     defer,
@@ -306,7 +309,7 @@ def register(bot: "MusicBot") -> None:
             raise exceptions.CommandError("No results found.")
 
         embed = discord.Embed(
-            title=f"Search results for: {query}",
+            title=f"Search results for: {query}"[:DISCORD_EMBED_TITLE_LIMIT],
             color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
         )
         lines = []
