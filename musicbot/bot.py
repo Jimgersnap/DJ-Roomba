@@ -2182,6 +2182,16 @@ class MusicBot(discord.Client):
 
         return None
 
+    async def safe_send_typing(self, channel: MessageableChannel) -> None:
+        """
+        Show that the bot is typing, if it may write in `channel`.
+        Slash commands also work in channels where the bot can't write.
+        """
+        try:
+            await channel.typing()
+        except discord.HTTPException as e:
+            log.debug("Could not show that the bot is typing: %s", e)
+
     async def _wait_for_click(
         self,
         message: discord.Message,
@@ -4652,7 +4662,7 @@ class MusicBot(discord.Client):
         :param: skip_playing:  Skip current playback if a new entry is added.
         """
         ssd_ = self.server_data[guild.id]
-        await channel.typing()
+        await self.safe_send_typing(channel)
         player = self._get_player_to_add(guild)
 
         if not self.config.enable_local_media and song_url.lower().startswith(
@@ -4952,44 +4962,42 @@ class MusicBot(discord.Client):
                 "Karaoke mode is enabled, please try again when its disabled!",
             )
 
-        async with channel.typing():
-            # TODO: find more streams to test.
-            # NOTE: this will return a URL if one was given but ytdl doesn't support it.
-            try:
-                info = await self.downloader.extract_info(
-                    song_url, download=False, process=True, as_stream=True
-                )
-            # TODO: i18n handle translation of exceptions
-            except Exception as e:
-                log.exception(
-                    "Failed to get info from the stream request: %s", song_url
-                )
-                raise exceptions.CommandError(
-                    "Failed to extract info due to error:\n%(raw_error)s",
-                    fmt_args={"raw_error": e},
-                ) from e
-
-            if info.has_entries:
-                raise exceptions.CommandError(
-                    "Streaming playlists is not yet supported.",
-                )
-                # TODO: could process these and force them to be stream entries...
-
-            # yt-dlp has no extractor for a link it does not know.
-            permissions.can_use_extractor(info.extractor or "generic")
-
-            self._do_song_blocklist_check(info.url)
-            # if its a "forced stream" this would be a waste.
-            if info.url != info.title:
-                self._do_song_blocklist_check(info.title)
-
-            player = self._get_player_to_add(channel.guild)
-            await player.playlist.add_stream_from_info(
-                info, channel=channel, author=author, head=False
+        await self.safe_send_typing(channel)
+        # TODO: find more streams to test.
+        # NOTE: this will return a URL if one was given but ytdl doesn't support it.
+        try:
+            info = await self.downloader.extract_info(
+                song_url, download=False, process=True, as_stream=True
             )
+        # TODO: i18n handle translation of exceptions
+        except Exception as e:
+            log.exception("Failed to get info from the stream request: %s", song_url)
+            raise exceptions.CommandError(
+                "Failed to extract info due to error:\n%(raw_error)s",
+                fmt_args={"raw_error": e},
+            ) from e
 
-            if player.is_stopped:
-                player.play()
+        if info.has_entries:
+            raise exceptions.CommandError(
+                "Streaming playlists is not yet supported.",
+            )
+            # TODO: could process these and force them to be stream entries...
+
+        # yt-dlp has no extractor for a link it does not know.
+        permissions.can_use_extractor(info.extractor or "generic")
+
+        self._do_song_blocklist_check(info.url)
+        # if its a "forced stream" this would be a waste.
+        if info.url != info.title:
+            self._do_song_blocklist_check(info.title)
+
+        player = self._get_player_to_add(channel.guild)
+        await player.playlist.add_stream_from_info(
+            info, channel=channel, author=author, head=False
+        )
+
+        if player.is_stopped:
+            player.play()
 
         return Response(
             _D(
@@ -5122,7 +5130,7 @@ class MusicBot(discord.Client):
             channel,
             Response(_D("Searching for videos...", ssd)),
         )
-        await channel.typing()
+        await self.safe_send_typing(channel)
 
         try:  # pylint: disable=no-else-return
             info = await self.downloader.extract_info(
@@ -7951,7 +7959,7 @@ class MusicBot(discord.Client):
                 "Could not import `objgraph`, is it installed?"
             )
 
-        await channel.typing()
+        await self.safe_send_typing(channel)
 
         data: Any = None
         if func == "growth":
@@ -8168,7 +8176,7 @@ class MusicBot(discord.Client):
         updates = False
         failed = False
 
-        await channel.typing()
+        await self.safe_send_typing(channel)
 
         # attempt fetching git info.
         try:

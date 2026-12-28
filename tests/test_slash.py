@@ -395,6 +395,27 @@ class ViewTest(BotTestCase):
                 await command
         self.assertEqual(self.queue_of(new), ["B"])
 
+    async def test_channel_where_the_bot_can_not_write(self) -> None:
+        """Slash commands work there, but messages and typing do not."""
+        bot: Any = self.bot
+        bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
+        refuse = AsyncMock(
+            side_effect=discord.Forbidden(MagicMock(status=403), "missing access")
+        )
+        player = self.make_player("A")
+        inter = make_interaction(self.bot, self.user, self.guild, {"values": ["0"]})
+        inter.channel.typing = refuse
+        inter.message = AsyncMock(spec=discord.Message, edit=refuse)
+        args = (self.guild, self.user, self.bot.permissions.for_user(self.user))
+
+        for name in ("play", "stream"):
+            command = self.bot.tree.get_command(name)
+            await command.callback(inter, "https://example.com/B")
+        view = SearchView(bot, player, [make_info("B")], inter.channel, *args)
+        await view._scheduled_task(view.result_select, inter)
+        self.assertTrue(view.is_finished())
+        self.assertEqual(self.queue_of(player), ["B", "B", "B"])
+
     async def test_queue_view_follows_a_shorter_queue(self) -> None:
         self.bot.config.queue_length = 1
         player = self.make_player("now", "A", "B", "C", "D")
