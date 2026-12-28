@@ -357,6 +357,21 @@ class JoinAndLeaveTest(BotTestCase):
         self.assertTrue(await self.voice_update(user, here, None))
         self.assertTrue(player.is_paused)
 
+    async def test_follow_keeps_a_pause(self) -> None:
+        """Music that a user paused must not start when the bot moves."""
+        self.bot.config.auto_pause = False
+        player = self.make_followed_player()
+        here = player.voice_client.channel
+        there = MagicMock(
+            spec=discord.VoiceChannel, id=51, members=[], guild=self.guild
+        )
+        await self.voice_update(self.user, here, there)
+        self.assertTrue(player.is_playing)
+        player.pause()
+        await self.voice_update(self.user, there, here)
+        self.assertTrue(player.is_paused)
+        self.assertEqual(self.guild.change_voice_state.await_count, 2)
+
     async def test_leave_timer(self) -> None:
         """The timer runs only while nobody listens in the channel of the bot."""
         bot: Any = self.bot

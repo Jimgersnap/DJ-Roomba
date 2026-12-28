@@ -9113,7 +9113,8 @@ class MusicBot(discord.Client):
                     "Following user `%(user)s` to channel:  %(channel)s",
                     {"user": member, "channel": after.channel},
                 )
-                if player.is_playing:
+                was_playing = player.is_playing
+                if was_playing:
                     player.pause()
                 # using move_to does not respect the self-deafen flags from connect
                 # nor does it allow us to set them...
@@ -9122,7 +9123,7 @@ class MusicBot(discord.Client):
                     channel=after.channel,
                     self_deaf=self.config.self_deafen,
                 )
-                if player.is_paused:
+                if was_playing and player.is_paused:
                     player.resume()
 
     async def _handle_api_disconnect(self, before: discord.VoiceState) -> bool:
