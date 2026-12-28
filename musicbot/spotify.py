@@ -199,6 +199,7 @@ class SpotifyAlbum(SpotifyObject):
         SpotifyTrack objects, or throw a fit if it fails.
 
         :raises: ValueError  if tracks are invalid or tracks data is missing.
+        :raises: SpotifyError  if there are no tracks.
         """
         tracks_data = self.data.get("tracks", None)
         if not tracks_data:
@@ -206,7 +207,7 @@ class SpotifyAlbum(SpotifyObject):
 
         items = tracks_data.get("items", None)
         if not items:
-            raise ValueError("Invalid album_data, missing items key in tracks")
+            raise SpotifyError("This Spotify album is empty.")
 
         # albums use a slightly different "SimplifiedTrackObject" without the album key.
         # each item is a track, versus having a "track" key for TrackObject data, like Playlists do.
@@ -266,16 +267,13 @@ class SpotifyPlaylist(SpotifyObject):
         SpotifyTrack objects, or throw a fit if it fails.
 
         :raises: ValueError  if tracks are invalid or tracks data is missing.
+        :raises: SpotifyError  if there are no tracks.
         """
         tracks_data = self.data.get("tracks", None)
         if not tracks_data:
             raise ValueError("Invalid playlist_data, missing tracks key")
 
-        items = tracks_data.get("items", None)
-        if not items:
-            raise ValueError("Invalid playlist_data, missing items key in tracks")
-
-        for item in items:
+        for item in tracks_data.get("items") or ():
             # this key was renamed from `track` to `item` in February 2026.
             # the value is null if Spotify no longer has the song.
             track_data = item.get("item") or item.get("track") or {}
@@ -287,6 +285,9 @@ class SpotifyPlaylist(SpotifyObject):
                     "Ignored non-track entry in playlist with type:  %s",
                     track_type,
                 )
+
+        if not self._track_objects:
+            raise SpotifyError("This Spotify playlist has no songs that I can play.")
 
     @property
     def track_objects(self) -> List[SpotifyTrack]:

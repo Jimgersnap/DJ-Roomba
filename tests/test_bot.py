@@ -784,6 +784,21 @@ class SpotifyTest(unittest.IsolatedAsyncioTestCase):
         data = {"type": "playlist", "tracks": {"items": items}}
         self.assertEqual(SpotifyPlaylist(data).tracks_loaded, 1)
 
+    async def test_nothing_to_play(self) -> None:
+        # the auto playlist goes on with its next song after this error.
+        spotify: Any = Spotify("id", "secret", MagicMock())
+        for kind, items in (
+            ("album", []),
+            ("playlist", []),
+            ("playlist", [{"track": None}, {"track": {"type": "episode"}}]),
+        ):
+            data = {"type": kind, "tracks": {"items": items, "total": len(items)}}
+            spotify.make_api_req = AsyncMock(return_value=data)
+            with self.assertRaises(exceptions.SpotifyError):
+                await spotify.get_spotify_ytdl_data(
+                    f"https://open.spotify.com/{kind}/x", process=True
+                )
+
 
 class LocalNetworkTest(BotTestCase):
     """The hosts `home` and `localhost` are in the network of the bot."""
