@@ -398,6 +398,12 @@ class SettingsTest(BotTestCase):
             ("DefaultSpeed", "101"),
             ("StatusMessage", "x" * 129),
             ("DefaultSearchResults", "0"),
+            ("SaveVideos", "nope"),
+            ("DefaultVolume", "loud"),
+            ("DefaultVolume", "150%"),
+            ("DefaultVolume", "nan"),
+            ("StorageLimitBytes", "many"),
+            ("DeleteDelayShort", "never"),
         ):
             opt = next(o for o in config.register.option_list if o.option == option)
             before = getattr(config, opt.dest)
@@ -406,6 +412,10 @@ class SettingsTest(BotTestCase):
             self.assertEqual(getattr(config, opt.dest), before)
         await self.bot.cmd_config(None, "set", ["Playback", "DefaultSpeed", "1.5"])
         self.assertEqual(config.default_speed, 1.5)
+        await self.bot.cmd_config(None, "set", ["Playback", "DefaultVolume", "12.5%"])
+        self.assertEqual(config.default_volume, 0.125)
+        with self.assertRaises(exceptions.CommandError):
+            await self.bot.cmd_setperms(None, ["DJ", "InstaSkip", "nope"], "set")
 
         # every default value is still allowed.
         for opt in config.register.option_list:
@@ -581,11 +591,20 @@ class SettingsTest(BotTestCase):
         self.assertEqual(parser.getint("a", "set", fallback=10), 3)
         self.assertEqual(parser.getfloat("a", "set", fallback=1.5), 3)
 
-    async def test_wrong_size_uses_the_default(self) -> None:
-        for value in ("inf", "many"):
-            parser = ExtendedConfigParser()
-            parser.read_dict({"a": {"size": value}})
-            self.assertEqual(parser.getdatasize("a", "size", fallback=10), 10)
+    async def test_wrong_values_use_the_default(self) -> None:
+        parser = ExtendedConfigParser()
+        for getter, value, default in (
+            ("getdatasize", "inf", 10),
+            ("getdatasize", "many", 10),
+            ("getboolean", "nope", True),
+            ("getpercent", "loud", 0.5),
+            ("getduration", "never", 30.0),
+        ):
+            parser.read_dict({"a": {"b": value}})
+            with patch("musicbot.config.log") as log:
+                result = getattr(parser, getter)("a", "b", fallback=default)
+            self.assertEqual(result, default)
+            log.warning.assert_called_once()
 
     async def test_language_is_saved(self) -> None:
         (self.bot.config.data_path / str(self.guild.id)).mkdir(

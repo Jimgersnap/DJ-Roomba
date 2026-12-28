@@ -1499,7 +1499,7 @@ class Config:
         Uses option data to parse the given value and update its associated config.
         No data is saved to file however.
         """
-        tmp_parser = ExtendedConfigParser()
+        tmp_parser = ExtendedConfigParser(strict_values=True)
         tmp_parser.read_dict({option.section: {option.option: value}})
 
         try:
@@ -2284,7 +2284,12 @@ class ExtendedConfigParser(configparser.ConfigParser):
     for issues detected with the values.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, strict_values: bool = False) -> None:
+        """
+        :param: strict_values:  Raise a ValueError for all values that make no sense,
+            instead of using the default for some of them.
+        """
+        self._strict_values = strict_values
         # If empty_lines_in_values is ever true, config editing needs refactor.
         # Probably should use ConfigUpdater package instead.
         super().__init__(interpolation=None, empty_lines_in_values=False)
@@ -2360,7 +2365,17 @@ class ExtendedConfigParser(configparser.ConfigParser):
         try:
             return super().getboolean(section, option, fallback=fallback)
         except ValueError:
-            return fallback
+            return self._use_default(section, option, val, fallback)
+
+    def _use_default(self, section: str, option: str, value: str, default: Any) -> Any:
+        """Tell the user that the `value` makes no sense, and return the `default`."""
+        if self._strict_values:
+            raise ValueError(f"Invalid value for {option}:  {value}")
+        log.warning(
+            "Option [%(section)s] > %(option)s has invalid config value '%(value)s' using default instead.",
+            {"section": section, "option": option, "value": value},
+        )
+        return default
 
     def getint(  # type: ignore[override]
         self,
@@ -2543,11 +2558,7 @@ class ExtendedConfigParser(configparser.ConfigParser):
         try:
             return self._no_negative(section, key, format_size_to_bytes(val))
         except (ValueError, OverflowError):
-            log.warning(
-                "Option [%(section)s] > %(option)s has invalid config value '%(value)s' using default instead.",
-                {"section": section, "option": key, "value": val},
-            )
-            return fallback
+            return self._use_default(section, key, val, fallback)
 
     def getpercent(
         self,
@@ -2573,11 +2584,9 @@ class ExtendedConfigParser(configparser.ConfigParser):
         if val.startswith("%") or val.endswith("%"):
             try:
                 ival = val.replace("%", "").strip()
-                v = abs(int(ival)) / 100
-            except (ValueError, TypeError):
-                if fallback:
-                    return fallback
-                raise
+                v = abs(float(ival)) / 100
+            except ValueError:
+                return self._use_default(section, key, val, fallback)
 
         # account for explicit float and implied percentage.
         else:
@@ -2586,12 +2595,12 @@ class ExtendedConfigParser(configparser.ConfigParser):
                 # if greater than 1, assume implied percentage.
                 if v > 1:
                     v = v / 100
-            except (ValueError, TypeError):
-                if fallback:
-                    return fallback
-                raise
+            except ValueError:
+                return self._use_default(section, key, val, fallback)
 
-        if v > 1:
+        if not v <= 1:  # this also finds "nan".
+            if self._strict_values:
+                raise ValueError(f"Not a percentage:  {val}")
             log.warning(
                 "Option [%(section)s] > %(option)s has a value greater than 100 %% (%(value)s) and will be set to %(fallback)s instead.",
                 {
@@ -2617,6 +2626,8 @@ class ExtendedConfigParser(configparser.ConfigParser):
         val = self.get(section, key, fallback="", raw=raw, vars=vars).strip()
         if not val and fallback:
             return float(fallback)
+        if val and not re.search(r"\d", val):
+            return self._use_default(section, key, val, float(fallback))
         seconds = format_time_to_seconds(val)
         return float(seconds)
 

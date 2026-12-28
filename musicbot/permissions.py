@@ -341,7 +341,7 @@ class Permissions:
         Uses option data to parse the given value and update its associated permission.
         No data is saved to file however.
         """
-        tparser = ExtendedConfigParser()
+        tparser = ExtendedConfigParser(strict_values=True)
         tparser.read_dict({option.section: {option.option: value}})
 
         try:
