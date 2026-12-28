@@ -342,14 +342,6 @@ class LangTool:
         pct = completed / total * 100
         print(f"\nOverall Completion:  {pct:.1f}%\n")
 
-        if save_json and not self.args.lang:
-            data["MUSICBOT"] = {
-                "completion": f"{pct:.1f}",
-                "languages": ", ".join(locale_set),
-            }
-            with open(self._json_stats_path, "w", encoding="utf-8") as fh:
-                json.dump(data, fh)
-
         if save_badges and not self.args.lang:
             b_color = "red"
             if pct > 60:
@@ -372,6 +364,15 @@ class LangTool:
             badges = f"{tl_badge}  \n{badges}"
             with open(self._stats_badge_path, "w", encoding="utf-8") as fh:
                 fh.write(badges)
+
+        # after the badges, which need only languages in data.
+        if save_json and not self.args.lang:
+            data["MUSICBOT"] = {
+                "completion": f"{pct:.1f}",
+                "languages": ", ".join(locale_set),
+            }
+            with open(self._json_stats_path, "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
 
     def mktestlang(self):
         """
