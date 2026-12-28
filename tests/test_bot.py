@@ -423,6 +423,15 @@ class SettingsTest(BotTestCase):
         )
         self.assertIn("is set to: (empty)", response.description)
 
+    async def test_help_shows_no_placeholders(self) -> None:
+        for option in (
+            self.bot.config.register.option_list
+            + self.bot.permissions.register.option_list
+        ):
+            self.assertNotIn("%(", option.comment, str(option))
+        response = await self.bot.cmd_config(None, "help", ["Files", "LogsMaxKept"])
+        self.assertIn("number is 100.", response.description)
+
     async def test_follow(self) -> None:
         other = make_member(3)
         data = self.bot.server_data[self.guild.id]

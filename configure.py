@@ -786,8 +786,6 @@ class ConfigAssistantTextSystem:
                 max_desc_x = max_x - 34
                 # vals = mgr.register.get_values(selected_opt)
                 comment = selected_opt.comment
-                if selected_opt.comment_args:
-                    comment %= selected_opt.comment_args
                 comment_lines = []
                 for line in comment.split("\n"):
                     if len(line) > max_desc_x:
@@ -1036,8 +1034,6 @@ class ConfigAssistantTextSystem:
                 max_opt_x = max_desc_x
                 # vals = mgr.register.get_values(selected_opt)
                 comment = selected_opt.comment
-                if selected_opt.comment_args:
-                    comment %= selected_opt.comment_args
                 comment_lines = []
                 for line in comment.split("\n"):
                     if len(line) > max_desc_x:

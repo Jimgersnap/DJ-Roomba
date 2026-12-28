@@ -1719,8 +1719,7 @@ class ConfigOption:
         self.dest = dest
         self.getter = getter
         self.default = default
-        self.comment = comment
-        self.comment_args = comment_args
+        self.comment = comment % comment_args if comment_args else comment
         self.editable = editable
         self.invisible = invisible
         self.empty_display_val = empty_display_val
@@ -2196,11 +2195,7 @@ class ConfigOptionRegistry:
 
             # TODO: default values need to be consistent i18n will probably change this.
             # fmt: off
-            if opt.comment_args:
-                comment = opt.comment % opt.comment_args
-            else:
-                comment = opt.comment
-            comment = comment.replace("\n", "<br>\n")
+            comment = opt.comment.replace("\n", "<br>\n")
             md_option = (
                 f"<details>\n  <summary>{opt.option}</summary>\n\n"
                 f"{comment}<br>  \n"
@@ -2253,11 +2248,7 @@ class ConfigOptionRegistry:
                     ini_val = self.to_ini(opt, use_default=True)
                 cu[opt.section][opt.option] = ini_val
                 adder = cu[opt.section][opt.option].add_before
-                if opt.comment_args:
-                    comment = opt.comment % opt.comment_args
-                else:
-                    comment = opt.comment
-                c_lines = comment.split("\n")
+                c_lines = opt.comment.split("\n")
                 if len(c_lines) > 1:
                     for line in c_lines:
                         adder.comment(line)

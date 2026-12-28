@@ -838,12 +838,8 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
                 dval = self.to_ini(opt, use_default=True)
                 cu[opt.section][opt.option] = dval
                 if opt.section == DEFAULT_PERMS_GROUP_NAME:
-                    if opt.comment_args:
-                        comment = opt.comment % opt.comment_args
-                    else:
-                        comment = opt.comment
                     comment = "".join(
-                        f"    {c}\n" for c in comment.split("\n")
+                        f"    {c}\n" for c in opt.comment.split("\n")
                     ).rstrip()
                     docs += f" {opt.option} = {dval}\n{comment}\n\n"
 
