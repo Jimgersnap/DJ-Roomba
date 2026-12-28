@@ -774,6 +774,16 @@ class QueuePageTest(BotTestCase):
         self.assertIn("Page 2/2", page.description)
         self.assertEqual(message.add_reaction.await_count, 2)
 
+    async def test_not_allowed_to_add_emojis(self) -> None:
+        bot: Any = self.bot
+        error = discord.Forbidden(MagicMock(status=403), "missing permissions")
+        message = bot.safe_send_message.return_value = AsyncMock()
+        message.add_reaction.side_effect = error
+        with self.assertRaisesRegex(exceptions.CommandError, "Add Reactions"):
+            await bot.cmd_queue(
+                None, MagicMock(), self.make_player("now", *"ABCDEFGHIJKL")
+            )
+
     async def test_arrows_wrap_around(self) -> None:
         self.assertEqual(
             await self.pages("1", 20, EMOJI_NEXT_ICON, EMOJI_NEXT_ICON),

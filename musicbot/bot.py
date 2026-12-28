@@ -2193,6 +2193,7 @@ class MusicBot(discord.Client):
         Add `emojis` to a message, and return the emoji that a user clicked.
 
         :raises: asyncio.TimeoutError  If nobody clicked in time.
+        :raises: musicbot.exceptions.CommandError  If the bot may not add emojis.
         """
         # Adding emojis is slow, so listen first or a fast click is lost.
         click = asyncio.ensure_future(
@@ -2205,6 +2206,11 @@ class MusicBot(discord.Client):
                 await message.add_reaction(emoji)
             reaction, _user = await click
             return str(reaction.emoji)
+        except discord.Forbidden as e:
+            raise exceptions.CommandError(
+                "I can't add the emojis to click on in this channel.\n"
+                "I need the permissions `Add Reactions` and `Read Message History`."
+            ) from e
         finally:
             click.cancel()
 
