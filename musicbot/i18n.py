@@ -199,7 +199,9 @@ class I18n:
             for envar in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
                 val = os.environ.get(envar)
                 if val:
-                    self._sys_langs = val.split(":")
+                    # gettext would stop at "C", and never get to the default.
+                    langs = val.split(":")
+                    self._sys_langs = [x for x in langs if x.split(".")[0] != "C"]
                     break
         if self._show_sys_lang:
             print(f"System language code(s):  {self._sys_langs}")
