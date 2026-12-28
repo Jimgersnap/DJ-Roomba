@@ -379,10 +379,9 @@ function pull_musicbot_git() {
             exit_err "Delete the ${CloneDir} directory and try again, or complete the install manually."
         fi
     else
-        if [ "$InstallDir" != "" ] ; then
-            cd "$InstallDir" || exit_err "Fatal:  Could not change into install directory:  ${InstallDir}"  
-        fi
+        # with a Venv, we are already in the Venv directory.
         if [ "$InstalledViaVenv" != "1" ] ; then
+            cd "$InstallDir" || exit_err "Fatal:  Could not change into install directory:  ${InstallDir}"
             CloneDir="${InstallDir}"
         fi
     fi
@@ -798,6 +797,8 @@ while [[ $# -gt 0 ]]; do
         if ! [ -d "$InstallDir" ] ; then
             exit_err "The install directory given does not exist:   '$InstallDir'"
         fi
+        # The installer changes directories, so a relative path must become absolute.
+        InstallDir="$(cd -- "$InstallDir" > /dev/null && pwd)/"
         VenvDir="${InstallDir}${VenvDir}"
     ;;
     

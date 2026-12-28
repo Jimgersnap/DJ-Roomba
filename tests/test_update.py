@@ -63,6 +63,28 @@ class UpdateScriptTest(unittest.TestCase):
         self.assertIn("['-y', '--no-pip']", output)
 
 
+@unittest.skipUnless(BASH and sys.platform != "win32", "needs bash")
+class InstallScriptTest(unittest.TestCase):
+    def test_bot_is_cloned_into_the_venv(self) -> None:
+        script = pathlib.Path(run.__file__).with_name("install.sh").read_text("utf8")
+        start = script.index("function pull_musicbot_git()")
+        function = script[start : script.index("\n}\n", start) + 3]
+        with tempfile.TemporaryDirectory() as tmp:
+            venv = pathlib.Path(tmp).resolve() / "MusicBotVenv"
+            venv.mkdir()
+            code = f"""
+                debug() {{ :; }}
+                in_existing_repo() {{ return 1; }}
+                clone_branch_selection() {{ pwd; exit; }}
+                InstallDir="{venv.parent}/"
+                InstalledViaVenv=1
+                {function}
+                pull_musicbot_git
+            """
+            output = subprocess.check_output([BASH, "-c", code], cwd=venv, text=True)
+        self.assertEqual(output.strip(), str(venv))
+
+
 class StartCheckTest(unittest.TestCase):
     def test_exit_without_a_keyboard(self) -> None:
         with patch("builtins.input", side_effect=EOFError), patch("builtins.print"):
