@@ -1027,7 +1027,13 @@ class AutoPlaylistTest(BotTestCase):
                 self.assertEqual(add_track.await_count, 0 if error else 1)
 
     async def test_absent_requester_is_skipped(self) -> None:
+        self.bot.config.enable_queue_history_global = True
+        data = self.bot.server_data[self.guild.id]
         player = self.make_player("A", "B")
+        await self.bot.on_player_play(player, player.current_entry)
+        self.assertEqual(data.current_playing_url, "https://example.com/A")
+
         player.voice_client.channel.members = [self.owner]
         await self.bot.on_player_play(player, player.current_entry)
         self.assertIsNone(player.current_entry)
+        self.assertEqual(data.current_playing_url, "")

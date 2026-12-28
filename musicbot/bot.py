@@ -1144,6 +1144,18 @@ class MusicBot(discord.Client):
         if self.config.write_current_song:
             await self.write_current_song(player.voice_client.channel.guild, entry)
 
+        # handle history playlist updates.
+        guild = player.voice_client.guild
+        if (
+            self.config.enable_queue_history_global
+            or self.config.enable_queue_history_guilds
+        ) and not entry.from_auto_playlist:
+            log.debug(
+                "Setting URL history guild %(guild_id)s == %(url)s",
+                {"guild_id": guild.id, "url": entry.url},
+            )
+            self.server_data[guild.id].current_playing_url = entry.url
+
         if entry.channel and entry.author:
             author_perms = self.permissions.for_user(entry.author)
 
@@ -1159,14 +1171,8 @@ class MusicBot(discord.Client):
                     "user": entry.author.name,
                 }
 
-                # handle history playlist updates.
-                guild = player.voice_client.guild
-                if (
-                    self.config.enable_queue_history_global
-                    or self.config.enable_queue_history_guilds
-                ):
-                    self.server_data[guild.id].current_playing_url = ""
-
+                # a skipped song does not belong in the history.
+                ssd_.current_playing_url = ""
                 player.skip()
             elif self.config.now_playing_mentions:
                 newmsg = _D(
@@ -1196,18 +1202,6 @@ class MusicBot(discord.Client):
                 "title": _D(entry.title, ssd_),
                 "channel": player.voice_client.channel.name,
             }
-
-        # handle history playlist updates.
-        guild = player.voice_client.guild
-        if (
-            self.config.enable_queue_history_global
-            or self.config.enable_queue_history_guilds
-        ) and not entry.from_auto_playlist:
-            log.debug(
-                "Setting URL history guild %(guild_id)s == %(url)s",
-                {"guild_id": guild.id, "url": entry.url},
-            )
-            self.server_data[guild.id].current_playing_url = entry.url
 
         last_np_msg = self.server_data[guild.id].last_np_msg
         np_channel: Optional[MessageableChannel] = None
