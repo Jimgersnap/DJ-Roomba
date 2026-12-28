@@ -1832,19 +1832,15 @@ class MusicBot(discord.Client):
     def _get_status_text(self) -> str:
         """Get the text for the bot status, from the players or StatusMessage."""
         playing = [p for p in self.players.values() if p.is_playing]
-        paused: List[MusicPlayer] = []
-        if self.config.status_include_paused:
-            paused = [p for p in self.players.values() if p.is_paused]
-            total = len(self.players)
-        else:
-            total = len(playing)
+        paused = [p for p in self.players.values() if p.is_paused]
+        shown = playing + paused if self.config.status_include_paused else playing
 
         # with more than one server, the details are about the first player.
-        entry = next((p.current_entry for p in playing + paused), None)
+        entry = next((p.current_entry for p in shown), None)
 
         if self.config.activity_status:
-            if total > 1:
-                return f"Jamming in {total} servers"
+            if len(shown) > 1:
+                return f"Jamming in {len(shown)} servers"
             if entry:
                 return entry.title.strip()[:128]
 
@@ -1853,7 +1849,7 @@ class MusicBot(discord.Client):
         for name, value in {
             "{n_playing}": len(playing),
             "{n_paused}": len(paused),
-            "{n_connected}": total,
+            "{n_connected}": len(self.players),
             "{p0_length}": format_song_duration(entry.duration_td) if entry else "",
             "{p0_url}": entry.url if entry else "",
             "{p0_title}": entry.title if entry else "",

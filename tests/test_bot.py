@@ -840,20 +840,41 @@ class StatusTest(BotTestCase):
 
     async def test_text(self) -> None:
         config = self.bot.config
-        config.status_message = "{n_playing}/{n_paused}: {p0_title} {p0_length}"
+        config.status_message = (
+            "{n_playing}/{n_paused}/{n_connected}: {p0_title} {p0_length}"
+        )
         for with_paused in (False, True):
             config.status_include_paused = with_paused
             for show_song in (False, True):
                 config.activity_status = show_song
                 player = self.make_player("A")
-                text = "A" if show_song else "1/0: A 01:40"
+                text = "A" if show_song else "1/0/1: A 01:40"
                 self.assertEqual(self.bot._get_status_text(), text)
                 player.state = MusicPlayerState.PAUSED
-                paused = "A" if show_song else "0/1: A 01:40"
-                text = paused if with_paused else "0/0:  "
+                paused = "A" if show_song else "0/1/1: A 01:40"
+                text = paused if with_paused else "0/1/1:  "
                 self.assertEqual(self.bot._get_status_text(), text)
                 self.start_playing(player, make_entry("x" * 200))
                 self.assertEqual(len(self.bot._get_status_text()), 128)
+
+    async def test_text_with_more_servers(self) -> None:
+        config, players = self.bot.config, self.bot.players
+        config.status_message = "{n_playing}/{n_paused}/{n_connected}"
+        for number in range(4):
+            players[number] = self.make_player("A" if number < 2 else "")
+        players.pop(self.guild.id)
+        for number in (2, 3):
+            players[number].state = MusicPlayerState.STOPPED
+        for state, with_paused, text in (
+            (MusicPlayerState.PLAYING, False, "Jamming in 2 servers"),
+            (MusicPlayerState.PAUSED, True, "Jamming in 2 servers"),
+            (MusicPlayerState.PAUSED, False, "0/2/4"),
+            (MusicPlayerState.STOPPED, True, "0/0/4"),
+        ):
+            for number in (0, 1):
+                players[number].state = state
+            config.status_include_paused = with_paused
+            self.assertEqual(self.bot._get_status_text(), text)
 
 
 class LeaveServerTest(BotTestCase):
