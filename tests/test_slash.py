@@ -438,6 +438,28 @@ class ViewTest(BotTestCase):
         bot._cmd_play.assert_awaited_once()
         self.assertTrue(view.is_finished())
 
+    async def test_search_resumes_a_paused_player(self) -> None:
+        bot: Any = self.bot
+        bot._cmd_play = AsyncMock()
+        permissions = bot.permissions.for_user(self.user)
+        for bot.config.auto_unpause_on_play in (True, False):
+            player = self.make_player("A")
+            player.pause()
+            view = SearchView(
+                bot,
+                player,
+                [make_info("B")],
+                AsyncMock(),
+                self.guild,
+                self.user,
+                permissions,
+            )
+            inter = make_interaction(bot, self.user, self.guild, {"values": ["0"]})
+            inter.message = AsyncMock(spec=discord.Message)
+            await view._scheduled_task(view.result_select, inter)
+            bot._cmd_play.assert_awaited()
+            self.assertEqual(player.is_playing, bot.config.auto_unpause_on_play)
+
     async def test_songs_go_to_the_player_that_is_used_now(self) -> None:
         """The bot can leave or reconnect before a user picks a song."""
         bot: Any = self.bot

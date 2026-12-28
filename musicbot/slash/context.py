@@ -112,6 +112,11 @@ class SlashContext:
             create=self.permissions.summonplay,
         )
 
+    def unpause(self, player: "MusicPlayer") -> None:
+        """Resume the music before a song is added, if UnpausePlayerOnPlay is on."""
+        if self.bot.config.auto_unpause_on_play and player.is_paused:
+            player.resume()
+
     async def play(self, query: str, **options: Any) -> None:
         """
         Add a song or playlist to the queue, and tell the user about it.
@@ -122,9 +127,7 @@ class SlashContext:
         await defer(self.interaction)
         player = await self.get_player()
 
-        if self.bot.config.auto_unpause_on_play and player.is_paused:
-            player.resume()
-
+        self.unpause(player)
         response = await self.bot._cmd_play(
             None,  # message, slash commands don't have one.
             player,

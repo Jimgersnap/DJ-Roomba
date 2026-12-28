@@ -95,7 +95,8 @@ class SearchView(discord.ui.View):
     async def result_select(
         self, interaction: discord.Interaction, select: discord.ui.Select
     ) -> None:
-        ssd = SlashContext(interaction, self.bot).ssd
+        ctx = SlashContext(interaction, self.bot)
+        ssd = ctx.ssd
         if interaction.user.id != self.author.id:
             await interaction.response.send_message(
                 _D("Only the person who searched can pick a result.", ssd),
@@ -109,6 +110,7 @@ class SearchView(discord.ui.View):
         title = entry.get("title", "Unknown")
         url = entry.get("url") or entry.get("webpage_url", "")
 
+        ctx.unpause(self.player)
         await self.bot._cmd_play(
             None,
             self.player,
