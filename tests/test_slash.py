@@ -436,6 +436,21 @@ class ViewTest(BotTestCase):
         old.message.edit.assert_awaited_once_with(view=None)
         self.assertFalse(new.is_finished())
 
+    async def test_now_playing_message_can_be_changed_later(self) -> None:
+        """Discord refuses to change an answer after 15 minutes."""
+        self.make_player("A")
+        data = self.bot.server_data[self.guild.id]
+        error = discord.Forbidden(MagicMock(status=403), "missing access")
+        answer = AsyncMock(spec=discord.InteractionMessage)
+        message = AsyncMock(spec=discord.Message)
+        for result, expected in ((message, message), (error, answer)):
+            answer.fetch.side_effect = [result]
+            inter = make_interaction(self.bot, self.user, self.guild, {})
+            inter.original_response.return_value = answer
+            await self.bot.tree.get_command("nowplaying").callback(inter)
+            self.assertIs(data.last_np_msg, expected)
+            self.assertIs(data.last_np_view.message, expected)
+
     async def test_repeat_button_shows_the_state(self) -> None:
         player = self.make_player("A")
         for player.repeatsong in (True, False):

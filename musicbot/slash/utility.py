@@ -178,7 +178,12 @@ def register(bot: "MusicBot") -> None:
         view = await NowPlayingView.replace_last(bot, player)
 
         await interaction.response.send_message(embed=embed, view=view)
-        msg = await interaction.original_response()
+        msg: discord.Message = await interaction.original_response()
+        try:
+            # An answer can only be changed for 15 minutes, a normal message always.
+            msg = await msg.fetch()
+        except discord.HTTPException:
+            pass  # the bot can't read this channel.
         view.message = msg
         bot.server_data[guild.id].last_np_msg = msg
 
