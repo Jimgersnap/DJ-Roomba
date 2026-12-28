@@ -9024,7 +9024,7 @@ class MusicBot(discord.Client):
         guild = member.guild
         follow_user = self.server_data[guild.id].follow_user
 
-        if self.config.leave_inactive_channel and not follow_user:
+        if self.config.leave_inactive_channel:
             event = self.server_data[guild.id].get_event("inactive_vc_timer")
             # the channel the bot is in now, if this update is about it.
             channel = next(
@@ -9084,11 +9084,11 @@ class MusicBot(discord.Client):
 
         if before.channel:
             player = self.get_player_in(before.channel.guild)
-            if player and not follow_user:
+            if player:
                 await self._handle_guild_auto_pause(player)
         if after.channel:
             player = self.get_player_in(after.channel.guild)
-            if player and not follow_user:
+            if player:
                 await self._handle_guild_auto_pause(player)
 
         if follow_user and member.id == follow_user.id:
@@ -9097,8 +9097,6 @@ class MusicBot(discord.Client):
                 log.debug("No longer following user %s", member)
                 self.server_data[member.guild.id].follow_user = None
                 auto_join_ch = self._get_auto_join_channel(member.guild)
-                if player and not auto_join_ch:
-                    await self._handle_guild_auto_pause(player)
                 if player and auto_join_ch:
                     if player.voice_client.channel != auto_join_ch:
                         # move_to does not support setting deafen flags nor keep

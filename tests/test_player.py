@@ -312,6 +312,51 @@ class JoinAndLeaveTest(BotTestCase):
         await asyncio.gather(*tasks)
         self.assertIs((await join).voice_client, voice)
 
+    async def voice_update(self, member: Any, old: Any, new: Any) -> bool:
+        """Move `member`, and tell if the timer to leave the channel runs."""
+        for channel in (old, new):
+            if channel and member in channel.members:
+                channel.members.remove(member)
+        if new:
+            new.members.append(member)
+        before, after = [
+            MagicMock(spec=discord.VoiceState, channel=c, suppress=False)
+            for c in (old, new)
+        ]
+        await self.bot.on_voice_state_update(member, before, after)
+        await asyncio.sleep(0.01)
+        ssd = self.bot.server_data[self.guild.id]
+        return bool(ssd.get_event("inactive_vc_timer").is_active())
+
+    def make_followed_player(self) -> Any:
+        """A player that follows `self.user`, the only listener."""
+        bot: Any = self.bot
+        bot.init_ok = True
+        player = self.make_player("A")
+        me = make_member(99)
+        me.guild = self.guild
+        me.bot = True
+        bot._connection.user = self.guild.me = me
+        player.voice_client.channel.members = [me, self.user]
+        self.guild.voice_client = player.voice_client
+        self.guild.change_voice_state = AsyncMock()
+        bot.server_data[self.guild.id].follow_user = self.user
+        return player
+
+    async def test_follow_keeps_auto_pause_and_leave_timer(self) -> None:
+        self.bot.config.auto_pause = True
+        self.bot.config.leave_inactive_channel = True
+        player = self.make_followed_player()
+        user, here = self.user, player.voice_client.channel
+        user.voice.self_deaf = True
+        self.assertTrue(await self.voice_update(user, here, here))
+        self.assertTrue(player.is_paused)
+        user.voice.self_deaf = False
+        self.assertFalse(await self.voice_update(user, here, here))
+        self.assertTrue(player.is_playing)
+        self.assertTrue(await self.voice_update(user, here, None))
+        self.assertTrue(player.is_paused)
+
     async def test_leave_timer(self) -> None:
         """The timer runs only while nobody listens in the channel of the bot."""
         bot: Any = self.bot
@@ -326,22 +371,7 @@ class JoinAndLeaveTest(BotTestCase):
         here.members = [me]
         self.guild.voice_client = player.voice_client
         there = MagicMock(spec=discord.VoiceChannel, id=51, members=[])
-        timer = bot.server_data[self.guild.id].get_event("inactive_vc_timer")
-
-        async def update(member: Any, old: Any, new: Any) -> bool:
-            for channel in (old, new):
-                if channel and member in channel.members:
-                    channel.members.remove(member)
-            if new:
-                new.members.append(member)
-            before, after = [
-                MagicMock(spec=discord.VoiceState, channel=c, suppress=False)
-                for c in (old, new)
-            ]
-            await bot.on_voice_state_update(member, before, after)
-            await asyncio.sleep(0.01)
-            return bool(timer.is_active())
-
+        update = self.voice_update
         user = self.user
         self.assertFalse(await update(user, None, here))
         self.assertTrue(await update(user, here, None))
