@@ -255,7 +255,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="search",
-        description="Search YouTube and pick a result to add to the queue.",
+        description="Search for a song and pick a result to add to the queue.",
     )
     @app_commands.describe(query="What to search for.")
     async def slash_search(interaction: discord.Interaction, query: str) -> None:
@@ -291,7 +291,7 @@ def register(bot: "MusicBot") -> None:
             bot.config.defaultsearchresults,
             ctx.permissions.max_search_items,
         )
-        search_query = f"ytsearch{num_results}:{query}"
+        search_query = f"{bot.config.default_search_service}{num_results}:{query}"
 
         try:
             info = await bot.downloader.extract_info(

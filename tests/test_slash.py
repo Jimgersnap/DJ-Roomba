@@ -238,6 +238,14 @@ class QueueCommandTest(BotTestCase):
         )
         self.assertIn("search5:song", extract_info.await_args.args[0])
 
+    async def test_search_service(self) -> None:
+        self.make_player()
+        self.bot.config.default_search_service = "scsearch"
+        extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
+        with self.assertRaisesRegex(exceptions.CommandError, "No results"):
+            await self.run_command("search", self.user, query="song")
+        self.assertEqual(extract_info.await_args.args[0], "scsearch3:song")
+
     async def test_search_for_a_special_digit(self) -> None:
         """int() can't read it, so it is a part of the search."""
         extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)

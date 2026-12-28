@@ -28,8 +28,8 @@ from musicbot.constants import DISCORD_MSG_CHAR_LIMIT
 from musicbot.constructs import Response
 
 from .helpers import (
-    STARTUP_OPTIONS,
     ROOT,
+    STARTUP_OPTIONS,
     Aliases,
     AutoPlaylistManager,
     BotTestCase,
