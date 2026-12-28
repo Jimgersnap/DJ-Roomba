@@ -341,6 +341,9 @@ class PermissionTest(BotTestCase):
         group.command_blacklist = {"play", "clear", "language_set"}
         self.assertFalse(await self.check("Add to Queue", self.user))
         self.assertFalse(await self.check("clearqueue", self.user))
+        self.assertTrue(await self.check("nowplaying", self.user))
+        group.command_blacklist.add("nowplaying")
+        self.assertFalse(await self.check("nowplaying", self.user))
         sub = {"name": "set", "type": 1}
         self.assertFalse(await self.check("language", self.user, options=[sub]))
         sub = {"name": "show", "type": 1}

@@ -21,7 +21,6 @@ if TYPE_CHECKING:
 PREFIX_NAMES = {
     "Add to Queue": "play",
     "clearqueue": "clear",
-    "nowplaying": "np",
     "removequeue": "remove",
     "shufflequeue": "shuffle",
 }

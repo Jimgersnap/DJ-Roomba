@@ -403,7 +403,8 @@ class PermissionGroup:
             getter="getstrset",
             comment=_Dd(
                 "List of command names denied from use, separated by spaces.\n"
-                "They are denied even if they are in CommandWhitelist."
+                "They are denied even if they are in CommandWhitelist.\n"
+                "Slash commands use the prefix command names:  clear for /clearqueue, remove for /removequeue, shuffle for /shufflequeue.\n"
             ),
             empty_display_val="(None denied)",
         )
