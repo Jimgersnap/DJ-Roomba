@@ -109,6 +109,28 @@ class SendMessageTest(BotTestCase):
         self.assertTrue(text.startswith('Failed to send message to "music":  500'))
         self.assertIn("try later", text)
 
+    async def test_closed_direct_messages(self) -> None:
+        """The answer is sent to the channel, with its files."""
+        del self.bot.safe_send_message  # type: ignore[method-assign]
+        received: List[bytes] = []
+
+        async def send(*_args: Any, files: Any, **_kwargs: Any) -> Any:
+            received.append(files[0].fp.read())
+            return AsyncMock(spec=discord.Message)
+
+        async def refuse(*args: Any, **kwargs: Any) -> None:
+            await send(*args, **kwargs)
+            error = {"code": 50007, "message": "Cannot send messages to this user"}
+            raise discord.Forbidden(MagicMock(status=403, reason="Forbidden"), error)
+
+        channel = AsyncMock(spec=discord.TextChannel)
+        channel.send = send
+        self.user.send = refuse
+        file = discord.File(io.BytesIO(b"songs"), filename="songs.txt")
+        answer = Response("hi", files=[file], sent_from=channel, delete_after=0)
+        self.assertIsNotNone(await self.bot.safe_send_message(self.user, answer))
+        self.assertEqual(received, [b"songs", b"songs"])
+
 
 class TaskTest(BotTestCase):
     async def test_cancelled_task_is_cleaned_up(self) -> None:

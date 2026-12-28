@@ -1929,7 +1929,16 @@ class MusicBot(discord.Client):
                 log.debug("sending text to: %s", dest)
                 msg = await dest.send(content.to_markdown(), **send_kws)
 
-        except discord.Forbidden:
+        except discord.Forbidden as e:
+            # if `dest` is a user with strict privacy or a bot, direct message can fail.
+            if e.code == 50007 and fallback_channel:
+                log.debug(
+                    "Could not send private message, sending in fallback channel instead."
+                )
+                for file in content.files:
+                    file.reset()  # it was read to the end by the first attempt.
+                return await self.safe_send_message(fallback_channel, content)
+
             log.error(
                 'Cannot send message to "%s", no permission',
                 ch_name,
@@ -1950,13 +1959,6 @@ class MusicBot(discord.Client):
                     DISCORD_MSG_CHAR_LIMIT,
                     exc_info=self.config.debug_mode,
                 )
-
-            # if `dest` is a user with strict privacy or a bot, direct message can fail.
-            elif e.code == 50007 and fallback_channel:
-                log.debug(
-                    "Could not send private message, sending in fallback channel instead."
-                )
-                await self.safe_send_message(fallback_channel, content)
 
             # If we got rate-limited, retry using the retry-after api header.
             elif e.status == 429:
