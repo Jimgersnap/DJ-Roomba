@@ -594,6 +594,28 @@ class SettingsTest(BotTestCase):
         saved = Permissions(permissions.perms_file).groups["DJ"]
         self.assertEqual(saved.extractors, set())
 
+    async def test_group_name_with_spaces(self) -> None:
+        groups = self.bot.permissions.groups
+
+        async def run(option: str, text: str) -> str:
+            response = await self.bot.cmd_setperms(None, text.split(), option)
+            return str(response.description)
+
+        self.assertIn('save "My Friends"`', await run("add", "“My Friends”"))
+        shown = await run("set", '"My Friends" UserList 5 6')
+        self.assertIn('save "My Friends" UserList`', shown)
+        self.assertEqual(groups["My Friends"].user_list, {5, 6})
+        self.assertIn("5, 6", await run("show", '"My Friends" UserList'))
+        await run("remove", '"My Friends"')
+        self.assertNotIn("My Friends", groups)
+        for option, text in (
+            ("show", '"My Friends" UserList'),
+            ("show", '"DJ UserList'),
+            ("add", "My Friends"),
+        ):
+            with self.assertRaises(exceptions.CommandError):
+                await run(option, text)
+
     async def test_negative_values_are_refused(self) -> None:
         with self.assertRaises(exceptions.CommandError):
             await self.bot.cmd_setperms(None, ["DJ", "MaxSongs", "-5"], "set")

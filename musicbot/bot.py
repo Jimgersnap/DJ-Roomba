@@ -7226,7 +7226,10 @@ class MusicBot(discord.Client):
             + _Dd("    Set permission value for the group. Without VALUE, use the default.\n"),
         ],
         # fmt: on
-        desc=_Dd("Manage permissions.ini configuration from within discord."),
+        desc=_Dd(
+            "Manage permissions.ini configuration from within discord.\n"
+            "Put a group name with spaces in quotes."
+        ),
     )
     async def cmd_setperms(
         self,
@@ -7312,9 +7315,14 @@ class MusicBot(discord.Client):
         # Get the command args from leftovers and check them.
         group_arg = ""
         option_arg = ""
+        # a group name with spaces needs quotes. Phones may type curly ones.
+        quoted = re.match(r"[\"“”](.+?)[\"“”](?:\s+|$)(.*)", " ".join(leftover_args))
         if option == "help":
             group_arg = DEFAULT_PERMS_GROUP_NAME
             option_arg = leftover_args.pop(0)
+        elif quoted:
+            group_arg = quoted[1].strip()
+            leftover_args = quoted[2].split()
         else:
             group_arg = leftover_args.pop(0)
         if option in ["set", "show"]:
@@ -7326,6 +7334,8 @@ class MusicBot(discord.Client):
             option_arg = leftover_args.pop(0)
 
         value_arg = mentions_to_ids(" ".join(leftover_args))
+        # the name as it must be typed in a command.
+        group_text = f'"{group_arg}"' if " " in group_arg else group_arg
 
         # a removed group can still be saved, which deletes it from the file.
         known_groups = set(self.permissions.register.sections)
@@ -7380,6 +7390,10 @@ class MusicBot(discord.Client):
             )
 
         if option == "add":
+            if leftover_args:
+                raise exceptions.CommandError(
+                    "Put a group name with spaces in quotes.",
+                )
             if group_arg in self.permissions.register.sections:
                 raise exceptions.CommandError(
                     "Cannot add group `%(group)s` it already exists.",
@@ -7401,7 +7415,7 @@ class MusicBot(discord.Client):
                     "Make sure to save the new group with:  `setperms save %(group)s`",
                     ssd_,
                 )
-                % {"group": group_arg}
+                % {"group": group_text}
             )
 
         if option == "remove":
@@ -7417,7 +7431,7 @@ class MusicBot(discord.Client):
                     "Make sure to save this change with:  `setperms save %(group)s`",
                     ssd_,
                 )
-                % {"group": group_arg}
+                % {"group": group_text}
             )
 
         # Save the current config value to the INI file.
@@ -7488,7 +7502,7 @@ class MusicBot(discord.Client):
                 )
                 % {
                     "permission": opt,
-                    "section": opt.section,
+                    "section": group_text,
                     "option": opt.option,
                 }
             )
