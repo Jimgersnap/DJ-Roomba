@@ -454,10 +454,13 @@ class SettingsTest(BotTestCase):
             with patch("musicbot.BASE_WRITE_PATH", tmp):
                 permissions = Permissions(folder / "permissions.ini")
                 aliases = Aliases(folder / "aliases.json", ["play"])
+                with patch("musicbot.config.log.exception") as error:
+                    Config(folder / "options.ini")
                 with patch.object(self.bot.config, "auto_playlist_dir", folder):
                     AutoPlaylistManager(self.bot)
             playlist = (folder / "default.txt").read_text(encoding="utf8")
         self.assertIn("https://", playlist)
+        error.assert_not_called()
         self.assertIn("DJ", permissions.groups)
         self.assertFalse(permissions.default_group.can_use_command("shutdown"))
         self.assertEqual(aliases.from_alias("p"), ("play", ""))

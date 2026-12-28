@@ -21,7 +21,7 @@ from typing import (
 import configupdater
 from configupdater.block import Comment, Space
 
-from . import get_write_base, write_path
+from . import bundled_path, get_write_base, write_path
 from .constants import (
     APL_FILE_HISTORY,
     DATA_FILE_COOKIES,
@@ -1438,7 +1438,7 @@ class Config:
         if not self.config_file.is_file():
             log.warning("Config options file not found. Checking for alternatives...")
 
-            example_file = write_path(EXAMPLE_OPTIONS_FILE)
+            example_file = bundled_path(EXAMPLE_OPTIONS_FILE)
             try:
                 # Check for options.ini.ini because windows.
                 ini_file = self.config_file.with_suffix(".ini.ini")
