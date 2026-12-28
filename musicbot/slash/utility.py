@@ -243,7 +243,7 @@ def register(bot: "MusicBot") -> None:
         description="Show DJ Roomba version, links, and credits.",
     )
     async def slash_botinfo(interaction: discord.Interaction) -> None:
-        response = await bot.cmd_botinfo(message=None)
+        response = await bot.cmd_botinfo()
         await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #

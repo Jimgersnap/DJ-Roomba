@@ -3034,7 +3034,7 @@ class MusicBot(discord.Client):
             log.debug("Player activity timer is being reset.")
 
     @command_helper(desc=_Dd("Returns general information about DJ Roomba."))
-    async def cmd_botinfo(self, message: discord.Message) -> CommandResponse:
+    async def cmd_botinfo(self) -> CommandResponse:
         """
         Displays DJ Roomba bot info including version, GitHub links, and credits.
         """
