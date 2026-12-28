@@ -7340,7 +7340,12 @@ class MusicBot(discord.Client):
 
         value_arg = mentions_to_ids(" ".join(leftover_args))
 
-        if group_arg not in self.permissions.register.sections and option != "add":
+        # a removed group can still be saved, which deletes it from the file.
+        known_groups = set(self.permissions.register.sections)
+        if option == "save":
+            known_groups.update(self.permissions.config.sections())
+
+        if group_arg not in known_groups and option != "add":
             sects = ", ".join(self.permissions.register.sections)
             raise exceptions.CommandError(
                 "The group `%(group)s` is not available.\n"

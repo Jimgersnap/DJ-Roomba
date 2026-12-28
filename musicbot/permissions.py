@@ -268,6 +268,8 @@ class Permissions:
         """
         Creates a permission group, but does nothing to the parser.
         """
+        # forget the values of a removed group with the same name.
+        self.config.remove_section(name)
         self.groups[name] = self._generate_default_group(name)
 
     def remove_group(self, name: str) -> None:
@@ -741,9 +743,11 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
         new_opts = []
         for opt in self.option_list:
             if opt.section == group:
+                self._options.discard(str(opt))
                 continue
             new_opts.append(opt)
         self._option_list = new_opts
+        self._sections.discard(group)
 
     def get_values(self, opt: ConfigOption) -> Tuple[RegTypes, str, str]:
         """

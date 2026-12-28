@@ -518,6 +518,28 @@ class SettingsTest(BotTestCase):
         await self.bot.cmd_config(None, "set", ["BindToChannels", "<#7>"])
         self.assertEqual(self.bot.config.bound_channels, {7})
 
+    async def test_remove_permission_group(self) -> None:
+        permissions = self.bot.permissions
+        file = permissions.perms_file
+        self.addCleanup(file.write_bytes, file.read_bytes())
+
+        async def setperms(option: str, *args: str) -> str:
+            response = await self.bot.cmd_setperms(None, [*args], option)
+            return str(response.description)
+
+        await setperms("set", "DJ", "MaxSongs", "7")
+        await setperms("remove", "DJ")
+        self.assertNotIn("`DJ`", await setperms("list"))
+        self.assertIn("[DJ]", file.read_text(encoding="utf8"))
+        await setperms("save", "DJ")
+        self.assertNotIn("[DJ]", file.read_text(encoding="utf8"))
+        await setperms("add", "DJ")
+        self.assertIn("`DJ`", await setperms("list"))
+        # the default, and not the 0 of the removed group.
+        self.assertEqual(permissions.groups["DJ"].max_songs, 8)
+        with self.assertRaises(exceptions.CommandError):
+            await setperms("save", "unknown")
+
     async def test_set_permission_is_checked(self) -> None:
         permissions = self.bot.permissions
         group = permissions.groups["DJ"]
