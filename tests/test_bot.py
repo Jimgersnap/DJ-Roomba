@@ -942,14 +942,14 @@ class NowPlayingTest(BotTestCase):
 
 
 class SearchTest(BotTestCase):
-    async def search(self, results: int) -> Any:
+    async def search(self, results: int, answer: Any = None) -> Any:
         songs = [make_info(f"{i:02}" + "A" * 98).data for i in range(results)]
         info = make_info("list", _type="playlist", entries=songs)
         self.bot.downloader.extract_info = AsyncMock(  # type: ignore[method-assign]
             return_value=info
         )
         self.bot.wait_for = AsyncMock(  # type: ignore[method-assign]
-            side_effect=asyncio.TimeoutError
+            side_effect=[answer or asyncio.TimeoutError()]
         )
         self.bot.safe_delete_message = AsyncMock()  # type: ignore[method-assign]
         permissions = self.bot.permissions.for_user(self.owner)
@@ -975,6 +975,17 @@ class SearchTest(BotTestCase):
             self.assertIn(f"**{results}**. **{results - 1:02}AAA", message.description)
             self.assertLess(len(message.to_markdown()), DISCORD_MSG_CHAR_LIMIT)
             self.assertEqual(message.fields, [])
+
+    async def test_zero_cancels_the_list(self) -> None:
+        bot: Any = self.bot
+        bot.config.searchlist = True
+        bot.cmd_play = AsyncMock()
+        for text in ("0", "00"):
+            answer = MagicMock(spec=discord.Message, content=text)
+            self.assertIsNone(await self.search(3, answer))
+        bot.cmd_play.assert_not_called()
+        await self.search(3, MagicMock(spec=discord.Message, content="02"))
+        self.assertIn("01AAA", bot.cmd_play.call_args.args[-1])
 
     async def test_no_results(self) -> None:
         for self.bot.config.searchlist in (True, False):

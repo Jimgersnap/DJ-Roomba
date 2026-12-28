@@ -5273,7 +5273,7 @@ class MusicBot(discord.Client):
                     await self.safe_delete_message(result_message)
                 return None
 
-            if choice.content == "0":
+            if int(choice.content) == 0:
                 # Choice 0 will cancel the search
                 if self.config.delete_invoking:
                     await self.safe_delete_message(choice)
