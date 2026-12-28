@@ -75,6 +75,7 @@ ytdl_format_options_immutable = MappingProxyType(
         "ignoreerrors": False,
         "logtostderr": False,
         "quiet": True,
+        "noprogress": True,
         "no_warnings": True,
         # extract_flat speeds up extract_info by only listing playlist entries rather than extracting them as well.
         "extract_flat": "in_playlist",

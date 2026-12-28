@@ -4,6 +4,7 @@ import asyncio
 import configparser
 import copy
 import errno
+import io
 import os
 import pathlib
 import re
@@ -762,7 +763,9 @@ class DownloaderTest(BotTestCase):
         port = runner.addresses[0][1]
 
         self.bot.config.allow_local_links = True
-        downloader = Downloader(self.bot)
+        console = io.StringIO()
+        with patch("sys.stdout", console):
+            downloader = Downloader(self.bot)
         folder = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(folder.cleanup)
         template = os.path.join(folder.name, "%(id)s.%(ext)s")
@@ -772,6 +775,7 @@ class DownloaderTest(BotTestCase):
                 await downloader.extract_info(f"http://127.0.0.1:{port}/song.mp3")
         self.assertEqual([call.args for call in sleep.call_args_list], [(1,), (2,)])
         self.assertEqual(pathlib.Path(folder.name, "song.mp3").stat().st_size, 50000)
+        self.assertEqual(console.getvalue(), "")
 
     async def test_cookies_change_without_a_restart(self) -> None:
         self.bot.config.data_path.mkdir(exist_ok=True)
