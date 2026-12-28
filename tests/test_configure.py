@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import json
 import os
 import pathlib
 import runpy
@@ -119,6 +120,20 @@ class ConfigureTest(unittest.TestCase):
         file.write_text('{"command_prefix": null}', encoding="utf8")
         self.press(*SERVERS, *change_prefix)
         self.assertEqual(file.read_text(encoding="utf8"), '{"command_prefix": "?"}')
+
+    def test_enter_keeps_the_value(self) -> None:
+        file = self.config / "options.ini"
+        text = file.read_text(encoding="utf8").replace("ClientID =", "ClientID = abc")
+        file.write_text(text, encoding="utf8")
+        self.press(ENTER, ENTER, DOWN, ENTER, ENTER, F2)
+        self.assertIn("ClientID = abc", file.read_text(encoding="utf8"))
+        file = self.root / "data" / "123" / "options.json"
+        file.parent.mkdir(parents=True)
+        options = {"command_prefix": "?", "auto_playlist": "a.txt", "language": "xx"}
+        file.write_text(json.dumps(options), encoding="utf8")
+        edit = (ENTER, ENTER)
+        self.press(*SERVERS, ENTER, *edit, DOWN, *edit, DOWN, *edit, F2)
+        self.assertEqual(json.loads(file.read_text(encoding="utf8")), options)
 
     def test_small_window(self) -> None:
         file = self.config / "permissions.ini"

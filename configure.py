@@ -877,7 +877,7 @@ class ConfigAssistantTextSystem:
                     self.edit_mode = MODE_PICK_OPTION
                 else:
                     # TODO: Maybe add ConfigOption var for input length.
-                    edit_buffer = self.get_text_input(1, 200, 9, 33)
+                    edit_buffer = self.get_text_input(1, 200, 9, 33, cval)
                     last_ini_val = self.mgr_opts.register.to_ini(selected_opt)
                     self.edit_mode = MODE_PICK_OPTION
                     self.edit_error_msg = ""
@@ -1309,7 +1309,7 @@ class ConfigAssistantTextSystem:
 
                 # edited arguments field
                 elif self.opt_selno == 2:
-                    edit_buffer = self.get_text_input(1, 60, 8, 17)
+                    edit_buffer = self.get_text_input(1, 60, 8, 17, edit_cmd[1])
                     self.edited_aliases.add(selected_alias)
                     self.mgr_alias.make_alias(selected_alias, edit_cmd[0], edit_buffer)
                     self.edit_mode = MODE_PICK_FIELD
@@ -1414,13 +1414,15 @@ class ConfigAssistantTextSystem:
             if self.edit_mode == MODE_EDIT_FIELD:
                 # edited command prefix
                 if self.opt_selno == 0:
-                    edit_buffer = self.get_text_input(1, 20, 6, 18)
+                    old = selected_srv.get("command_prefix", "") or ""
+                    edit_buffer = self.get_text_input(1, 20, 6, 18, old)
                     selected_srv.set("command_prefix", edit_buffer)
                     self.edit_mode = MODE_PICK_FIELD
 
                 # edited auto playlist
                 elif self.opt_selno == 1:
-                    edit_buffer = self.get_text_input(1, 60, 8, 18)
+                    old = selected_srv.get("auto_playlist", "") or ""
+                    edit_buffer = self.get_text_input(1, 60, 8, 18, old)
                     if edit_buffer:
                         selected_srv.set("auto_playlist", edit_buffer)
                     else:
@@ -1429,7 +1431,8 @@ class ConfigAssistantTextSystem:
 
                 # edited arguments field
                 elif self.opt_selno == 2:
-                    edit_buffer = self.get_text_input(1, 20, 10, 18)
+                    old = selected_srv.get("language", "") or ""
+                    edit_buffer = self.get_text_input(1, 20, 10, 18, old)
                     selected_srv.set("language", edit_buffer)
                     self.edit_mode = MODE_PICK_FIELD
 
