@@ -69,7 +69,7 @@ The recommended way to control DJ Roomba is with **slash commands** (`/play`, `/
 
 Every command is also available as a **prefix command** for those who prefer it. DJ Roomba uses `!` as the default prefix (change it with the option `CommandPrefix`), and many prefix commands have aliases (see [`config/example_aliases.json`](./config/example_aliases.json) for the defaults).
 
-> The tables below list each command by name. Most work either way and share the same name: use `/play` or `!play`, and both run the same underlying action. Some exceptions: the queue-management commands use distinct slash names (noted in the table), commands marked **†** are available as prefix commands only, and a few slash commands (`/queue`, `/search`, `/nowplaying`) add interactive buttons and menus that the prefix versions present as plain text.
+> The tables below list each command by name. Most work either way and share the same name: use `/play` or `!play`, and both run the same underlying action. Some exceptions: the queue-management commands use distinct slash names (noted in the table), commands marked **†** are available as prefix commands only, commands marked **‡** can only be used by the owner, and a few slash commands (`/queue`, `/search`, `/nowplaying`) add interactive buttons and menus that the prefix versions present as plain text.
 
 ### Playback
 
@@ -96,7 +96,7 @@ Every command is also available as a **prefix command** for those who prefer it.
 | Command | Description |
 |---|---|
 | `queue` | Show the current song queue. |
-| `np` / `nowplaying` / `songprogress` | Show the currently playing song with progress. |
+| `nowplaying` / `np` **†** / `songprogress` **†** | Show the currently playing song with progress. |
 | `search <query>` | Search for a song and pick from results. |
 | `/shufflequeue` (prefix: `shuffle`) | Shuffle the queue. |
 | `/clearqueue` (prefix: `clear`) | Clear the queue. |
@@ -122,30 +122,30 @@ Every command is also available as a **prefix command** for those who prefer it.
 | Command | Description |
 |---|---|
 | `uptime` | Show how long the bot has been running. |
-| `botlatency` / `latency` | Show response latency. |
+| `latency` / `botlatency` **†‡** | Show response latency. |
 | `botversion` | Show the bot version. |
-| `checkupdates` | Check for bot and dependency updates. |
+| `checkupdates` **‡** | Check for bot and dependency updates. |
 | `id [@user or #channel]` | Show the Discord ID of a user or channel. |
 | `listids` **†** | List IDs for all users and channels in the server. |
 
 ### Admin
 
-These commands require elevated permissions (owner or configured permission group).
+These commands need a permission group that allows them. Commands marked **‡** can only be used by the owner.
 
 | Command | Description |
 |---|---|
 | `blockuser <@user>` | Block a user from using the bot. |
 | `blocksong <url>` | Block a song or URL from being queued. |
-| `setperms` **†** | Manage user and role permissions. |
-| `setalias add <alias> <command>` **†** | Create a command alias. |
+| `setperms` **†‡** | Manage user and role permissions. |
+| `setalias add <alias> <command>` **†‡** | Create a command alias. |
 | `setprefix <prefix>` **†** | Change the command prefix for this server. Needs the option `EnablePrefixPerGuild`. |
-| `setname <name>` | Change the bot's username. |
+| `setname <name>` **‡** | Change the bot's username. |
 | `setnick <nick>` | Change the bot's server nickname. |
-| `setavatar <url>` | Change the bot's avatar. |
+| `setavatar <url>` **‡** | Change the bot's avatar. |
 | `language <code>` | Set the bot's language. |
-| `setcookies` **†** | Update yt-dlp cookies for age-restricted content. |
-| `config` **†** | View or edit bot configuration. |
-| `cache` **†** | Manage the audio cache. |
+| `setcookies` **†‡** | Update yt-dlp cookies for age-restricted content. |
+| `config` **†‡** | View or edit bot configuration. |
+| `cache` **†‡** | Manage the audio cache. |
 | `resetplaylist` | Reset the auto playlist to defaults. |
 | `pldump <url>` | Save the individual links of a playlist to a file. |
 | `restart` | Restart the bot process. |
@@ -153,11 +153,13 @@ These commands require elevated permissions (owner or configured permission grou
 
 **†** Available as a prefix command only.
 
+**‡** Can only be used by the owner.
+
 ## Permissions
 
 Permissions are configured in `config/permissions.ini`. DJ Roomba ships with three example groups:
 
-- **MusicMaster**: full access to all commands
+- **MusicMaster**: full access to all commands, except the ones that only the owner can use
 - **DJ**: standard DJ controls, blacklisted from admin commands
 - **Limited**: restricted to basic playback and queue viewing
 
