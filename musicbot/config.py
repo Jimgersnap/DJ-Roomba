@@ -1372,6 +1372,22 @@ class Config:
 
         self.defaultsearchresults = max(self.defaultsearchresults, 1)
 
+        # the same words as in lookup_status().
+        status = self.status.lower().strip()
+        if not status.startswith(("on", "of", "d", "i", "a")):
+            log.warning(
+                "The Status config option is not valid, using the default:  %s",
+                self.status,
+            )
+            self.status = ConfigDefaults.status
+
+        if not is_search_service(self.default_search_service):
+            log.warning(
+                "The DefaultSearchService config option is not valid, using the default:  %s",
+                self.default_search_service,
+            )
+            self.default_search_service = ConfigDefaults.default_search_service
+
         if not self.footer_text:
             self.footer_text = ConfigDefaults.footer_text
 
@@ -1571,6 +1587,25 @@ class Config:
         ):
             log.exception("Failed to save config:  %s", option)
             return False
+
+
+def is_search_service(prefix: str) -> bool:
+    """Check if yt-dlp can search with a word like `ytsearch`."""
+    if prefix == ConfigDefaults.default_search_service:
+        return True  # loading yt-dlp takes a moment.
+    try:
+        # pylint: disable=import-outside-toplevel
+        from yt_dlp.extractor import (  # type: ignore[import-untyped]
+            gen_extractor_classes,
+        )
+    except ImportError:
+        return True  # the setup tool also works without yt-dlp.
+    # the generic extractor accepts any text.
+    return prefix.isalpha() and any(
+        extractor.suitable(f"{prefix}1:test")
+        for extractor in gen_extractor_classes()
+        if extractor.ie_key() != "Generic"
+    )
 
 
 class ConfigDefaults:

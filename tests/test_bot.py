@@ -601,6 +601,18 @@ class SettingsTest(BotTestCase):
             self.assertFalse(self.bot.config.update_option(opt, value), option)
             self.assertEqual(getattr(self.bot.config, opt.dest), before)
 
+    async def test_words_that_cannot_work_are_refused(self) -> None:
+        config = self.bot.config
+        for section, option, good, bad in (
+            ("MusicBot", "Status", "idle", "blah"),
+            ("Playback", "DefaultSearchService", "scsearch", "youtube"),
+        ):
+            opt = config.register.get_config_option(section, option)
+            assert opt
+            self.assertTrue(config.update_option(opt, good))
+            self.assertFalse(config.update_option(opt, bad))
+            self.assertEqual(getattr(config, opt.dest), good)
+
     async def test_new_group_cannot_use_admin_commands(self) -> None:
         permissions = self.bot.permissions
         self.addCleanup(
