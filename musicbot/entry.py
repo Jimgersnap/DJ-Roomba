@@ -425,6 +425,43 @@ class FilePlaylistEntry(BasePlaylistEntry):
 
         return None
 
+    async def _check_sound(self) -> None:
+        """Find the duration of the file, and its volume for the equalizer."""
+        # check for duration and attempt to extract it if missing.
+        if self.duration is None:
+            # optional pymediainfo over ffprobe?
+            if pymediainfo:
+                self.duration = self._get_duration_pymedia(self.filename)
+
+            # no matter what, ffprobe should be available.
+            if self.duration is None:
+                self.duration = await self._get_duration_ffprobe(self.filename)
+
+            if not self.duration:
+                log.error(
+                    "DJ-Roomba could not get duration data for this entry.\n"
+                    "Queue time estimation may be unavailable until this track is cleared.\n"
+                    "Entry file: %s",
+                    self.filename,
+                )
+            else:
+                log.debug(
+                    "Got duration of %(time)s seconds for file:  %(file)s",
+                    {"time": self.duration, "file": self.filename},
+                )
+
+        if self.playlist.bot.config.use_experimental_equalization:
+            try:
+                await self.get_mean_volume(self.filename)
+
+            # Unfortunate evil that we abide for now...
+            except Exception:  # pylint: disable=broad-exception-caught
+                log.error(
+                    "There as a problem with working out EQ, likely caused by a strange installation of FFmpeg. "
+                    "This has not impacted the ability for the bot to work, but will mean your tracks will not be equalized.",
+                    exc_info=True,
+                )
+
     async def get_mean_volume(self, input_file: str) -> None:
         """
         Attempt to calculate the mean volume of the `input_file` by using
@@ -643,40 +680,7 @@ class URLPlaylistEntry(FilePlaylistEntry):
                     else:
                         await self._really_download()
 
-            # check for duration and attempt to extract it if missing.
-            if self.duration is None:
-                # optional pymediainfo over ffprobe?
-                if pymediainfo:
-                    self.duration = self._get_duration_pymedia(self.filename)
-
-                # no matter what, ffprobe should be available.
-                if self.duration is None:
-                    self.duration = await self._get_duration_ffprobe(self.filename)
-
-                if not self.duration:
-                    log.error(
-                        "DJ-Roomba could not get duration data for this entry.\n"
-                        "Queue time estimation may be unavailable until this track is cleared.\n"
-                        "Entry file: %s",
-                        self.filename,
-                    )
-                else:
-                    log.debug(
-                        "Got duration of %(time)s seconds for file:  %(file)s",
-                        {"time": self.duration, "file": self.filename},
-                    )
-
-            if self.playlist.bot.config.use_experimental_equalization:
-                try:
-                    await self.get_mean_volume(self.filename)
-
-                # Unfortunate evil that we abide for now...
-                except Exception:  # pylint: disable=broad-exception-caught
-                    log.error(
-                        "There as a problem with working out EQ, likely caused by a strange installation of FFmpeg. "
-                        "This has not impacted the ability for the bot to work, but will mean your tracks will not be equalized.",
-                        exc_info=True,
-                    )
+            await self._check_sound()
 
             # Trigger ready callbacks.
             self._for_each_future(lambda future: future.set_result(self))
@@ -846,40 +850,7 @@ class LocalFilePlaylistEntry(FilePlaylistEntry):
 
         self._is_downloading = True
         try:
-            # check for duration and attempt to extract it if missing.
-            if self.duration is None:
-                # optional pymediainfo over ffprobe?
-                if pymediainfo:
-                    self.duration = self._get_duration_pymedia(self.filename)
-
-                # no matter what, ffprobe should be available.
-                if self.duration is None:
-                    self.duration = await self._get_duration_ffprobe(self.filename)
-
-                if not self.duration:
-                    log.error(
-                        "DJ-Roomba could not get duration data for this entry.\n"
-                        "Queue time estimation may be unavailable until this track is cleared.\n"
-                        "Entry file: %s",
-                        self.filename,
-                    )
-                else:
-                    log.debug(
-                        "Got duration of %(seconds)s seconds for file:  %(file)s",
-                        {"seconds": self.duration, "file": self.filename},
-                    )
-
-            if self.playlist.bot.config.use_experimental_equalization:
-                try:
-                    await self.get_mean_volume(self.filename)
-
-                # Unfortunate evil that we abide for now...
-                except Exception:  # pylint: disable=broad-exception-caught
-                    log.error(
-                        "There as a problem with working out EQ, likely caused by a strange installation of FFmpeg. "
-                        "This has not impacted the ability for the bot to work, but will mean your tracks will not be equalized.",
-                        exc_info=True,
-                    )
+            await self._check_sound()
 
             # Trigger ready callbacks.
             self._is_downloaded = True
