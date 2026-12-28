@@ -545,6 +545,9 @@ class NowPlayingTest(BotTestCase):
         player = self.make_player("A" * 300)
         message = self.bot.make_np_message(None, player, player.current_entry)
         self.assertEqual(message.title, "A" * 256)
+        message = await self.bot.cmd_songprogress(None, player)
+        self.assertEqual(message.title, "A" * 256)
+        self.assertTrue(message.description.startswith("`(00:05 / 01:40)`\n■■□"))
 
 
 class SearchTest(BotTestCase):

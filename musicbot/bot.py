@@ -1126,6 +1126,20 @@ class MusicBot(discord.Client):
 
         return player
 
+    @staticmethod
+    def _get_progress_text(player: MusicPlayer, entry: EntryTypes) -> str:
+        """The time and the progress bar of the current song."""
+        total = entry.duration_td.total_seconds() if entry.duration else 0
+        played = player.progress / total if total else 0
+        time_str = format_song_duration(player.progress)
+        if not isinstance(entry, StreamPlaylistEntry):
+            known = entry.duration is not None
+            time_str += " / "
+            time_str += format_song_duration(entry.duration_td) if known else "~"
+        size = 30
+        bar = "".join("■" if played >= i / size else "□" for i in range(size))
+        return f"`({time_str})`\n{bar}"
+
     def make_np_message(
         self,
         ssd_: Optional[GuildSpecificData],
@@ -1154,18 +1168,9 @@ class MusicBot(discord.Client):
         )
 
         if show_progress:
-            total = entry.duration_td.total_seconds() if entry.duration else 0
-            played = player.progress / total if total else 0
-            time_str = format_song_duration(player.progress)
-            if not streaming:
-                known = entry.duration is not None
-                time_str += " / "
-                time_str += format_song_duration(entry.duration_td) if known else "~"
-            size = 30
-            bar = "".join("■" if played >= i / size else "□" for i in range(size))
             content.add_field(
                 name=_D("Progress:", ssd_),
-                value=f"`({time_str})`\n{bar}",
+                value=self._get_progress_text(player, entry),
                 inline=False,
             )
         elif self.config.now_playing_mentions and entry.author:
@@ -5305,37 +5310,9 @@ class MusicBot(discord.Client):
                 % {"prefix": self.config.command_prefix}
             )
 
-        song_progress = format_song_duration(player.progress)
-        song_total = (
-            format_song_duration(player.current_entry.duration_td)
-            if player.current_entry.duration is not None
-            else "~"
-        )
-        streaming = isinstance(player.current_entry, StreamPlaylistEntry)
-        prog_str = (
-            "`({progress})`" if streaming else "`({progress} / {total})`"
-        ).format(progress=song_progress, total=song_total)
-
-        percentage = 0.0
-        if (
-            player.current_entry.duration
-            and player.current_entry.duration_td.total_seconds() > 0
-        ):
-            percentage = (
-                player.progress / player.current_entry.duration_td.total_seconds()
-            )
-
-        progress_bar_length = 30
-        prog_bar_str = ""
-        for i in range(progress_bar_length):
-            if percentage < 1 / progress_bar_length * i:
-                prog_bar_str += "□"
-            else:
-                prog_bar_str += "■"
-
         return Response(
-            f"{prog_str}\n{prog_bar_str}",
-            title=_D(player.current_entry.title, ssd_),
+            self._get_progress_text(player, player.current_entry),
+            title=_D(player.current_entry.title, ssd_)[:DISCORD_EMBED_TITLE_LIMIT],
         )
 
     @command_helper(desc=_Dd("Tell DJ-Roomba to join the channel you're in."))
