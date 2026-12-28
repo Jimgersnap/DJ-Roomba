@@ -592,6 +592,17 @@ class SettingsTest(BotTestCase):
             self.bot.downloader.randomize_user_agent_string()
             self.assertEqual(headers["User-Agent"] == "my agent", is_kept)
 
+    async def test_hints_use_the_prefix_of_the_server(self) -> None:
+        self.bot.config.enable_options_per_guild = True
+        ssd = self.bot.server_data[self.guild.id]
+        for data, prefix in ((ssd, "??"), (None, self.bot.config.command_prefix)):
+            ssd._command_prefix = "??"
+            hint: Any = await self.bot.cmd_repeat(data, self.make_player())
+            self.assertIn(f"`{prefix}play`", hint.description)
+            with self.assertRaises(exceptions.CommandError) as caught:
+                await self.bot.cmd_repeat(data, self.make_player("A"), "x")
+            self.assertIn(f"`{prefix}help repeat`", str(caught.exception))
+
     async def test_clear_server_prefix(self) -> None:
         self.bot.config.enable_options_per_guild = True
         ssd = self.bot.server_data[self.guild.id]

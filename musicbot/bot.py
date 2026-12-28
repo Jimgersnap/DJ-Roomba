@@ -1430,6 +1430,10 @@ class MusicBot(discord.Client):
             except Exception:
                 log.debug("Could not attach NowPlayingView to auto-NP message", exc_info=True)
 
+    def _get_prefix(self, ssd: Optional[GuildSpecificData]) -> str:
+        """The command prefix to show in a message to this server."""
+        return ssd.command_prefix if ssd else self.config.command_prefix
+
     async def _delete_np_message(self, guild: discord.Guild) -> None:
         """Delete the last now-playing message, if there is one."""
         ssd = self.server_data[guild.id]
@@ -3246,7 +3250,7 @@ class MusicBot(discord.Client):
 
         return Response(
             f"The current song has been stopped and the queue has been cleared in `{player.voice_client.channel.name}`.\n"
-            f"Start a new session by queuing songs with `{self.config.command_prefix}play`.",
+            f"Start a new session by queuing songs with `{self._get_prefix(ssd_)}play`.",
             delete_after=30,
         )
 
@@ -3484,7 +3488,7 @@ class MusicBot(discord.Client):
         if option not in ["+", "-", "?", "add", "remove", "status"]:
             raise exceptions.CommandError(
                 "Invalid sub-command given. Use `%(prefix)shelp blockuser` for usage examples.",
-                fmt_args={"prefix": self.config.command_prefix},
+                fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
         for p_user in leftover_args:
@@ -3618,7 +3622,7 @@ class MusicBot(discord.Client):
         if option not in ["+", "-", "add", "remove"]:
             raise exceptions.CommandError(
                 "Invalid sub-command given. Use `%(prefix)shelp blocksong` for usage examples.",
-                fmt_args={"prefix": self.config.command_prefix},
+                fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
         # allow management regardless, but tell the user if it will apply.
@@ -3760,7 +3764,7 @@ class MusicBot(discord.Client):
         ]:
             raise exceptions.CommandError(
                 "Invalid sub-command given. Use `%(prefix)shelp autoplaylist` for usage examples.",
-                fmt_args={"prefix": self.config.command_prefix},
+                fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
         def _get_url() -> str:
@@ -3794,7 +3798,7 @@ class MusicBot(discord.Client):
             if not _player or not _player.playlist.entries:
                 raise exceptions.CommandError(
                     "The queue is empty. Add some songs with `%(prefix)splay`!",
-                    fmt_args={"prefix": self.config.command_prefix},
+                    fmt_args={"prefix": self._get_prefix(ssd_)},
                 )
 
             added_songs = set()
@@ -4492,13 +4496,13 @@ class MusicBot(discord.Client):
                     "I'm not playing anything right now. Queue something with `%(prefix)splay`.",
                     ssd_,
                 )
-                % {"prefix": self.config.command_prefix},
+                % {"prefix": self._get_prefix(ssd_)},
             )
 
         if option not in ["all", "playlist", "on", "off", "song", ""]:
             raise exceptions.CommandError(
                 "Invalid sub-command. Use `%(prefix)shelp repeat` for usage examples.",
-                fmt_args={"prefix": self.config.command_prefix},
+                fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
         if option in ["all", "playlist"]:
@@ -4568,7 +4572,7 @@ class MusicBot(discord.Client):
                     "There are no songs queued. Queue something with `%(prefix)splay`.",
                     ssd_,
                 )
-                % {"prefix": self.config.command_prefix},
+                % {"prefix": self._get_prefix(ssd_)},
             )
 
         indexes = []
@@ -5059,7 +5063,7 @@ class MusicBot(discord.Client):
                 "Connected to the stream successfully.\n**%(track)s**\n\nEnd the stream by typing `%(prefix)sskip`.",
                 ssd_,
             )
-            % {"track": info.title, "prefix": self.config.command_prefix},
+            % {"track": info.title, "prefix": self._get_prefix(ssd_)},
         )
 
     # TODO: cmd_streamnext maybe
@@ -5124,7 +5128,7 @@ class MusicBot(discord.Client):
             if not leftover_args:
                 raise exceptions.CommandError(
                     "Please specify a search query. Use `%(prefix)shelp search` for more information.",
-                    fmt_args={"prefix": self.config.command_prefix},
+                    fmt_args={"prefix": self._get_prefix(ssd_)},
                 )
 
         argcheck()
@@ -5384,7 +5388,7 @@ class MusicBot(discord.Client):
 
         return Response(
             _D("There are no songs queued! Queue something with `%(prefix)splay`.", ssd_)
-            % {"prefix": self.config.command_prefix}
+            % {"prefix": self._get_prefix(ssd_)}
         )
 
     @command_helper(desc=_Dd("Alias for the np command. Displays information on the currently playing song."))
@@ -5412,7 +5416,7 @@ class MusicBot(discord.Client):
         if not player.current_entry:
             return Response(
                 _D("There are no songs queued! Queue something with `%(prefix)splay`.", ssd_)
-                % {"prefix": self.config.command_prefix}
+                % {"prefix": self._get_prefix(ssd_)}
             )
 
         return Response(
@@ -5625,7 +5629,7 @@ class MusicBot(discord.Client):
         if _player and len(_player.playlist) < 1:
             raise exceptions.CommandError(
                 "There is nothing currently playing. Queue something with `%(prefix)splay`.",
-                fmt_args={"prefix": self.config.command_prefix},
+                fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
         # Try to gracefully clear the guild queue if we're not in a vc.
@@ -5657,7 +5661,7 @@ class MusicBot(discord.Client):
                 "The queue has been cleared. Start a new session with `%(prefix)splay`.",
                 ssd_,
             )
-            % {"prefix": self.config.command_prefix}
+            % {"prefix": self._get_prefix(ssd_)}
         )
 
     @command_helper(
@@ -5712,7 +5716,7 @@ class MusicBot(discord.Client):
                 if i < 0 or i > len(player.playlist.entries) - 1:
                     raise exceptions.CommandError(
                         "Invalid positions. Use `%(prefix)squeue` to find queue positions.",
-                        fmt_args={"prefix": self.config.command_prefix},
+                        fmt_args={"prefix": self._get_prefix(ssd_)},
                     )
 
             # if wrong indices are the wrong order, simply reverse order
@@ -5781,13 +5785,13 @@ class MusicBot(discord.Client):
             except (TypeError, ValueError) as e:
                 raise exceptions.CommandError(
                     "Invalid entry number. Use `%(prefix)squeue` to find queue positions.",
-                    fmt_args={"prefix": self.config.command_prefix},
+                    fmt_args={"prefix": self._get_prefix(ssd_)},
                 ) from e
 
         if idx < 1 or idx > len(player.playlist.entries):
             raise exceptions.CommandError(
                 "Invalid entry number. Use `%(prefix)squeue` to find queue positions.",
-                fmt_args={"prefix": self.config.command_prefix},
+                fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
         if (
@@ -6701,7 +6705,7 @@ class MusicBot(discord.Client):
         if not clamp and not total_entry_count and not player.current_entry:
             raise exceptions.CommandError(
                 "There are no songs queued! Queue something with `%(prefix)splay`.",
-                fmt_args={"prefix": self.config.command_prefix},
+                fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
         # now check if page number is out of bounds.
