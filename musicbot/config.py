@@ -417,7 +417,10 @@ class Config:
             dest="embeds",
             default=ConfigDefaults.embeds,
             getter="getboolean",
-            comment=_Dd("Allow DJ-Roomba to format its messages as embeds."),
+            comment=_Dd(
+                "Allow DJ-Roomba to format its messages as embeds.\n"
+                "Slash commands always use embeds."
+            ),
         )
         self.footer_text: str = self.register.init_option(
             section="ChatResponses",
