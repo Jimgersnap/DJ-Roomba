@@ -1024,7 +1024,8 @@ case $DISTRO_NAME in
 
     # Tested working:
     # 24.04  @  2026/02/04
-    *"Ubuntu 24"*)
+    # 26.04  has the same packages, but was not tested on a real system.
+    *"Ubuntu 24"*|*"Ubuntu 26"*)
         if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
             $SUDO_BIN apt-get update -y
             $SUDO_BIN apt-get upgrade -y
@@ -1042,7 +1043,7 @@ case $DISTRO_NAME in
     # Ubuntu version 17 and under is not supported.
     *)
         echo "Unsupported version of Ubuntu."
-        echo "If your version is newer than Ubuntu 22, please consider contributing install steps."
+        echo "If your version is newer than Ubuntu 26, please consider contributing install steps."
         exit 1
         ;;
     esac
