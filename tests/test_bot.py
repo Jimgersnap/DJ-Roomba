@@ -487,6 +487,20 @@ class LeaveServerTest(BotTestCase):
                 await self.bot.cmd_leaveserver(None, unknown, [])
 
 
+class ReadyTest(BotTestCase):
+    async def test_missing_bound_channel_keeps_the_limit(self) -> None:
+        bot: Any = self.bot
+        bot._connection.user = MagicMock(spec=discord.ClientUser)
+        bot._on_ready_sanity_checks = bot.generate_invite_link = AsyncMock()
+        bot.config.show_config_at_start = False
+        bot.config.unbound_servers = False
+        bot.config.bound_channels = {5}  # deleted, or its server has an outage.
+        with patch("builtins.print"):
+            await bot._on_ready_once()
+        self.assertTrue(bot.can_listen_in(self.guild, 5))
+        self.assertFalse(bot.can_listen_in(self.guild, 6))
+
+
 class AutoJoinTest(BotTestCase):
     async def test_one_failure_does_not_stop_the_others(self) -> None:
         bot: Any = self.bot

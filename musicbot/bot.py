@@ -2486,12 +2486,10 @@ class MusicBot(discord.Client):
         if self.config.bound_channels:
             # Get bound channels by ID, and validate that we can use them.
             text_chlist: Set[MessageableChannel] = set()
-            invalid_ids: Set[int] = set()
             for ch_id in self.config.bound_channels:
                 ch = self.get_channel(ch_id)
                 if not ch:
                     log.warning("Got None for bound channel with ID:  %d", ch_id)
-                    invalid_ids.add(ch_id)
                     continue
 
                 if not isinstance(ch, discord.abc.Messageable):
@@ -2499,14 +2497,10 @@ class MusicBot(discord.Client):
                         "Cannot bind to non Messageable channel with ID:  %d",
                         ch_id,
                     )
-                    invalid_ids.add(ch_id)
                     continue
 
                 if not isinstance(ch, (discord.PartialMessageable, discord.DMChannel)):
                     text_chlist.add(ch)
-
-            # Clean up our config data so it can be reliable later.
-            self.config.bound_channels.difference_update(invalid_ids)
 
             # finally, log what we've bound to.
             if text_chlist:
@@ -2532,7 +2526,9 @@ class MusicBot(discord.Client):
                         {"guild": guild_name, "channel": ch_name},
                     )
             else:
-                log.info("Not bound to any text channels")
+                log.warning(
+                    "None of the channels in BindToChannels were found, but commands are still limited to them."
+                )
         else:
             log.info("Not bound to any text channels")
 
