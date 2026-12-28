@@ -2149,7 +2149,9 @@ class ConfigOptionRegistry:
         if getter == "getboolean":
             return "yes" if conf_value else "no"
 
-        if getter in ["getstrset", "getcmdset", "getidset"] and isinstance(conf_value, (list, set)):
+        if getter in ["getstrset", "getcmdset", "getidset"] and isinstance(
+            conf_value, (list, set)
+        ):
             return ", ".join(str(x) for x in conf_value)
 
         if getter == "getdatasize" and isinstance(conf_value, int):
@@ -2393,10 +2395,11 @@ class ExtendedConfigParser(configparser.ConfigParser):
         val = self.get(section, option, fallback="", raw=raw, vars=vars).strip()
         return self._no_negative(section, option, int(val)) if val else fallback
 
-    @staticmethod
-    def _no_negative(section: str, option: str, value: int) -> int:
+    def _no_negative(self, section: str, option: str, value: int) -> int:
         """Use 0 for negative limits, which mostly means that there is no limit."""
         if value < 0:
+            if self._strict_values:
+                raise ValueError(f"Negative value for {option}:  {value}")
             log.warning(
                 "Option [%(section)s] > %(option)s cannot be negative, using 0 instead.",
                 {"section": section, "option": option},
@@ -2579,6 +2582,9 @@ class ExtendedConfigParser(configparser.ConfigParser):
         if not val and fallback:
             return fallback
 
+        if self._strict_values and val.startswith("-"):
+            raise ValueError(f"Negative value for {key}:  {val}")
+
         v = 0.0
         # account for literal percentage character: %
         if val.startswith("%") or val.endswith("%"):
@@ -2626,7 +2632,7 @@ class ExtendedConfigParser(configparser.ConfigParser):
         val = self.get(section, key, fallback="", raw=raw, vars=vars).strip()
         if not val and fallback:
             return float(fallback)
-        if val and not re.search(r"\d", val):
+        if val and (val.startswith("-") or not re.search(r"\d", val)):
             return self._use_default(section, key, val, float(fallback))
         seconds = format_time_to_seconds(val)
         return float(seconds)

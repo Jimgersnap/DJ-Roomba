@@ -450,18 +450,15 @@ class SettingsTest(BotTestCase):
                 self.assertTrue(config.update_option(opt, default), opt)
 
     async def test_negative_limits(self) -> None:
-        for option in ("StorageLimitDays", "StorageLimitBytes"):
-            await self.bot.cmd_config(None, "set", ["MusicBot", option, "-1"])
-        self.assertEqual(self.bot.config.storage_limit_days, 0)
-        self.assertEqual(self.bot.config.storage_limit_bytes, 0)
-        await self.bot.cmd_setperms(None, ["DJ", "MaxSongs", "-1"], "set")
-        self.assertEqual(self.bot.permissions.groups["DJ"].max_songs, 0)
-
         file = pathlib.Path("negative_options.ini")
         text = self.bot.config.config_file.read_text(encoding="utf8")
-        text = re.sub(r"(?m)^(DefaultSearchResults) *=.*", r"\1 = -1", text)
+        names = "DefaultSearchResults|StorageLimitDays|StorageLimitBytes"
+        text = re.sub(rf"(?m)^({names}) *=.*", r"\1 = -1", text)
         file.write_text(text, encoding="utf8")
-        self.assertEqual(Config(file).defaultsearchresults, 1)
+        config = Config(file)
+        self.assertEqual(config.defaultsearchresults, 1)
+        self.assertEqual(config.storage_limit_days, 0)
+        self.assertEqual(config.storage_limit_bytes, 0)
 
     async def test_show_permission_values(self) -> None:
         group = self.bot.permissions.default_group
@@ -588,6 +585,21 @@ class SettingsTest(BotTestCase):
         await self.bot.cmd_setperms(None, ["DJ"], "save")
         saved = Permissions(permissions.perms_file).groups["DJ"]
         self.assertEqual(saved.extractors, set())
+
+    async def test_negative_values_are_refused(self) -> None:
+        with self.assertRaises(exceptions.CommandError):
+            await self.bot.cmd_setperms(None, ["DJ", "MaxSongs", "-5"], "set")
+        for section, option, value in (
+            ("Playback", "SkipsRequired", "-3"),
+            ("Playback", "DefaultVolume", "-50"),
+            ("MusicBot", "StorageLimitBytes", "-1GB"),
+            ("ChatResponses", "DeleteDelayShort", "-5"),
+        ):
+            opt = self.bot.config.register.get_config_option(section, option)
+            assert opt
+            before = getattr(self.bot.config, opt.dest)
+            self.assertFalse(self.bot.config.update_option(opt, value), option)
+            self.assertEqual(getattr(self.bot.config, opt.dest), before)
 
     async def test_new_group_cannot_use_admin_commands(self) -> None:
         permissions = self.bot.permissions
