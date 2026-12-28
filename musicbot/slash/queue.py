@@ -77,9 +77,7 @@ class QueueView(discord.ui.View):
                 await self.message.edit(view=self)
             except discord.HTTPException:
                 pass
-            cfg = getattr(self.bot, "config", None)
-            if cfg is not None and getattr(cfg, "delete_messages", False):
-                schedule_delete(self.message, cfg.delete_delay_short)
+            schedule_delete(self.bot, self.message)
 
     @discord.ui.button(label="◀", style=discord.ButtonStyle.secondary)
     async def prev_btn(

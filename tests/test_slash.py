@@ -1,5 +1,6 @@
 """Slash commands and buttons."""
 
+import asyncio
 import unittest
 from typing import Any, Dict, List
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -8,9 +9,11 @@ import discord
 from discord import AppCommandOptionType as OptionType, app_commands
 
 from musicbot import exceptions
+from musicbot.constructs import Response
 from musicbot.slash import PREFIX_NAMES
 from musicbot.slash.playback_options import SearchView
 from musicbot.slash.queue import QueueView
+from musicbot.slash.responses import invoke_response
 from musicbot.slash.utility import NowPlayingView
 
 from .helpers import (
@@ -373,6 +376,20 @@ class PermissionTest(BotTestCase):
         self.assertFalse(await self.check("play", self.user))
         self.bot.config.bound_channels = {5}
         self.assertTrue(await self.check("play", self.user))
+
+
+class DeleteAnswerTest(BotTestCase):
+    async def test_answers_are_deleted_only_if_allowed(self) -> None:
+        config = self.bot.config
+        config.delete_delay_short = 0.01
+        for allowed in (True, False):
+            config.delete_messages = allowed
+            for delay, deleted in ((0.01, True), (None, True), (0, False)):
+                inter = make_interaction(self.bot, self.user, self.guild, {})
+                answer = inter.original_response.return_value = AsyncMock()
+                await invoke_response(inter, Response("text", delete_after=delay))
+                await asyncio.sleep(0.03)
+                self.assertEqual(answer.delete.await_count, allowed and deleted)
 
 
 class ViewTest(BotTestCase):

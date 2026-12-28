@@ -88,9 +88,7 @@ class SearchView(discord.ui.View):
                 await self.message.edit(view=self)
             except discord.HTTPException:
                 pass
-            cfg = getattr(self.bot, "config", None)
-            if cfg is not None and getattr(cfg, "delete_messages", False):
-                schedule_delete(self.message, cfg.delete_delay_short)
+            schedule_delete(self.bot, self.message)
 
     @discord.ui.select(placeholder="Pick a result to add it to the queue...")
     async def result_select(
@@ -128,9 +126,7 @@ class SearchView(discord.ui.View):
             embed=result_embed, view=None
         )
         self.stop()
-        cfg = getattr(interaction.client, "config", None)
-        if cfg is not None and getattr(cfg, "delete_messages", False):
-            schedule_delete(message, cfg.delete_delay_short)
+        schedule_delete(self.bot, message)
 
 
 # ------------------------------------------------------------------ #

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 
 import discord
 
@@ -16,58 +16,51 @@ from musicbot import exceptions
 from musicbot.constants import MUSICBOT_EMBED_COLOR_ERROR, MUSICBOT_EMBED_COLOR_NORMAL
 from musicbot.constructs import MusicBotResponse
 
+if TYPE_CHECKING:
+    from musicbot.bot import MusicBot
+
 log = logging.getLogger(__name__)
 
 
-def schedule_delete(msg: discord.Message, delay: float) -> None:
-    """Delete a message after delay seconds in a background task."""
+def schedule_delete(
+    bot: "MusicBot", msg: discord.Message, delay: Optional[float] = None
+) -> None:
+    """
+    Delete a message after `delay` seconds, or after DeleteDelayShort.
+    It stays if there is no delay or if DeleteMessages is off.
+    """
+    if delay is None:
+        delay = bot.config.delete_delay_short
+    if not delay or not bot.config.delete_messages:
+        return
+
     async def _delete() -> None:
         await asyncio.sleep(delay)
         try:
             await msg.delete()
         except discord.HTTPException:
             pass
-    asyncio.create_task(_delete())
+
+    bot.create_task(_delete(), name="MB_DeleteSlashResponse")
 
 
 async def respond(
     interaction: discord.Interaction,
     content: str,
     *,
-    title: Optional[str] = None,
     ephemeral: bool = False,
-    delete_after: Optional[float] = None,
-    color_hex: str = MUSICBOT_EMBED_COLOR_NORMAL,
 ) -> None:
     """
     Send an embed response to a slash command interaction.
     Works whether the interaction has been deferred or not.
-    Non-ephemeral responses auto-delete per bot config when delete_after is unset.
     """
     embed = discord.Embed(
         description=content,
-        color=discord.Colour.from_str(color_hex),
-        title=title,
+        color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
     )
-
-    if interaction.response.is_done():
-        msg = await interaction.followup.send(
-            embed=embed,
-            ephemeral=ephemeral,
-            wait=True,
-        )
-    else:
-        await interaction.response.send_message(embed=embed, ephemeral=ephemeral)
-        msg = await interaction.original_response()
-
+    msg = await respond_with_embed(interaction, embed, ephemeral=ephemeral)
     if not ephemeral:
-        effective_delay = delete_after
-        if effective_delay is None:
-            cfg = getattr(interaction.client, "config", None)
-            if cfg is not None and getattr(cfg, "delete_messages", False):
-                effective_delay = cfg.delete_delay_short
-        if effective_delay:
-            schedule_delete(msg, effective_delay)
+        schedule_delete(interaction.client, msg)
 
 
 async def respond_with_embed(
@@ -75,7 +68,6 @@ async def respond_with_embed(
     embed: discord.Embed,
     *,
     ephemeral: bool = False,
-    delete_after: Optional[float] = None,
     view: Optional[discord.ui.View] = None,
     files: Optional[List[discord.File]] = None,
 ) -> discord.Message:
@@ -90,15 +82,9 @@ async def respond_with_embed(
         kwargs["files"] = files
 
     if interaction.response.is_done():
-        msg = await interaction.followup.send(**kwargs, wait=True)
-    else:
-        await interaction.response.send_message(**kwargs)
-        msg = await interaction.original_response()
-
-    if delete_after and not ephemeral:
-        schedule_delete(msg, delete_after)
-
-    return msg
+        return await interaction.followup.send(**kwargs, wait=True)
+    await interaction.response.send_message(**kwargs)
+    return await interaction.original_response()
 
 
 async def respond_error(
@@ -145,29 +131,21 @@ async def invoke_response(
     interaction: discord.Interaction,
     response: Optional[MusicBotResponse],
     *,
-    view: Optional[discord.ui.View] = None,
     ephemeral: bool = False,
 ) -> None:
     """
     Send a MusicBotResponse (Response / ErrorResponse) as an interaction
-    response. Mirrors the prefix command auto-delete fallback from bot.py.
+    response, and delete it later like the prefix commands do.
     Responses meant for a DM to the user are only shown to that user.
     """
     if response is None:
         return
-    delete_after = response.delete_after
-    if delete_after is None:
-        cfg = getattr(interaction.client, "config", None)
-        if cfg is not None and getattr(cfg, "delete_messages", False):
-            delete_after = cfg.delete_delay_short
-    await respond_with_embed(
-        interaction,
-        response,
-        ephemeral=ephemeral or response.send_to == interaction.user,
-        delete_after=delete_after,
-        view=view,
-        files=response.files,
+    ephemeral = ephemeral or response.send_to == interaction.user
+    msg = await respond_with_embed(
+        interaction, response, ephemeral=ephemeral, files=response.files
     )
+    if not ephemeral:
+        schedule_delete(interaction.client, msg, response.delete_after)
 
 
 async def defer(
