@@ -726,8 +726,8 @@ class Config:
             default=ConfigDefaults.enable_queue_history_global,
             getter="getboolean",
             comment=_Dd(
-                "Enable saving all songs played by DJ-Roomba to a global playlist file:  %(filename)s\n"
-                "This will contain all songs from all servers."
+                "Enable saving songs that users played to a global playlist file:  %(filename)s\n"
+                "This will contain songs from all servers, but no skipped songs and none from the auto playlist."
             ),
             comment_args={"filename": hist_file},
         )
