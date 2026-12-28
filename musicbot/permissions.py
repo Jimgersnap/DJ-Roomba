@@ -355,7 +355,17 @@ class Permissions:
                     "Dev Bug! Permission has invalid type, getter and default must be the same type."
                 )
                 return False
-            setattr(self.groups[option.section], option.dest, new_conf_val)
+            group = self.groups[option.section]
+            old_conf_val = getattr(group, option.dest)
+            setattr(group, option.dest, new_conf_val)
+            group.validate()
+            allows_all = (
+                isinstance(new_conf_val, set)
+                and PERMS_ALLOW_ALL_EXTRACTOR_NAME in new_conf_val
+            )
+            if getattr(group, option.dest) != new_conf_val and not allows_all:
+                setattr(group, option.dest, old_conf_val)
+                return False
             return True
         except (HelpfulError, ValueError, TypeError):
             return False
@@ -803,6 +813,9 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
         # apply a sort to the extractors.
         if option.option == "Extractors":
             conf_value = sorted(list(conf_value))  # type: ignore[arg-type,type-var,assignment]
+            # an empty value in the file means the default, not all.
+            if not conf_value and option.default:
+                conf_value = [PERMS_ALLOW_ALL_EXTRACTOR_NAME]  # type: ignore[assignment]
         return self._value_to_ini(conf_value, option.getter)
 
     def write_default_ini(self, filename: pathlib.Path) -> bool:

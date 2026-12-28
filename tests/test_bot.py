@@ -518,6 +518,21 @@ class SettingsTest(BotTestCase):
         await self.bot.cmd_config(None, "set", ["BindToChannels", "<#7>"])
         self.assertEqual(self.bot.config.bound_channels, {7})
 
+    async def test_set_permission_is_checked(self) -> None:
+        permissions = self.bot.permissions
+        group = permissions.groups["DJ"]
+        with self.assertRaises(exceptions.CommandError):
+            await self.bot.cmd_setperms(None, ["DJ", "MaxSearchItems", "500"], "set")
+        self.assertLessEqual(group.max_search_items, 100)
+        self.addCleanup(
+            permissions.perms_file.write_bytes, permissions.perms_file.read_bytes()
+        )
+        await self.bot.cmd_setperms(None, ["DJ", "Extractors", "__"], "set")
+        group.can_use_extractor("any")
+        await self.bot.cmd_setperms(None, ["DJ"], "save")
+        saved = Permissions(permissions.perms_file).groups["DJ"]
+        self.assertEqual(saved.extractors, set())
+
     async def test_warning_when_everyone_can_use_admin_commands(self) -> None:
         file = pathlib.Path("old_permissions.ini")
         self.addCleanup(file.unlink)
