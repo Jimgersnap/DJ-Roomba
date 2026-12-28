@@ -313,6 +313,9 @@ if (-Not $PYTHON) {
 "Using $PYTHON to install and run MusicBot..."
 ""
 Invoke-Expression "$PYTHON -m pip install --upgrade -r requirements.txt"
+if (!($LastExitCode -eq 0)) {
+    ErrorExit "Could not install the Python packages for DJ-Roomba."
+}
 
 # -------------------------------------------------CONFIGURE THE BOT---------------------------------------------------
 ""

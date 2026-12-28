@@ -101,6 +101,27 @@ class InstallScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Could not download", result.stdout)
 
+    def test_missing_packages_stop_the_install(self) -> None:
+        for python, pip, expected in (
+            ("true", "true", "went on"),
+            ("true", "false", "Could not install"),
+            ("false", "true", "needs Python"),
+        ):
+            code = f"""
+                find_python() {{ {python}; }}
+                pip() {{ {pip}; }}
+                PyBin=pip
+                {self.function("exit_err")}
+                {self.function("install_packages")}
+                install_packages
+                echo "went on"
+            """
+            result = subprocess.run(
+                [BASH, "-c", code], stdout=subprocess.PIPE, text=True, check=False
+            )
+            self.assertIn(expected, result.stdout)
+            self.assertEqual(result.returncode, int(expected != "went on"))
+
     def test_bot_is_cloned_into_the_venv(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             venv = pathlib.Path(tmp).resolve() / "MusicBotVenv"

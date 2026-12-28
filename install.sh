@@ -345,6 +345,14 @@ function clone_branch_selection() {
     esac
 }
 
+function install_packages() {
+    find_python || exit_err "Fatal:  DJ-Roomba needs Python 3.10 or newer."
+    # update pip first
+    $PyBin -m pip install --upgrade pip
+    $PyBin -m pip install --upgrade -r requirements.txt || exit_err "Fatal:  Could not install the Python packages for DJ-Roomba."
+    echo ""
+}
+
 function pull_musicbot_git() {
     echo ""
     debug "Starting in: '$InstallDir'"
@@ -357,14 +365,7 @@ function pull_musicbot_git() {
         if [ "${UsePwd,,}" == "y" ] || [ "${UsePwd,,}" == "yes" ] ; then
             echo ""
             CloneDir="${PWD}"
-            
-            # find python before using it.
-            find_python
-
-            # install / upgrade pip packages
-            $PyBin -m pip install --upgrade pip
-            $PyBin -m pip install --upgrade -r requirements.txt
-            echo ""
+            install_packages
 
             # copy an empty options file if one does not exist.
             if [ ! -f "./config/options.ini" ] ; then
@@ -398,14 +399,7 @@ function pull_musicbot_git() {
     # the folder can exist without the bot, if git could not clone into it.
     in_existing_repo || exit_err "Fatal:  Could not download DJ-Roomba into:  ${PWD}"
 
-    # find python before using it
-    find_python
-
-    # update pip first
-    $PyBin -m pip install --upgrade pip
-    # install / upgrade pip packages
-    $PyBin -m pip install --upgrade -r requirements.txt
-    echo ""
+    install_packages
 
     # copy the options file if none exists.
     if ! [ -f ./config/options.ini ] ; then
