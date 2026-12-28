@@ -36,6 +36,7 @@ PySupported=("3.13" "3.12" "3.11" "3.10")
 PyBin="python3"
 # Path updated by find_python
 PyBinPath="$(command -v "$PyBin")"
+SUDO_BIN="$(command -v sudo)"
 
 # Status indicator for post-install notice about python venv based install.
 InstalledViaVenv=0
@@ -650,7 +651,10 @@ function setup_as_service() {
         
         if [ "$SKIP_ALL_SUDO" == "0" ] ; then
             # Copy the service file into place and enable it.
-            $SUDO_BIN cp "${SrvCpyFile}" "${SrvInstFile}"
+            if ! $SUDO_BIN cp "${SrvCpyFile}" "${SrvInstFile}" ; then
+                echo "Error:  Could not install the service file:  ${SrvInstFile}"
+                return 1
+            fi
             $SUDO_BIN chown root:root "$SrvInstFile"
             $SUDO_BIN chmod 644 "$SrvInstFile"
             $SUDO_BIN systemctl daemon-reload
@@ -890,7 +894,6 @@ if [ "$(id -u)" -eq "0" ] && [ "$INSTALL_BOT_BITS" == "1" ] ;  then
 fi
 
 # check if we can sudo or not
-SUDO_BIN="$(command -v sudo)"
 if [ "$SKIP_ALL_SUDO" == "0" ] && [ "$(id -u)" -ne "0" ] ; then
     echo "Checking if user can sudo..."
     if ! sudo -v ; then
