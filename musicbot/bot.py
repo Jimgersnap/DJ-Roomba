@@ -852,36 +852,9 @@ class MusicBot(discord.Client):
         """
 
         if guild.id in self.players:
-            log.info("Disconnecting a MusicPlayer in guild:  %s", guild)
-            # save changes since the song started, like moved or removed songs.
-            try:
-                await self.serialize_queue(guild)
-            except Exception:  # pylint: disable=broad-exception-caught
-                log.exception("Failed to save the queue in guild:  %s", guild)
-            player = self.players.pop(guild.id)
-
-            await self.reset_player_inactivity(player)
-
-            # reset channel inactivity.
-            if self.config.leave_inactive_channel:
-                event = self.server_data[guild.id].get_event("inactive_vc_timer")
-                if event.is_active() and not event.is_set():
-                    event.set()
-
-            if player.voice_client:
-                log.debug("Disconnecting VoiceClient before we kill the MusicPlayer.")
-                try:
-                    await player.voice_client.disconnect()
-                except (
-                    asyncio.exceptions.CancelledError,
-                    asyncio.exceptions.TimeoutError,
-                ):
-                    if self.config.debug_mode:
-                        log.warning("The disconnect failed or was cancelled.")
-
-            # ensure the player is dead and gone.
-            player.kill()
-            del player
+            # a command must not get the connection that is being closed.
+            async with self.aiolocks[f"get_player:{guild.id}"]:
+                await self._close_player(guild)
 
         # Double check for voice objects.
         for vc in self.voice_clients:
@@ -911,6 +884,42 @@ class MusicBot(discord.Client):
                         log.warning("The disconnect failed or was cancelled.")
 
         await self.update_now_playing_status()
+
+    async def _close_player(self, guild: discord.Guild) -> None:
+        """Save the queue, then leave voice and remove the MusicPlayer."""
+        # it may be gone after waiting for the lock.
+        if guild.id not in self.players:
+            return
+
+        log.info("Disconnecting a MusicPlayer in guild:  %s", guild)
+        # save changes since the song started, like moved or removed songs.
+        try:
+            await self.serialize_queue(guild)
+        except Exception:  # pylint: disable=broad-exception-caught
+            log.exception("Failed to save the queue in guild:  %s", guild)
+        player = self.players.pop(guild.id)
+
+        await self.reset_player_inactivity(player)
+
+        # reset channel inactivity.
+        if self.config.leave_inactive_channel:
+            event = self.server_data[guild.id].get_event("inactive_vc_timer")
+            if event.is_active() and not event.is_set():
+                event.set()
+
+        if player.voice_client:
+            log.debug("Disconnecting VoiceClient before we kill the MusicPlayer.")
+            try:
+                await player.voice_client.disconnect()
+            except (
+                asyncio.exceptions.CancelledError,
+                asyncio.exceptions.TimeoutError,
+            ):
+                if self.config.debug_mode:
+                    log.warning("The disconnect failed or was cancelled.")
+
+        # ensure the player is dead and gone.
+        player.kill()
 
     async def disconnect_all_voice_clients(self) -> None:
         """

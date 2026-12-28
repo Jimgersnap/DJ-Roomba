@@ -222,6 +222,37 @@ class ReconnectTest(BotTestCase):
         self.assertIsNone(bot.server_data[self.guild.id].closed_player)
 
 
+class JoinAndLeaveTest(BotTestCase):
+    async def test_join_waits_for_leaving(self) -> None:
+        bot: Any = self.bot
+        old: Any = self.make_player("A").voice_client
+        voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)
+        is_leaving, may_leave = asyncio.Event(), asyncio.Event()
+
+        async def disconnect() -> None:
+            is_leaving.set()
+            await may_leave.wait()
+            self.guild.voice_client = voice
+
+        async def get_voice_client(_channel: Any) -> Any:
+            return self.guild.voice_client
+
+        self.guild.voice_client = old
+        old.disconnect = disconnect
+        bot.get_voice_client = get_voice_client
+        # leaving twice at the same time does no harm.
+        leave = [bot.disconnect_voice_client(self.guild) for _ in range(2)]
+        tasks = [asyncio.create_task(c) for c in leave]
+        await is_leaving.wait()
+        channel = self.user.voice.channel
+        join = asyncio.create_task(bot.get_player(channel, create=True))
+        await asyncio.sleep(0.01)
+        self.assertEqual(bot.players, {})
+        may_leave.set()
+        await asyncio.gather(*tasks)
+        self.assertIs((await join).voice_client, voice)
+
+
 class RepeatTest(BotTestCase):
     async def test_song_ends(self) -> None:
         for mode, queue in (
