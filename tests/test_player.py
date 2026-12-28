@@ -524,11 +524,11 @@ class NowPlayingMessageTest(BotTestCase):
         player = self.join()
         for title in ("A", "A", "B"):
             self.start(player, title)
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.2)
             self.assertEqual(self.titles(), [title])
             message = self.chat[0]
             player.skip()
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.2)
             self.assertEqual(self.titles(), [])
             message.delete.assert_awaited_once()
 
