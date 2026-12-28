@@ -278,6 +278,10 @@ if((Test-Path $MB_Reqs_File) -and (Test-Path $MB_Module_Dir) -and (Test-Path $MB
     }
 
     Invoke-Expression "git clone $MB_RepoURL '$Install_Dir' -b $branch"
+    # an existing install is fine, git only fails to clone over it.
+    if (-Not (Test-Path ($Install_Dir + 'run.py'))) {
+        ErrorExit "Could not download DJ-Roomba into:  $Install_Dir"
+    }
     Invoke-Expression "cd '$Install_Dir'"
     ""
 }

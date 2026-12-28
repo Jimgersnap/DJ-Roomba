@@ -76,10 +76,32 @@ class InstallScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("DJ-Roomba#setup", result.stdout)
 
-    def test_bot_is_cloned_into_the_venv(self) -> None:
+    @staticmethod
+    def function(name: str) -> str:
         script = pathlib.Path(run.__file__).with_name("install.sh").read_text("utf8")
-        start = script.index("function pull_musicbot_git()")
-        function = script[start : script.index("\n}\n", start) + 3]
+        start = script.index(f"function {name}()")
+        return script[start : script.index("\n}\n", start) + 3]
+
+    def test_failed_download_stops_the_install(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            code = f"""
+                debug() {{ :; }}
+                clone_branch_selection() {{ false; }}
+                find_python() {{ echo "went on"; exit; }}
+                InstallDir="{tmp}/"
+                InstalledViaVenv=0
+                {self.function("exit_err")}
+                {self.function("in_existing_repo")}
+                {self.function("pull_musicbot_git")}
+                pull_musicbot_git
+            """
+            result = subprocess.run(
+                [BASH, "-c", code], stdout=subprocess.PIPE, text=True, check=False
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Could not download", result.stdout)
+
+    def test_bot_is_cloned_into_the_venv(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             venv = pathlib.Path(tmp).resolve() / "MusicBotVenv"
             venv.mkdir()
@@ -89,7 +111,7 @@ class InstallScriptTest(unittest.TestCase):
                 clone_branch_selection() {{ pwd; exit; }}
                 InstallDir="{venv.parent}/"
                 InstalledViaVenv=1
-                {function}
+                {self.function("pull_musicbot_git")}
                 pull_musicbot_git
             """
             output = subprocess.check_output([BASH, "-c", code], cwd=venv, text=True)

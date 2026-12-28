@@ -395,6 +395,8 @@ function pull_musicbot_git() {
     clone_branch_selection
 
     cd "${CloneDir}" || exit_err "Fatal:  Could not change to DJ-Roomba directory."
+    # the folder can exist without the bot, if git could not clone into it.
+    in_existing_repo || exit_err "Fatal:  Could not download DJ-Roomba into:  ${PWD}"
 
     # find python before using it
     find_python
