@@ -261,13 +261,7 @@ class AudioFileCache:
         Test given entry for cachemap inclusion and run cache limit checks.
         """
         if entry.url in self.bot.playlist_mgr.loaded_tracks:
-            # ignore partial downloads
-            if entry.cache_busted:
-                log.noise(  # type: ignore[attr-defined]
-                    "Audio cache file is from autoplaylist but marked as busted, ignoring it."
-                )
-            else:
-                self.add_autoplay_cachemap_entry(entry)
+            self.add_autoplay_cachemap_entry(entry)
 
         if self.config.save_videos:
             if self.config.storage_limit_bytes:

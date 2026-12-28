@@ -17,10 +17,7 @@ from typing import (
 )
 
 import discord
-from yt_dlp.utils import (  # type: ignore[import-untyped]
-    ContentTooShortError,
-    YoutubeDLError,
-)
+from yt_dlp.utils import YoutubeDLError  # type: ignore[import-untyped]
 
 from .constructs import Serializable
 from .downloader import YtdlpResponseDict
@@ -74,7 +71,6 @@ class BasePlaylistEntry(Serializable):
 
         self.filename: str = ""
         self.downloaded_bytes: int = 0
-        self.cache_busted: bool = False
         self._is_downloading: bool = False
         self._is_downloaded: bool = False
         self._waiting_futures: List[asyncio.Future[Any]] = []
@@ -693,62 +689,29 @@ class URLPlaylistEntry(FilePlaylistEntry):
         """
         log.info("Download started:  %r", self)
 
-        info = None
-        for attempt in range(1, 4):
-            log.everything(  # type: ignore[attr-defined]
-                "Download attempt %s of 3...", attempt
+        try:
+            info = await self.downloader.extract_info(self.url, download=True)
+        except YoutubeDLError as e:
+            # as a base exception for any exceptions raised by yt_dlp.
+            raise ExtractionError(
+                "Download failed due to a yt-dlp error: %(raw_error)s",
+                fmt_args={"raw_error": e},
+            ) from e
+
+        except MusicbotException as e:
+            # prevent nesting of MusicbotException types to avoid odd/ugly/un-i18n messages.
+            raise e
+
+        except Exception as e:
+            # all other "bare" exceptions should be converted to enable some translation and such.
+            log.error(
+                "Extraction encountered an unhandled exception.",
+                exc_info=self.playlist.bot.config.debug_mode,
             )
-            try:
-                info = await self.downloader.extract_info(self.url, download=True)
-                break
-            except ContentTooShortError as e:
-                # this typically means connection was interrupted, any
-                # download is probably partial. we should definitely do
-                # something about it to prevent broken cached files.
-                if attempt < 3:
-                    wait_for = 1.5 * attempt
-                    log.warning(
-                        "Download incomplete, retrying in %(time).1f seconds.  Reason: %(raw_error)s",
-                        {"time": wait_for, "raw_error": e},
-                    )
-                    await asyncio.sleep(wait_for)  # TODO: backoff timer maybe?
-                    continue
-
-                # Mark the file I guess, and maintain the default of raising ExtractionError.
-                log.error(
-                    "Download failed, not retrying! Reason:  %(raw_error)s",
-                    {"raw_error": e},
-                )
-                self.cache_busted = True
-                raise ExtractionError(
-                    "Download did not complete due to an error: %(raw_error)s",
-                    fmt_args={"raw_error": e},
-                ) from e
-            except YoutubeDLError as e:
-                # as a base exception for any exceptions raised by yt_dlp.
-                raise ExtractionError(
-                    "Download failed due to a yt-dlp error: %(raw_error)s",
-                    fmt_args={"raw_error": e},
-                ) from e
-
-            except MusicbotException as e:
-                # prevent nesting of MusicbotException types to avoid odd/ugly/un-i18n messages.
-                raise e
-
-            except Exception as e:
-                # all other "bare" exceptions should be converted to enable some translation and such.
-                log.error(
-                    "Extraction encountered an unhandled exception.",
-                    exc_info=self.playlist.bot.config.debug_mode,
-                )
-                raise MusicbotException(
-                    "Download failed due to an unhandled exception: %(raw_error)s",
-                    fmt_args={"raw_error": e},
-                ) from e
-
-        if info is None:
-            log.error("Download failed:  %r", self)
-            raise ExtractionError("Failed to extract data for the requested media.")
+            raise MusicbotException(
+                "Download failed due to an unhandled exception: %(raw_error)s",
+                fmt_args={"raw_error": e},
+            ) from e
 
         log.info("Download complete:  %r", self)
 

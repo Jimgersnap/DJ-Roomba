@@ -736,6 +736,43 @@ class DownloaderTest(BotTestCase):
             info = await downloader.extract_info(link, download=False, as_stream=True)
         self.assertEqual((info.url, info.title), (link, link))
 
+    async def test_interrupted_download_is_tried_again(self) -> None:
+        song = bytes(50000)
+        failures = [False, True, True]  # the first request only reads the info.
+
+        async def serve(request: web.Request) -> web.StreamResponse:
+            headers = {"Content-Type": "audio/mpeg", "Content-Length": str(len(song))}
+            response = web.StreamResponse(headers=headers)
+            await response.prepare(request)
+            if request.method == "GET":
+                if failures and failures.pop(0):
+                    await response.write(song[:20000])
+                    request.transport.close()  # type: ignore[union-attr]
+                else:
+                    await response.write(song)
+            return response
+
+        app = web.Application()
+        app.router.add_get("/song.mp3", serve)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        self.addAsyncCleanup(runner.cleanup)
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = runner.addresses[0][1]
+
+        self.bot.config.allow_local_links = True
+        downloader = Downloader(self.bot)
+        folder = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(folder.cleanup)
+        template = os.path.join(folder.name, "%(id)s.%(ext)s")
+        downloader.unsafe_ytdl.params["outtmpl"]["default"] = template
+        async with aiohttp.ClientSession() as self.bot.session:
+            with patch("yt_dlp.utils._utils.time.sleep") as sleep:
+                await downloader.extract_info(f"http://127.0.0.1:{port}/song.mp3")
+        self.assertEqual([call.args for call in sleep.call_args_list], [(1,), (2,)])
+        self.assertEqual(pathlib.Path(folder.name, "song.mp3").stat().st_size, 50000)
+
     async def test_cookies_change_without_a_restart(self) -> None:
         self.bot.config.data_path.mkdir(exist_ok=True)
         downloader = self.bot.downloader

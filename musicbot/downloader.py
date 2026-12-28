@@ -82,7 +82,9 @@ ytdl_format_options_immutable = MappingProxyType(
         "source_address": None,
         "usenetrc": True,
         "no_color": True,
-        "retries": 1,
+        # These are for downloads. Wait 1, 2 and 3 seconds between the attempts.
+        "retries": 3,
+        "retry_sleep_functions": {"http": lambda n: n + 1},
     }
 )
 
