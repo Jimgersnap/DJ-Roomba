@@ -7398,6 +7398,12 @@ class MusicBot(discord.Client):
                     "Cannot add group `%(group)s` it already exists.",
                     fmt_args={"group": group_arg},
                 )
+            # its values would count for all groups of the INI file.
+            if group_arg == "DEFAULT":
+                raise exceptions.CommandError(
+                    "This name cannot be used:  `%(group)s`",
+                    fmt_args={"group": group_arg},
+                )
             async with self.aiolocks["permission_edit"]:
                 self.permissions.add_group(group_arg)
 

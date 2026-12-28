@@ -537,8 +537,9 @@ class SettingsTest(BotTestCase):
         self.assertIn("`DJ`", await setperms("list"))
         # the default, and not the 0 of the removed group.
         self.assertEqual(permissions.groups["DJ"].max_songs, 8)
-        with self.assertRaises(exceptions.CommandError):
-            await setperms("save", "unknown")
+        for option, group in (("save", "unknown"), ("add", "DEFAULT")):
+            with self.assertRaises(exceptions.CommandError):
+                await setperms(option, group)
 
     async def test_set_permission_is_checked(self) -> None:
         permissions = self.bot.permissions
