@@ -54,7 +54,7 @@ class SlashContext:
         ):
             raise exceptions.CommandError("I don't take commands in this channel.")
 
-        if not is_owner and self.bot.config.user_blocklist.is_blocked(self.author):
+        if self.bot.is_blocked(self.author):
             log.warning(
                 "User in block list: %(id)s/%(name)s  tried command: %(command)s",
                 {"id": self.author.id, "name": self.author, "command": command},

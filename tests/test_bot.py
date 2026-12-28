@@ -90,6 +90,16 @@ class OnMessageTest(BotTestCase):
             self.assertFalse(await self.ran("shuffle"))
             self.assertEqual(await self.ran("<@99> shuffle"), mentions)
 
+    async def test_blocked_user(self) -> None:
+        config = self.bot.config
+        config.user_blocklist.items.add(str(self.owner.id))
+        # the owner can not be blocked.
+        self.assertTrue(await self.ran(f"{config.command_prefix}shuffle"))
+        config.owner_id = 0
+        self.assertFalse(await self.ran(f"{config.command_prefix}shuffle"))
+        config.user_blocklist_enabled = False
+        self.assertTrue(await self.ran(f"{config.command_prefix}shuffle"))
+
     async def test_unexpected_error_is_answered(self) -> None:
         self.bot.config.debug_mode = False
         with patch("musicbot.bot.log") as log:

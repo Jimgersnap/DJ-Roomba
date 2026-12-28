@@ -352,6 +352,8 @@ class PermissionTest(BotTestCase):
     async def test_blocked_user(self) -> None:
         self.bot.config.user_blocklist.items.add(str(self.user.id))
         self.assertFalse(await self.check("play", self.user))
+        self.bot.config.user_blocklist_enabled = False
+        self.assertTrue(await self.check("play", self.user))
 
     async def test_bound_channels(self) -> None:
         self.bot.config.bound_channels = {77}

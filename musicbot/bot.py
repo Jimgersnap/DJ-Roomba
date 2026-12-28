@@ -721,6 +721,17 @@ class MusicBot(discord.Client):
             c.id in bound for c in guild.channels
         )
 
+    def is_blocked(self, user: Union[discord.Member, discord.User]) -> bool:
+        """
+        Check if the user may not use any command, because of the user block list.
+        Used by both prefix commands and slash commands.
+        """
+        return (
+            self.config.user_blocklist_enabled
+            and user.id != self.config.owner_id
+            and self.config.user_blocklist.is_blocked(user)
+        )
+
     def check_ignore_non_voice(
         self,
         guild: Optional[discord.Guild],
@@ -8585,10 +8596,7 @@ class MusicBot(discord.Client):
             return
 
         # check for user id or name in blacklist.
-        if (
-            self.config.user_blocklist.is_blocked(message.author)
-            and message.author.id != self.config.owner_id
-        ):
+        if self.is_blocked(message.author):
             # TODO:  maybe add a config option to enable telling users they are blocked.
             log.warning(
                 "User in block list: %(id)s/%(name)s  tried command: %(command)s",
