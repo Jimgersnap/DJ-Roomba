@@ -196,7 +196,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="speed",
-        description="Change the playback speed of the current track (0.5–2.0).",
+        description="Change the playback speed of the current track (0.5–100).",
     )
     @app_commands.describe(rate="Playback speed multiplier, e.g. 1.5 for 50% faster.")
     async def slash_speed(interaction: discord.Interaction, rate: float) -> None:

@@ -86,7 +86,7 @@ Every command is also available as a **prefix command** for those who prefer it.
 | `resume` | Resume paused playback. |
 | `seek <time>` | Jump to a position in the current song (e.g. `1:30`). |
 | `repeat [mode]` | Cycle through repeat modes: off, song, or queue. |
-| `speed <0.5–2.0>` | Change playback speed. |
+| `speed <0.5–100>` | Change playback speed. |
 | `volume <0–100>` | Set the playback volume. |
 | `move <from> <to>` | Move a queued song to a different position. |
 | `shuffleplay <url or search>` | Add a song and immediately shuffle the queue. |

@@ -4335,7 +4335,7 @@ class MusicBot(discord.Client):
         desc=_Dd(
             "Restarts the current song at the given time.\n"
             "If time starts with + or - seek will be relative to current playback time.\n"
-            "Time should be given in seconds, fractional seconds are accepted.\n"
+            "Time can be given in seconds, like 90 or 90.5, or in minutes and seconds, like 1:30.\n"
             "Due to codec specifics in ffmpeg, this may not be accurate.\n"
         ),
     )
@@ -4515,7 +4515,7 @@ class MusicBot(discord.Client):
         ],
         # fmt: on
         desc=_Dd(
-            "Swap existing songs in the queue using their position numbers.\n"
+            "Move a song to another position in the queue.\n"
             "Use the queue command to find track position numbers.\n"
         ),
     )
@@ -4527,7 +4527,7 @@ class MusicBot(discord.Client):
         leftover_args: List[str],
     ) -> CommandResponse:
         """
-        Swaps the location of a song within the playlist.
+        Moves a song to another position within the playlist.
         """
         if not player.current_entry:
             return Response(
@@ -5742,7 +5742,7 @@ class MusicBot(discord.Client):
 
                 raise exceptions.PermissionsError(
                     "You do not have the permission to remove that entry from the queue.\n"
-                    "You must be the one who queued it or have instant skip permissions.",
+                    "You must be the one who queued it or have the Remove permission.",
                 )
         # End user-mentions.
 
@@ -5783,7 +5783,7 @@ class MusicBot(discord.Client):
 
         raise exceptions.PermissionsError(
             "You do not have the permission to remove that entry from the queue.\n"
-            "You must be the one who queued it or have instant skip permissions.",
+            "You must be the one who queued it or have the Remove permission.",
         )
 
     @command_helper(
