@@ -290,17 +290,14 @@ class AudioFileCache:
             self.add_autoplay_cachemap_entry(entry)
 
         if self.config.save_videos:
-            if self.config.storage_limit_bytes:
-                # TODO: This could be improved with min/max options, preventing calls to clear on each new entry.
-                self.size_bytes = self.size_bytes + entry.downloaded_bytes
-                if self.size_bytes > self.config.storage_limit_bytes:
-                    log.debug(
-                        "Cache level requires cleanup. %s",
-                        format_size_from_bytes(self.size_bytes),
-                    )
-                    self.delete_old_audiocache()
-            elif self.config.storage_limit_days:
-                # Only running time check if it is the only option enabled, cuts down on IO.
+            self.size_bytes += entry.downloaded_bytes
+            limit = self.config.storage_limit_bytes
+            # old files must go even if the cache is not full.
+            if self.config.storage_limit_days or (limit and self.size_bytes > limit):
+                log.debug(
+                    "Cache level requires cleanup. %s",
+                    format_size_from_bytes(self.size_bytes),
+                )
                 self.delete_old_audiocache()
 
     def load_autoplay_cachemap(self) -> None:

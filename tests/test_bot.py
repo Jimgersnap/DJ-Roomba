@@ -13,6 +13,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -1178,6 +1179,32 @@ class CacheCommandTest(BotTestCase):
         player._current_entry = None
         cache.delete_old_audiocache()
         self.assertEqual(len(cache.get_files()), 1)
+
+
+class CacheLimitTest(BotTestCase):
+    async def test_limits_after_each_song(self) -> None:
+        config, cache = self.bot.config, self.bot.filecache
+        config.save_videos = True
+        cache.cache_path.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(shutil.rmtree, cache.cache_path)
+        old, new = [cache.cache_path / f"{name}.webm" for name in ("old", "new")]
+        for size_limit, days, left in (
+            (0, 0, [new, old]),
+            (100, 0, [new, old]),
+            (100, 1, [new]),
+            (0, 1, [new]),
+            (5, 0, [new]),
+        ):
+            with self.subTest(size_limit=size_limit, days=days):
+                config.storage_limit_bytes = size_limit
+                config.storage_limit_days = days
+                cache.size_bytes = 9
+                for file in (old, new):
+                    file.write_bytes(b"x" * 9)
+                os.utime(old, (time.time() - 9 * 86400,) * 2)
+                entry: Any = MagicMock(url="x", downloaded_bytes=9)
+                cache.handle_new_cache_entry(entry)
+                self.assertEqual(sorted(cache.cache_path.iterdir()), left)
 
 
 class CacheFolderTest(unittest.IsolatedAsyncioTestCase):
