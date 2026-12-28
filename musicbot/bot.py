@@ -3525,7 +3525,11 @@ class MusicBot(discord.Client):
                 )
 
             async with self.aiolocks["song_blocklist"]:
-                self.config.song_blocklist.append_items([song_subject])
+                is_saved = self.config.song_blocklist.append_items([song_subject])
+            if not is_saved:
+                raise exceptions.CommandError(
+                    "The block list file could not be changed, check logs for more info..."
+                )
 
             return Response(
                 _D(
@@ -3536,13 +3540,18 @@ class MusicBot(discord.Client):
             )
 
         # handle "remove" and "-"
-        if not self.config.song_blocklist.is_blocked(song_subject):
+        # is_blocked() also finds a part of the subject.
+        if song_subject not in self.config.song_blocklist.items:
             raise exceptions.CommandError(
                 "The subject is not in the song block list and cannot be removed.",
             )
 
         async with self.aiolocks["song_blocklist"]:
-            self.config.song_blocklist.remove_items([song_subject])
+            is_saved = self.config.song_blocklist.remove_items([song_subject])
+        if not is_saved:
+            raise exceptions.CommandError(
+                "The block list file could not be changed, check logs for more info..."
+            )
 
         return Response(
             _D(

@@ -404,6 +404,27 @@ class BlocklistTest(BotTestCase):
         blocklist.append_items(["third"])
         self.assertTrue(blocklist.is_blocked("third"))
 
+    async def test_song_command_reports_the_result(self) -> None:
+        blocklist = SongBlocklist(pathlib.Path("config/test_songs.txt"))
+        self.bot.config.song_blocklist = blocklist
+
+        async def run(option: str, subject: str) -> str:
+            response = await self.bot.cmd_blocksong(
+                None, self.guild, None, option, [], subject
+            )
+            return str(response.description)
+
+        self.assertIn("Added", await run("add", "press"))
+        with self.assertRaises(exceptions.CommandError):
+            await run("remove", "espresso")
+        self.assertEqual(blocklist.items, {"press"})
+        self.assertIn("removed", await run("remove", "press"))
+        self.assertEqual(blocklist.items, set())
+
+        blocklist._blocklist_file.unlink()
+        with self.assertRaises(exceptions.CommandError):
+            await run("add", "other")
+
 
 class GuildTest(BotTestCase):
     async def test_tells_owner_about_leaving(self) -> None:

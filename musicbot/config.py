@@ -2863,9 +2863,6 @@ class Blocklist:
 
         :returns: True if updating is successful.
         """
-        if not self._blocklist_file.is_file():
-            return False
-
         try:
             space = ""
             if comment:
@@ -2879,7 +2876,7 @@ class Blocklist:
                     f.write(f"{item}{space}{comment}\n")
                     self.items.add(item)
             return True
-        except OSError:
+        except (OSError, UnicodeError):
             log.error(
                 "Could not update the block list file:  %s",
                 self._blocklist_file,
@@ -2893,9 +2890,6 @@ class Blocklist:
 
         :returns: True if updating is successful.
         """
-        if not self._blocklist_file.is_file():
-            return False
-
         self.items.difference_update(set(items))
 
         try:
@@ -2914,7 +2908,7 @@ class Blocklist:
                 kept += f"{line}\n"
             write_file(self._blocklist_file, kept)
             return True
-        except OSError:
+        except (OSError, UnicodeError):
             log.error(
                 "Could not update the block list file:  %s",
                 self._blocklist_file,
