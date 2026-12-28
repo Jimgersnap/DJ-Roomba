@@ -8,6 +8,7 @@ import os
 import pathlib
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -418,6 +419,22 @@ class GuildTest(BotTestCase):
         text = bot.safe_send_message.await_args.args[1].description
         self.assertIn(self.guild.name, text)
         self.assertFalse(bot.config.data_path.joinpath(str(self.guild.id)).exists())
+
+
+class LoginTest(unittest.IsolatedAsyncioTestCase):
+    async def test_certifi_is_used_for_the_login(self) -> None:
+        for use_certifi in (False, True):
+            bot = MusicBot(use_certifi=use_certifi)
+            context = ssl.create_default_context()
+            with patch("ssl.create_default_context", return_value=context), patch(
+                "discord.Client.login", AsyncMock()
+            ) as login:
+                await bot.login("x.y.z")
+            login.assert_awaited_once_with("x.y.z")
+            connector: Any = bot.http.connector
+            self.assertEqual(getattr(connector, "_ssl", None) is context, use_certifi)
+            if use_certifi:
+                await connector.close()
 
 
 class StatusTest(BotTestCase):

@@ -296,8 +296,16 @@ class MusicBot(discord.Client):
 
         t.add_done_callback(discard_task)
 
+    async def login(self, token: str) -> None:
+        """Log in to Discord, with the certificates of certifi if needed."""
+        if self.use_certifi:
+            # discord.py uses this connector for all of its requests.
+            ssl_ctx = ssl.create_default_context(cafile=certifi.where())
+            self.http.connector = aiohttp.TCPConnector(ssl_context=ssl_ctx)
+        await super().login(token)
+
     async def setup_hook(self) -> None:
-        """async init phase that is called by d.py before login."""
+        """async init phase that is called by d.py after login."""
         if self.config.enable_queue_history_global:
             await self.playlist_mgr.global_history.load()
 
@@ -308,21 +316,10 @@ class MusicBot(discord.Client):
         # setattr(asyncio.sslproto._SSLProtocolTransport, "_start_tls_compatible", True)
 
         self.http.user_agent = MUSICBOT_USER_AGENT_AIOHTTP
-        if self.use_certifi:
-            ssl_ctx = ssl.create_default_context(cafile=certifi.where())
-            tcp_connector = aiohttp.TCPConnector(ssl_context=ssl_ctx)
-
-            # Patches discord.py HTTPClient.
-            self.http.connector = tcp_connector
-
-            self.session = aiohttp.ClientSession(
-                headers={"User-Agent": self.http.user_agent},
-                connector=tcp_connector,
-            )
-        else:
-            self.session = aiohttp.ClientSession(
-                headers={"User-Agent": self.http.user_agent}
-            )
+        self.session = aiohttp.ClientSession(
+            headers={"User-Agent": self.http.user_agent},
+            connector=self.http.connector if self.use_certifi else None,
+        )
 
         if self.config.spotify_enabled:
             try:
