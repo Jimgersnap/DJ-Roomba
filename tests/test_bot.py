@@ -334,6 +334,7 @@ class SettingsTest(BotTestCase):
             ("DefaultSpeed", "nan"),
             ("DefaultSpeed", "101"),
             ("StatusMessage", "x" * 129),
+            ("DefaultSearchResults", "0"),
         ):
             opt = next(o for o in config.register.option_list if o.option == option)
             before = getattr(config, opt.dest)
@@ -348,6 +349,20 @@ class SettingsTest(BotTestCase):
             if opt.editable:
                 default = config.register.to_ini(opt, use_default=True)
                 self.assertTrue(config.update_option(opt, default), opt)
+
+    async def test_negative_limits(self) -> None:
+        for option in ("StorageLimitDays", "StorageLimitBytes"):
+            await self.bot.cmd_config(None, "set", ["MusicBot", option, "-1"])
+        self.assertEqual(self.bot.config.storage_limit_days, 0)
+        self.assertEqual(self.bot.config.storage_limit_bytes, 0)
+        await self.bot.cmd_setperms(None, ["DJ", "MaxSongs", "-1"], "set")
+        self.assertEqual(self.bot.permissions.groups["DJ"].max_songs, 0)
+
+        file = pathlib.Path("negative_options.ini")
+        text = self.bot.config.config_file.read_text(encoding="utf8")
+        text = re.sub(r"(?m)^(DefaultSearchResults) *=.*", r"\1 = -1", text)
+        file.write_text(text, encoding="utf8")
+        self.assertEqual(Config(file).defaultsearchresults, 1)
 
     async def test_show_permission_values(self) -> None:
         group = self.bot.permissions.default_group

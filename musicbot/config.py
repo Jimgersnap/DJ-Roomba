@@ -1346,6 +1346,8 @@ class Config:
             )
             self.status_message = self.status_message[:128]
 
+        self.defaultsearchresults = max(self.defaultsearchresults, 1)
+
         if not self.footer_text:
             self.footer_text = ConfigDefaults.footer_text
 
@@ -2339,9 +2341,22 @@ class ExtendedConfigParser(configparser.ConfigParser):
         vars: ConfVars = None,  # pylint: disable=redefined-builtin
         fallback: int = 0,
     ) -> int:
-        """A version of getint which uses the fallback for empty values."""
+        """
+        A version of getint which uses the fallback for empty values.
+        All of these options are limits, where negative numbers have no meaning.
+        """
         val = self.get(section, option, fallback="", raw=raw, vars=vars).strip()
-        return int(val) if val else fallback
+        return self._no_negative(section, option, int(val)) if val else fallback
+
+    @staticmethod
+    def _no_negative(section: str, option: str, value: int) -> int:
+        """Use 0 for negative limits, which mostly means that there is no limit."""
+        if value < 0:
+            log.warning(
+                "Option [%(section)s] > %(option)s cannot be negative, using 0 instead.",
+                {"section": section, "option": option},
+            )
+        return max(value, 0)
 
     def getfloat(  # type: ignore[override]
         self,
@@ -2496,7 +2511,7 @@ class ExtendedConfigParser(configparser.ConfigParser):
         if not val and fallback:
             return fallback
         try:
-            return format_size_to_bytes(val)
+            return self._no_negative(section, key, format_size_to_bytes(val))
         except (ValueError, OverflowError):
             log.warning(
                 "Option [%(section)s] > %(option)s has invalid config value '%(value)s' using default instead.",
