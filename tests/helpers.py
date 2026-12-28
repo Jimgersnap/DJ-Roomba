@@ -43,6 +43,7 @@ I18n._i18n_compiled = True  # the tests use the English source text.
 I18n()
 
 from musicbot.aliases import Aliases  # noqa: E402, F401
+from musicbot.autoplaylist import AutoPlaylistManager  # noqa: E402, F401
 from musicbot.bot import MusicBot  # noqa: E402
 from musicbot.config import (  # noqa: E402, F401
     Config,

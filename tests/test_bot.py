@@ -29,6 +29,7 @@ from musicbot.constructs import Response
 from .helpers import (
     ROOT,
     Aliases,
+    AutoPlaylistManager,
     BotTestCase,
     Config,
     ConfigDefaults,
@@ -453,6 +454,10 @@ class SettingsTest(BotTestCase):
             with patch("musicbot.BASE_WRITE_PATH", tmp):
                 permissions = Permissions(folder / "permissions.ini")
                 aliases = Aliases(folder / "aliases.json", ["play"])
+                with patch.object(self.bot.config, "auto_playlist_dir", folder):
+                    AutoPlaylistManager(self.bot)
+            playlist = (folder / "default.txt").read_text(encoding="utf8")
+        self.assertIn("https://", playlist)
         self.assertIn("DJ", permissions.groups)
         self.assertFalse(permissions.default_group.can_use_command("shutdown"))
         self.assertEqual(aliases.from_alias("p"), ("play", ""))

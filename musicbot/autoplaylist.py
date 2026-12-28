@@ -6,7 +6,7 @@ import time
 from collections import UserList
 from typing import TYPE_CHECKING, Dict, List, Optional, Set
 
-from . import write_path
+from . import bundled_path, write_path
 from .constants import (
     APL_FILE_APLCOPY,
     APL_FILE_DEFAULT,
@@ -286,7 +286,7 @@ class AutoPlaylistManager:
 
         # Files from previous versions of MusicBot
         old_usercopy = write_path(OLD_DEFAULT_AUTOPLAYLIST_FILE)
-        old_bundle = write_path(OLD_BUNDLED_AUTOPLAYLIST_FILE)
+        old_bundle = bundled_path(OLD_BUNDLED_AUTOPLAYLIST_FILE)
 
         # Copy or rename the old auto-playlist files if new files don't exist yet.
         if old_usercopy.is_file() and not self._apl_file_usercopy.is_file():
