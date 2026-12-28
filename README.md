@@ -145,7 +145,6 @@ These commands require elevated permissions (owner or configured permission grou
 | `language <code>` | Set the bot's language. |
 | `setcookies` **†** | Update yt-dlp cookies for age-restricted content. |
 | `config` **†** | View or edit bot configuration. |
-| `option` **†** | Toggle bot options. |
 | `cache` **†** | Manage the audio cache. |
 | `resetplaylist` | Reset the auto playlist to defaults. |
 | `pldump <url>` | Save the individual links of a playlist to a file. |

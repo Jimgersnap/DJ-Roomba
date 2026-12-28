@@ -6574,23 +6574,6 @@ class MusicBot(discord.Client):
         return None
 
     @owner_only
-    @command_helper(desc=_Dd("Deprecated command, use the config command instead."))
-    async def cmd_option(
-        self,
-        ssd_: Optional[GuildSpecificData],
-        guild: discord.Guild,
-        option: str,
-        value: str,
-    ) -> CommandResponse:
-        """
-        Command previously used to change boolean options in config.
-        Replaced by the config command.
-        """
-        raise exceptions.CommandError(
-            "The option command is deprecated, use the config command instead.",
-        )
-
-    @owner_only
     @command_helper(
         usage=["{cmd} <info | clear>"],
         desc=_Dd(
