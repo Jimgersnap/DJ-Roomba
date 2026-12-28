@@ -288,23 +288,16 @@ if((Test-Path $MB_Reqs_File) -and (Test-Path $MB_Module_Dir) -and (Test-Path $MB
 
 # --------------------------------------------INSTALL PYTHON DEPENDENCIES----------------------------------------------
 
-if (Get-Command "python" -errorAction SilentlyContinue)
+# run.bat uses the same commands, and prefers py.
+foreach ($command in "python", "py -3")
 {
-    Invoke-Expression "python -c 'import sys; exit(0 if sys.version_info >= (3, 10) else 1)'" | Out-Null
-    if($LastExitCode -eq 0)
+    if (Get-Command $command.Split()[0] -ErrorAction SilentlyContinue)
     {
-        $PYTHON = "python"
-    }
-}
-
-$versionArray = "3.10", "3.11", "3.12", "3.13"
-
-foreach ($version in $versionArray)
-{
-    Invoke-Expression "py -$version -c 'exit()' 2>&1" | Out-Null
-    if($LastExitCode -eq 0)
-    {
-        $PYTHON = "py -$version"
+        Invoke-Expression "$command -c 'import sys; exit(0 if sys.version_info >= (3, 10) else 1)'" | Out-Null
+        if($LastExitCode -eq 0)
+        {
+            $PYTHON = $command
+        }
     }
 }
 
