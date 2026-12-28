@@ -98,9 +98,6 @@ class GuildSpecificData:
         # Members below are available for public use.
         self.last_played_song_subject: str = ""
         self.follow_user: Optional[discord.Member] = None
-        self.auto_join_channel: Optional[
-            Union[discord.VoiceChannel, discord.StageChannel]
-        ] = None
         self.autoplaylist: AutoPlaylist = self._bot.playlist_mgr.get_default()
         self.current_playing_url: str = ""
         self.lang_code: str = ""

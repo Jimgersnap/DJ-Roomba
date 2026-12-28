@@ -540,31 +540,43 @@ class MusicBot(discord.Client):
         )
         return owner
 
+    def _get_auto_join_channel(
+        self, guild: discord.Guild
+    ) -> Optional[VoiceableChannel]:
+        """Find the channel in the given guild that is set in AutojoinChannels."""
+        for ch in (*guild.voice_channels, *guild.stage_channels):
+            if ch.id in self.config.autojoin_channels:
+                return ch
+        return None
+
     async def _auto_join_channels(
         self,
         from_resume: bool = False,
+        guilds: Optional[List[discord.Guild]] = None,
     ) -> None:
         """
         Attempt to join voice channels that have been configured in options.
         Also checks for existing voice sessions and attempts to resume them.
         If self.on_ready_count is 0, it will also run owner auto-summon logic.
+
+        :param: guilds:  Only check these guilds, instead of all of them.
         """
         log.info("Checking for channels to auto-join or resume...")
         channel_map: Dict[discord.Guild, VoiceableChannel] = {}
 
         # Check guilds for a resumable channel, conditionally override with owner summon.
         resuming = False
-        for guild in self.guilds:
-            auto_join_ch = self.server_data[guild.id].auto_join_channel
-            if auto_join_ch:
-                channel_map[guild] = auto_join_ch
-
+        for guild in guilds or self.guilds:
             if guild.unavailable:
                 log.warning(
                     "Guild not available, cannot auto join:  %(id)s/%(name)s",
                     {"id": guild.id, "name": guild.name},
                 )
                 continue
+
+            auto_join_ch = self._get_auto_join_channel(guild)
+            if auto_join_ch:
+                channel_map[guild] = auto_join_ch
 
             # Check for a resumable channel.
             resume_ch: Any = guild.me.voice.channel if guild.me.voice else None
@@ -2370,7 +2382,8 @@ class MusicBot(discord.Client):
         https://discordpy.readthedocs.io/en/stable/api.html#discord.on_resume
         """
         log.info("DJ-Roomba resumed a session with discord.")
-        await self._auto_join_channels(from_resume=True)
+        async with self.aiolocks["auto_join"]:
+            await self._auto_join_channels(from_resume=True)
 
     async def on_ready(self) -> None:
         """
@@ -2525,20 +2538,11 @@ class MusicBot(discord.Client):
         # validate and display auto-join channels.
         if self.config.autojoin_channels:
             vc_chlist: Set[VoiceableChannel] = set()
-            invalids: Set[int] = set()
             for ch_id in self.config.autojoin_channels:
                 ch = self.get_channel(ch_id)
                 if not ch:
+                    # its server may become available later.
                     log.warning("Got None for auto join channel with ID:  %d", ch_id)
-                    invalids.add(ch_id)
-                    continue
-
-                if isinstance(ch, discord.abc.PrivateChannel):
-                    log.warning(
-                        "Cannot auto join a Private/Non-Guild channel with ID:  %d",
-                        ch_id,
-                    )
-                    invalids.add(ch_id)
                     continue
 
                 if not isinstance(ch, (discord.VoiceChannel, discord.StageChannel)):
@@ -2546,16 +2550,9 @@ class MusicBot(discord.Client):
                         "Cannot auto join to non-connectable channel with ID:  %d",
                         ch_id,
                     )
-                    invalids.add(ch_id)
                     continue
 
-                # Add the channel to vc_chlist for log readout.
                 vc_chlist.add(ch)
-                # Add the channel to guild-specific auto-join slot.
-                self.server_data[ch.guild.id].auto_join_channel = ch
-
-            # Update config data to be reliable later.
-            self.config.autojoin_channels.difference_update(invalids)
 
             # log what we're connecting to.
             if vc_chlist:
@@ -2632,7 +2629,8 @@ class MusicBot(discord.Client):
         A collection of calls scheduled for execution by _on_ready_once
         """
         self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
-        await self._auto_join_channels()
+        async with self.aiolocks["auto_join"]:
+            await self._auto_join_channels()
 
     async def _on_ready_sanity_checks(self) -> None:
         """
@@ -9085,20 +9083,16 @@ class MusicBot(discord.Client):
             if after.channel is None:
                 log.debug("No longer following user %s", member)
                 self.server_data[member.guild.id].follow_user = None
-                if player and not self.server_data[member.guild.id].auto_join_channel:
+                auto_join_ch = self._get_auto_join_channel(member.guild)
+                if player and not auto_join_ch:
                     await self._handle_guild_auto_pause(player)
-                if player and self.server_data[member.guild.id].auto_join_channel:
-                    if (
-                        player.voice_client.channel
-                        != self.server_data[member.guild.id].auto_join_channel
-                    ):
+                if player and auto_join_ch:
+                    if player.voice_client.channel != auto_join_ch:
                         # move_to does not support setting deafen flags nor keep
                         # the flags set from initial connection.
-                        # await player.voice_client.move_to(
-                        #     self.server_data[member.guild.id].auto_join_channel
-                        # )
+                        # await player.voice_client.move_to(auto_join_ch)
                         await member.guild.change_voice_state(
-                            channel=self.server_data[member.guild.id].auto_join_channel,
+                            channel=auto_join_ch,
                             self_deaf=self.config.self_deafen,
                         )
 
@@ -9163,12 +9157,10 @@ class MusicBot(discord.Client):
             await self.disconnect_voice_client(o_guild)
 
             # reconnect if the guild is configured to auto-join.
-            if self.server_data[o_guild.id].auto_join_channel is not None:
-                # Look for the last channel we were in.
-                target_channel = self.get_channel(before.channel.id)
-                if not target_channel:
-                    # fall back to the configured channel.
-                    target_channel = self.server_data[o_guild.id].auto_join_channel
+            auto_join_ch = self._get_auto_join_channel(o_guild)
+            if auto_join_ch:
+                # Look for the last channel we were in, or use the configured one.
+                target_channel = self.get_channel(before.channel.id) or auto_join_ch
 
                 if not isinstance(
                     target_channel, (discord.VoiceChannel, discord.StageChannel)
@@ -9284,6 +9276,11 @@ class MusicBot(discord.Client):
 
         if player:
             player.end_outage()
+
+        # it may not have been available when the bot started or connected again.
+        async with self.aiolocks["auto_join"]:
+            if not guild.voice_client:
+                await self._auto_join_channels(guilds=[guild])
 
     async def on_guild_unavailable(self, guild: discord.Guild) -> None:
         """

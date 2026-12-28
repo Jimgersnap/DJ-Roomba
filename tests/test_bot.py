@@ -686,21 +686,48 @@ class AutoJoinTest(BotTestCase):
             guild = MagicMock(spec=discord.Guild, id=n, voice_client=None)
             guild.unavailable = False
             guild.me.voice = None
-            channel = MagicMock(spec=discord.VoiceChannel, guild=guild)
-            bot.server_data[n].auto_join_channel = channel
+            guild.voice_channels = [MagicMock(spec=discord.VoiceChannel, id=n)]
+            guild.voice_channels[0].guild = guild
+            guild.stage_channels = []
             guilds.append(guild)
         player = MagicMock()
         bot.get_player = AsyncMock(side_effect=[e or player for e in errors])
         bot.config.auto_playlist = bot.config.auto_summon = False
+        bot.config.autojoin_channels = {0, 1, 2}
         with patch.object(MusicBot, "guilds", guilds):
             await bot._auto_join_channels()
         self.assertEqual(bot.get_player.await_count, len(errors))
+
+    async def test_server_that_becomes_available_later(self) -> None:
+        bot: Any = self.bot
+        bot._connection.user = MagicMock(spec=discord.ClientUser)
+        bot._on_ready_sanity_checks = AsyncMock()
+        bot.tree = MagicMock(sync=AsyncMock())
+        bot.get_player = AsyncMock()
+        bot.config.show_config_at_start = bot.config.auto_summon = False
+        bot.config.autojoin_channels = {50}
+        channel = MagicMock(spec=discord.VoiceChannel, id=50, guild=self.guild)
+        self.guild.stage_channels = []
+        self.guild.voice_client = self.guild.me.voice = None
+        self.guild.unavailable = True
+        with patch.object(MusicBot, "guilds", [self.guild]), patch("builtins.print"):
+            await bot.on_ready()
+            await asyncio.sleep(0.01)
+            self.assertEqual(bot.config.autojoin_channels, {50})
+            bot.get_player.assert_not_awaited()
+
+            self.guild.unavailable = False
+            self.guild.voice_channels = [channel]
+            await bot.on_guild_available(self.guild)
+        bot.get_player.assert_awaited_once()
+        self.assertIs(bot.get_player.await_args.args[0], channel)
 
     async def test_joins_again_after_the_connection_was_lost(self) -> None:
         bot: Any = self.bot
         bot.config.persistent_queue = bot.config.auto_summon = False
         self.guild.unavailable = False
         self.guild.me.voice = None
+        self.guild.stage_channels = []
         old = self.make_player("A", "B")
         bot.players[self.guild.id] = old
         old.voice_client.disconnect = AsyncMock()
