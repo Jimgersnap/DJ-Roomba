@@ -198,11 +198,14 @@ class Playlist(EventEmitter, Serializable):
 
         # TODO: Extract this to its own function
         if any(info.extractor.startswith(x) for x in ["generic", "Dropbox"]):
-            content_type = info.http_header("content-type", None)
+            content_type = info.http_header("content-type", "").lower()
 
             if content_type:
                 if content_type.startswith(("application/", "image/")):
-                    if not any(x in content_type for x in ("/ogg", "/octet-stream")):
+                    # mpegurl is an m3u8 link, a list of short audio files.
+                    if not any(
+                        x in content_type for x in ("/ogg", "/octet-stream", "mpegurl")
+                    ):
                         # How does a server say `application/ogg` what the actual fuck
                         raise ExtractionError(
                             "Invalid content type `%(type)s` for URL: %(url)s",

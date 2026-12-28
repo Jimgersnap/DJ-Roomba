@@ -642,6 +642,22 @@ class AddSongTest(BotTestCase):
         self.assertEqual(entry.author, self.user)
         self.assertIsNotNone(entry.channel)
 
+    async def test_m3u8_link_can_be_played(self) -> None:
+        playlist = self.make_player().playlist
+        for content_type, is_allowed in (
+            ("application/vnd.apple.mpegurl", True),
+            ("application/x-mpegURL; charset=utf-8", True),
+            ("application/pdf", False),
+        ):
+            info = make_info("A", extractor="generic")
+            info["__header_data"] = {"CONTENT-TYPE": content_type}
+            try:
+                await playlist.add_entry_from_info(info)
+            except exceptions.ExtractionError:
+                self.assertFalse(is_allowed)
+            else:
+                self.assertTrue(is_allowed)
+
     async def test_playlist_with_a_missing_title(self) -> None:
         player = self.make_player()
         titles = ("A", None, "[Private video]", "[Deleted video]", "B")
