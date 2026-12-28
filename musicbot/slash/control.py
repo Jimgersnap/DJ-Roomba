@@ -42,8 +42,7 @@ def register(bot: "MusicBot") -> None:
 
         # Joining a channel can take longer than Discord waits for an answer.
         await defer(interaction)
-        # Call cmd_summon with message=None — last_np_msg will be cleared,
-        # which is fine since slash commands don't produce a message object.
+        # Slash commands don't produce a message object.
         response = await bot.cmd_summon(
             ssd_=ctx.ssd,
             guild=guild,

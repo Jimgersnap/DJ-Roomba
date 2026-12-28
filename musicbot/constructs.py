@@ -175,6 +175,14 @@ class GuildSpecificData:
 
         return ch  # type: ignore[return-value]
 
+    @last_np_channel.setter
+    def last_np_channel(self, channel: Any) -> None:
+        """Use this channel for the next messages."""
+        self._last_np_ch_id = channel.id
+        self._bot.create_task(
+            self.save_guild_options_file(), name="MB_SaveGuildOptions"
+        )
+
     @property
     def guild_id(self) -> int:
         """Guild ID if available, may return 0 before loading is complete."""

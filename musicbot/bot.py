@@ -5407,7 +5407,7 @@ class MusicBot(discord.Client):
         ssd_: Optional[GuildSpecificData],
         guild: discord.Guild,
         author: discord.Member,
-        message: discord.Message,
+        message: Optional[discord.Message],
     ) -> CommandResponse:
         """
         With a lock, join the caller's voice channel.
@@ -5457,7 +5457,8 @@ class MusicBot(discord.Client):
                 },
             )
 
-            self.server_data[guild.id].last_np_msg = message
+            if message:
+                self.server_data[guild.id].last_np_channel = message.channel
 
             return Response(
                 _D("Connected to `%(channel)s`", ssd_)
@@ -8971,9 +8972,8 @@ class MusicBot(discord.Client):
 
         if isinstance(voice_channel, (discord.VoiceChannel, discord.StageChannel)):
             ssd = self.server_data[guild.id]
-            last_np_msg = ssd.last_np_msg
-            if last_np_msg is not None and last_np_msg.channel:
-                channel = last_np_msg.channel
+            channel = ssd.last_np_channel
+            if channel:
                 r = Response(
                     _D("Leaving voice channel %(channel)s due to inactivity.", ssd)
                     % {"channel": voice_channel.name},

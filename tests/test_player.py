@@ -532,6 +532,34 @@ class NowPlayingMessageTest(BotTestCase):
             self.assertEqual(self.titles(), [])
             message.delete.assert_awaited_once()
 
+    async def test_summon_is_not_a_now_playing_message(self) -> None:
+        bot: Any = self.bot
+        bot._connection.user = make_member(99)
+        ssd = bot.server_data[self.guild.id]
+        ssd._guild_id, ssd._is_file_loaded = self.guild.id, True
+        bot.get_guild = {self.guild.id: self.guild}.get
+        self.guild.get_channel_or_thread = {5: self.channel}.get
+        self.guild.change_voice_state = AsyncMock()
+        player = self.join()
+        self.start(player, "A")
+        await asyncio.sleep(0.05)
+        for message in (self.add_message("summon"), None):
+            await bot.cmd_summon(None, self.guild, self.user, message)
+        self.assertIs(ssd.last_np_channel, self.channel)
+        player.skip()
+        await asyncio.sleep(0.05)
+        self.assertEqual(self.titles(), ["summon"])
+        # the same song again still gets a message.
+        self.start(player, "A")
+        await asyncio.sleep(0.05)
+        self.assertEqual(self.titles(), ["summon", "A"])
+        player.skip()
+        await asyncio.sleep(0.05)
+        # the bot tells why it leaves, also if there is no message left.
+        bot.disconnect_voice_client = AsyncMock()
+        await bot.on_inactivity_timeout_expired(player.voice_client.channel)
+        self.assertEqual(len(self.chat), 2)
+
 
 class RepeatTest(BotTestCase):
     async def test_song_ends(self) -> None:
