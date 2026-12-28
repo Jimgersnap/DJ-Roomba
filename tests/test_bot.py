@@ -256,6 +256,28 @@ class SettingsTest(BotTestCase):
                 f"{setting} has an invalid value:  many", str(caught.exception)
             )
 
+    async def test_path_in_the_home_folder(self) -> None:
+        file = pathlib.Path("home_options.ini")
+        text = self.bot.config.config_file.read_text(encoding="utf8")
+        text = re.sub(r"(?m)^(EnableLocalMedia) *=.*", r"\1 = yes", text)
+        with tempfile.TemporaryDirectory() as tmp:
+            home = pathlib.Path(tmp).resolve()
+            (home / "file").touch()
+            for path, found in (("~/a/Music", True), ("~/file/Music", False)):
+                file.write_text(
+                    re.sub(
+                        "(?m)^MediaFileDirectory *=.*",
+                        f"MediaFileDirectory = {path}",
+                        text,
+                    ),
+                    encoding="utf8",
+                )
+                with patch.dict(os.environ, HOME=tmp, USERPROFILE=tmp):
+                    config = Config(file)
+                self.assertEqual(config.media_file_dir, home / path[2:])
+                self.assertEqual(config.media_file_dir.is_dir(), found)
+        self.assertFalse(pathlib.Path("~").exists())
+
     async def test_broken_server_options_are_kept(self) -> None:
         self.guild.id = 12
         ssd = self.bot.server_data[self.guild.id]

@@ -1320,7 +1320,10 @@ class Config:
         self.delete_invoking = self.delete_invoking and self.delete_messages
 
         if self.enable_local_media and not self.media_file_dir.is_dir():
-            self.media_file_dir.mkdir(exist_ok=True)
+            try:
+                self.media_file_dir.mkdir(parents=True, exist_ok=True)
+            except OSError as e:
+                log.error("Could not create the MediaFileDirectory:  %s", e)
 
     def _limit_values(self) -> None:
         """Change values that cannot work to the nearest one that can."""
@@ -2405,7 +2408,7 @@ class ExtendedConfigParser(configparser.ConfigParser):
             )
 
         try:
-            return pathlib.Path(val).resolve(strict=False)
+            return pathlib.Path(val).expanduser().resolve(strict=False)
         except RuntimeError as e:
             raise HelpfulError(
                 # fmt: off
