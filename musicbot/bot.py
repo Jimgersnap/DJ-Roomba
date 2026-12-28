@@ -7194,7 +7194,7 @@ class MusicBot(discord.Client):
             + _Dd("    Save permissions group to file.\n"),
 
             "{cmd} set <GROUP> <PERMISSION> [VALUE]\n"
-            + _Dd("    Set permission value for the group.\n"),
+            + _Dd("    Set permission value for the group. Without VALUE, use the default.\n"),
         ],
         # fmt: on
         desc=_Dd("Manage permissions.ini configuration from within discord."),
@@ -7274,15 +7274,10 @@ class MusicBot(discord.Client):
                 delete_after=self.config.delete_delay_long,
             )
 
-        # sub commands beyond here need 2 leftover_args
-        if option in ["help", "show", "save", "add", "remove"]:
-            if len(leftover_args) < 1:
-                raise exceptions.CommandError(
-                    "You must provide a group or option name for this command.",
-                )
-        if option == "set" and len(leftover_args) < 3:
+        # sub commands beyond here need at least one of leftover_args
+        if not leftover_args:
             raise exceptions.CommandError(
-                "You must provide a group, option, and value to set for this command.",
+                "You must provide a group or option name for this command.",
             )
 
         # Get the command args from leftovers and check them.
@@ -7430,11 +7425,6 @@ class MusicBot(discord.Client):
             if group_arg == DEFAULT_OWNER_GROUP_NAME:
                 raise exceptions.CommandError(
                     "The owner group is not editable.",
-                )
-
-            if not value_arg:
-                raise exceptions.CommandError(
-                    "You must provide a section, option, and value for this sub command.",
                 )
 
             log.debug(

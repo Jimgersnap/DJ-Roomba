@@ -457,6 +457,13 @@ class SettingsTest(BotTestCase):
             await self.bot.cmd_setperms(None, args, "set")
             self.assertEqual(self.bot.permissions.groups["DJ"].user_list, expected)
 
+        # without a value, it is set to the default.
+        await self.bot.cmd_setperms(None, ["DJ", "UserList"], "set")
+        self.assertEqual(self.bot.permissions.groups["DJ"].user_list, set())
+        for args in ([], ["DJ"]):
+            with self.assertRaises(exceptions.CommandError):
+                await self.bot.cmd_setperms(None, args, "set")
+
         await self.bot.cmd_config(None, "set", ["BindToChannels", "<#7>"])
         self.assertEqual(self.bot.config.bound_channels, {7})
 
