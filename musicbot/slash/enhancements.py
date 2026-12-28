@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Optional
 import discord
 from discord import app_commands
 
+from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import defer, invoke_response
 
@@ -38,16 +39,17 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, message: discord.Message
     ) -> None:
         """Right-click any message → Apps → Add to Queue."""
+        ctx = SlashContext(interaction, bot)
         # Extract the first URL from the message.
         match = _URL_RE.search(message.content)
         if not match:
             await interaction.response.send_message(
-                "No URL found in that message.", ephemeral=True
+                _D("No URL found in that message.", ctx.ssd), ephemeral=True
             )
             return
 
         url = match.group(0).rstrip(".,;!?)")  # strip common trailing punctuation
-        await SlashContext(interaction, bot).play(url, head=False)
+        await ctx.play(url, head=False)
 
     # ---------------------------------------------------------------- #
     #  /stream                                                           #

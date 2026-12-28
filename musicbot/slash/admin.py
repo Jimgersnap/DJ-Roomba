@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Optional, Union
 import discord
 from discord import app_commands
 
+from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import defer, invoke_response, report_error, respond
 
@@ -45,8 +46,9 @@ class ShutdownConfirmView(discord.ui.View):
     async def confirm(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        ssd = self.bot.server_data[self.guild.id]
         await interaction.response.edit_message(
-            content="Shutting down...", view=None
+            content=_D("Shutting down...", ssd), view=None
         )
         await self.bot.cmd_shutdown(guild=self.guild, channel=interaction.channel)
 
@@ -54,7 +56,10 @@ class ShutdownConfirmView(discord.ui.View):
     async def cancel(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
-        await interaction.response.edit_message(content="Shutdown cancelled.", view=None)
+        ssd = self.bot.server_data[self.guild.id]
+        await interaction.response.edit_message(
+            content=_D("Shutdown cancelled.", ssd), view=None
+        )
 
 
 # ------------------------------------------------------------------ #
@@ -194,7 +199,7 @@ def register(bot: "MusicBot") -> None:
         guild = ctx.require_guild()
 
         # Discord needs an answer, and cmd_restart sends its own message.
-        await respond(interaction, "Restarting...", ephemeral=True)
+        await respond(interaction, _D("Restarting...", ctx.ssd), ephemeral=True)
         await bot.cmd_restart(
             _player=ctx.get_player_in(),
             guild=guild,
@@ -216,7 +221,7 @@ def register(bot: "MusicBot") -> None:
 
         view = ShutdownConfirmView(bot, guild)
         await interaction.response.send_message(
-            "Are you sure you want to shut down DJ Roomba?",
+            _D("Are you sure you want to shut down DJ Roomba?", ctx.ssd),
             view=view,
             ephemeral=True,
         )
@@ -385,16 +390,18 @@ def register(bot: "MusicBot") -> None:
         user: Optional[discord.Member] = None,
         channel: Optional[Union[discord.TextChannel, discord.VoiceChannel]] = None,
     ) -> None:
+        ssd = SlashContext(interaction, bot).ssd
         if channel and not user:
             await respond(
                 interaction,
-                f"ID for **#{channel.name}**: `{channel.id}`",
+                _D("The ID for `%(name)s` is `%(id)s`", ssd)
+                % {"name": f"#{channel.name}", "id": channel.id},
                 ephemeral=True,
             )
             return
 
         response = await bot.cmd_id(
-            ssd_=SlashContext(interaction, bot).ssd,
+            ssd_=ssd,
             author=interaction.user,
             user_mentions=[user] if user else [],
         )

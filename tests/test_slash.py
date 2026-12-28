@@ -13,7 +13,7 @@ from musicbot.constructs import Response
 from musicbot.slash import PREFIX_NAMES
 from musicbot.slash.playback_options import SearchView
 from musicbot.slash.queue import QueueView
-from musicbot.slash.responses import invoke_response
+from musicbot.slash.responses import invoke_response, report_error
 from musicbot.slash.utility import NowPlayingView
 
 from .helpers import (
@@ -376,6 +376,27 @@ class PermissionTest(BotTestCase):
         self.assertFalse(await self.check("play", self.user))
         self.bot.config.bound_channels = {5}
         self.assertTrue(await self.check("play", self.user))
+
+
+class LanguageTest(BotTestCase):
+    async def test_answers_use_the_language_of_the_server(self) -> None:
+        def translate(text: str, ssd: Any) -> str:
+            self.assertIs(ssd, self.bot.server_data[self.guild.id])
+            return f"translated: {text}"
+
+        player = self.make_player("A", "B")
+        with patch.dict("builtins.__dict__", _D=translate):
+            for name, args, expected in (
+                ("volume", {"level": 500}, "translated: Unreasonable volume"),
+                ("shufflequeue", {}, "translated: The queue has been shuffled."),
+            ):
+                inter = make_interaction(self.bot, self.user, self.guild, {})
+                try:
+                    await self.bot.tree.get_command(name).callback(inter, **args)
+                except exceptions.MusicbotException as error:
+                    await report_error(inter, error)
+                self.assertIn(expected, inter.sent[0])
+        self.assertEqual(self.queue_of(player), ["B"])
 
 
 class DeleteAnswerTest(BotTestCase):

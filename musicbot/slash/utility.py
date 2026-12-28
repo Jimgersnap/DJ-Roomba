@@ -12,6 +12,7 @@ from discord import app_commands
 
 from musicbot import exceptions
 from musicbot.constants import VERSION as BOTVERSION
+from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import (
     invoke_response,
@@ -107,14 +108,15 @@ class NowPlayingView(discord.ui.View):
     async def pause_resume_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
-        await self._check(interaction, "resume" if self.player.is_paused else "pause")
+        command = "resume" if self.player.is_paused else "pause"
+        ctx = await self._check(interaction, command)
         if self.player.is_paused:
             self.player.resume()
         elif self.player.is_playing:
             self.player.pause()
         else:
             await interaction.response.send_message(
-                "Nothing is playing right now.", ephemeral=True
+                _D("Nothing is playing right now.", ctx.ssd), ephemeral=True
             )
             return
         self._refresh_pause_label()

@@ -15,6 +15,7 @@ from musicbot.constants import (
     DISCORD_EMBED_TITLE_LIMIT,
     MUSICBOT_EMBED_COLOR_NORMAL,
 )
+from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import (
     defer,
@@ -94,9 +95,11 @@ class SearchView(discord.ui.View):
     async def result_select(
         self, interaction: discord.Interaction, select: discord.ui.Select
     ) -> None:
+        ssd = SlashContext(interaction, self.bot).ssd
         if interaction.user.id != self.author.id:
             await interaction.response.send_message(
-                "Only the person who searched can pick a result.", ephemeral=True
+                _D("Only the person who searched can pick a result.", ssd),
+                ephemeral=True,
             )
             return
 
@@ -119,7 +122,8 @@ class SearchView(discord.ui.View):
         )
 
         result_embed = discord.Embed(
-            description=f"Added **{title}** to the queue.",
+            description=_D("Added **%(title)s** to the queue.", ssd)
+            % {"title": title},
             color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
         )
         message = await interaction.edit_original_response(
@@ -307,7 +311,9 @@ def register(bot: "MusicBot") -> None:
             raise exceptions.CommandError("No results found.")
 
         embed = discord.Embed(
-            title=f"Search results for: {query}"[:DISCORD_EMBED_TITLE_LIMIT],
+            title=(_D("Search results for: %(query)s", ctx.ssd) % {"query": query})[
+                :DISCORD_EMBED_TITLE_LIMIT
+            ],
             color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
         )
         lines = []

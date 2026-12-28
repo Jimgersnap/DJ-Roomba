@@ -206,6 +206,7 @@ class LangTool:
                 f"--output={logsout}",
                 "run.py",
                 "musicbot/*.py",
+                "musicbot/slash/*.py",
             ]
         )
         print("Extracting strings for messages domain...")
@@ -227,6 +228,7 @@ class LangTool:
                 *shared_keywords,
                 f"--output={msgsout}",
                 "musicbot/*.py",
+                "musicbot/slash/*.py",
             ]
         )
         print("Extraction finished.")

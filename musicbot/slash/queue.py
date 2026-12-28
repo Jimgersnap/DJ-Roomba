@@ -11,6 +11,7 @@ import discord
 from discord import app_commands
 
 from musicbot import exceptions
+from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import invoke_response, report_error, respond, respond_with_embed, schedule_delete
 
@@ -173,7 +174,7 @@ def register(bot: "MusicBot") -> None:
         if response:
             await invoke_response(interaction, response)
         else:
-            await respond(interaction, "Queue cleared.")
+            await respond(interaction, _D("Queue cleared.", ctx.ssd))
 
     # ---------------------------------------------------------------- #
     #  /shufflequeue                                                     #
@@ -189,7 +190,7 @@ def register(bot: "MusicBot") -> None:
 
         player.playlist.shuffle()
         await bot.serialize_queue(player.voice_client.guild)
-        await respond(interaction, "The queue has been shuffled.")
+        await respond(interaction, _D("The queue has been shuffled.", ctx.ssd))
 
     # ---------------------------------------------------------------- #
     #  /removequeue                                                      #

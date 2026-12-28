@@ -15,6 +15,7 @@ import discord
 from musicbot import exceptions
 from musicbot.constants import MUSICBOT_EMBED_COLOR_ERROR, MUSICBOT_EMBED_COLOR_NORMAL
 from musicbot.constructs import MusicBotResponse
+from musicbot.i18n import _D
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -108,6 +109,8 @@ async def report_error(interaction: discord.Interaction, error: Exception) -> No
     Restart and shutdown signals close the bot, as MusicBot.on_error does.
     """
     original = getattr(error, "original", error)
+    guild = interaction.guild
+    ssd = interaction.client.server_data[guild.id] if guild else None
     if isinstance(original, exceptions.Signal):
         interaction.client.exit_signal = original
         await interaction.client.logout()
@@ -115,10 +118,13 @@ async def report_error(interaction: discord.Interaction, error: Exception) -> No
 
     if not isinstance(original, exceptions.MusicbotException):
         log.error("Unhandled slash command error", exc_info=error)
-        await respond_error(interaction, "An unexpected error occurred.")
+        await respond_error(
+            interaction,
+            _D("Something went wrong. The bot's log has the details.", ssd),
+        )
         return
 
-    msg = original.message
+    msg = _D(original.message, ssd)
     if original.fmt_args:
         try:
             msg = msg % original.fmt_args
