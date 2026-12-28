@@ -548,7 +548,6 @@ class URLPlaylistEntry(FilePlaylistEntry):
                 "filename": self.filename,
                 "author_id": self.author.id if self.author else None,
                 "channel_id": self.channel.id if self.channel else None,
-                "aoptions": self.aoptions,
             }
         )
 
@@ -832,7 +831,6 @@ class LocalFilePlaylistEntry(FilePlaylistEntry):
                 "filename": self.filename,
                 "author_id": self.author.id if self.author else None,
                 "channel_id": self.channel.id if self.channel else None,
-                "aoptions": self.aoptions,
             }
         )
 
