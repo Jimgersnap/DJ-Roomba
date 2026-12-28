@@ -24,7 +24,7 @@ from aiohttp import web
 from yt_dlp.utils import DownloadError, UnsupportedError
 
 from musicbot import exceptions, write_path
-from musicbot.constants import DISCORD_MSG_CHAR_LIMIT
+from musicbot.constants import DEFAULT_LOGS_ROTATE_FORMAT, DISCORD_MSG_CHAR_LIMIT
 from musicbot.constructs import Response
 
 from .helpers import (
@@ -244,6 +244,13 @@ class CheckUpdatesTest(BotTestCase):
 
 
 class LogTest(unittest.TestCase):
+    def test_name_of_an_old_log_has_the_minutes(self) -> None:
+        self.assertIn("%H%M%S", DEFAULT_LOGS_ROTATE_FORMAT)
+        for text in ConfigDefaults.logs_date_format, (
+            ROOT / "config" / "example_options.ini"
+        ).read_text(encoding="utf8"):
+            self.assertIn(DEFAULT_LOGS_ROTATE_FORMAT, text)
+
     def test_logs_use_the_write_folder(self) -> None:
         code = (
             "import logging, musicbot; musicbot.set_write_base('../data')\n"
