@@ -103,6 +103,19 @@ class SummonTest(BotTestCase):
         await self.bot.tree.get_command("summon").callback(inter)
         self.assertEqual(done, [True])
 
+    async def test_other_commands_answer_before_joining(self) -> None:
+        inter = make_interaction(self.bot, self.owner, self.guild, {"name": "volume"})
+        done: List[bool] = []
+
+        async def get_voice_client(_channel: Any) -> None:
+            done.append(inter.response.is_done())
+            raise exceptions.CommandError("could not connect")
+
+        self.bot.get_voice_client = get_voice_client  # type: ignore
+        with self.assertRaises(exceptions.CommandError):
+            await self.bot.tree.get_command("volume").callback(inter)
+        self.assertEqual(done, [True])
+
 
 class QueueCommandTest(BotTestCase):
     async def run_command(self, name: str, user: Any, **args: Any) -> str:

@@ -104,6 +104,9 @@ class SlashContext:
             raise exceptions.CommandError(
                 "This command requires you to be in a voice channel."
             )
+        if self.permissions.summonplay and not self.get_player_in():
+            # Joining a channel can take longer than Discord waits for an answer.
+            await defer(self.interaction)
         return await self.bot.get_player(
             self.author.voice.channel,
             create=self.permissions.summonplay,
