@@ -123,8 +123,8 @@ msgstr ""
 #. Used by: info
 #: musicbot/bot.py:172
 #, python-format
-msgid "Initializing MusicBot %s"
-msgstr "正在初始化 MusicBot %s"
+msgid "Initializing DJ-Roomba %s"
+msgstr "正在初始化 DJ-Roomba %s"
 
 #. Used by: error
 #: musicbot/bot.py:255
@@ -229,8 +229,8 @@ msgstr ""
 
 #. Used by: info
 #: musicbot/bot.py:495
-msgid "MusicBot detected network is available again."
-msgstr "侦测到的 MusicBot 网络再次可用."
+msgid "DJ-Roomba detected network is available again."
+msgstr "侦测到的 DJ-Roomba 网络再次可用."
 
 #. Used by: warning
 #: musicbot/bot.py:500
@@ -245,8 +245,8 @@ msgstr ""
 
 #. Used by: info
 #: musicbot/bot.py:515
-msgid "MusicBot detected a network outage."
-msgstr "MusicBot 检测到网络停用。"
+msgid "DJ-Roomba detected a network outage."
+msgstr "DJ-Roomba 检测到网络停用。"
 
 #. Used by: info
 #: musicbot/bot.py:519
@@ -408,8 +408,8 @@ msgstr ""
 
 #. Used by: voicedebug
 #: musicbot/bot.py:813
-msgid "MusicBot has a VoiceClient now..."
-msgstr "MusicBot 现在有一个语音客户端..."
+msgid "DJ-Roomba has a VoiceClient now..."
+msgstr "DJ-Roomba 现在有一个语音客户端..."
 
 #. Used by: warning
 #: musicbot/bot.py:818
@@ -421,32 +421,32 @@ msgstr ""
 
 #. Used by: exception
 #: musicbot/bot.py:823
-msgid "MusicBot VoiceClient connection attempt was cancelled. No retry."
-msgstr "MusicBot 语音客户端连接尝试已取消。无需重试。"
+msgid "DJ-Roomba VoiceClient connection attempt was cancelled. No retry."
+msgstr "DJ-Roomba 语音客户端连接尝试已取消。无需重试。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:826
 msgid ""
-"MusicBot connection to voice was cancelled. This is odd. Maybe restart?"
-msgstr "MusicBot 与语音的连接已取消。这是奇异的。可能要重新启动吗？"
+"DJ-Roomba connection to voice was cancelled. This is odd. Maybe restart?"
+msgstr "DJ-Roomba 与语音的连接已取消。这是奇异的。可能要重新启动吗？"
 
 #. Used by: info
 #: musicbot/bot.py:832 musicbot/bot.py:8862
 #, python-format
-msgid "MusicBot is requesting to speak in channel: %s"
-msgstr "MusicBot 请求在频道中说话: %s"
+msgid "DJ-Roomba is requesting to speak in channel: %s"
+msgstr "DJ-Roomba 请求在频道中说话: %s"
 
 #. Used by: PermissionsError
 #. Used by: exception
 #: musicbot/bot.py:837 musicbot/bot.py:8868
-msgid "MusicBot does not have permission to speak."
-msgstr "MusicBot 没有发言权限。"
+msgid "DJ-Roomba does not have permission to speak."
+msgstr "DJ-Roomba 没有发言权限。"
 
 #. Used by: MusicbotException
 #. Used by: exception
 #: musicbot/bot.py:841 musicbot/bot.py:8870
-msgid "MusicBot could not request to speak."
-msgstr "MusicBot 无法请求发言。"
+msgid "DJ-Roomba could not request to speak."
+msgstr "DJ-Roomba 无法请求发言。"
 
 #. Used by: info
 #: musicbot/bot.py:854
@@ -468,9 +468,9 @@ msgstr "断开连接失败或取消。"
 #. Used by: debug
 #: musicbot/bot.py:884
 msgid ""
-"MusicBot has a VoiceProtocol that is not a VoiceClient. Disconnecting "
+"DJ-Roomba has a VoiceProtocol that is not a VoiceClient. Disconnecting "
 "anyway..."
-msgstr "MusicBot 有一个不是语音客户端的语音协议，仍然断开连接..."
+msgstr "DJ-Roomba 有一个不是语音客户端的语音协议，仍然断开连接..."
 
 #. Used by: debug
 #: musicbot/bot.py:897
@@ -663,13 +663,13 @@ msgstr ""
 
 #. Used by: exception
 #: musicbot/bot.py:1458 musicbot/downloader.py:722
-msgid "MusicBot needs to stop the auto playlist extraction and bail."
-msgstr "MusicBot 需要停止自动播放列表提取和保释。"
+msgid "DJ-Roomba needs to stop the auto playlist extraction and bail."
+msgstr "DJ-Roomba 需要停止自动播放列表提取和保释。"
 
 #. Used by: exception
 #: musicbot/bot.py:1463
-msgid "MusicBot got an unhandled exception in player finished event."
-msgstr "在玩家完成的活动中，MusicBot 有一个未处理的异常。"
+msgid "DJ-Roomba got an unhandled exception in player finished event."
+msgstr "在玩家完成的活动中，DJ-Roomba 有一个未处理的异常。"
 
 #. Used by: info
 #: musicbot/bot.py:1469
@@ -904,8 +904,8 @@ msgstr ""
 
 #. Used by: info
 #: musicbot/bot.py:2149
-msgid "Disconnecting and closing down MusicBot..."
-msgstr "断开和关闭MusicBot"
+msgid "Disconnecting and closing down DJ-Roomba..."
+msgstr "断开和关闭DJ-Roomba"
 
 #. Used by: exception
 #: musicbot/bot.py:2152
@@ -914,8 +914,8 @@ msgstr "处理中断信号时抛出异常！"
 
 #. Used by: info
 #: musicbot/bot.py:2167
-msgid "MusicBot is now doing shutdown steps..."
-msgstr "MusicBot 正在执行关闭步骤..."
+msgid "DJ-Roomba is now doing shutdown steps..."
+msgstr "DJ-Roomba 正在执行关闭步骤..."
 
 #. Used by: HelpfulError
 #: musicbot/bot.py:2175
@@ -984,8 +984,8 @@ msgstr ""
 
 #. Used by: info
 #: musicbot/bot.py:2289
-msgid "MusicBot resumed a session with discord."
-msgstr "MusicBot恢复了不一致的会话。"
+msgid "DJ-Roomba resumed a session with discord."
+msgstr "DJ-Roomba恢复了不一致的会话。"
 
 #. Used by: debug
 #: musicbot/bot.py:2306
@@ -994,8 +994,8 @@ msgstr "准备好完成"
 
 #. Used by: debug
 #: musicbot/bot.py:2313
-msgid "Logged in, now getting MusicBot ready..."
-msgstr "已登录，正在准备好MusicBot..."
+msgid "Logged in, now getting DJ-Roomba ready..."
+msgstr "已登录，正在准备好DJ-Roomba..."
 
 #. Used by: critical
 #: musicbot/bot.py:2316
@@ -2177,8 +2177,8 @@ msgstr ""
 #. Used by: warning
 #: musicbot/bot.py:7390
 #, python-format
-msgid "MusicBot found a %s with no guild!  This could be a problem."
-msgstr "MusicBot找到了一个 %s 没有公会！这可能是一个问题。"
+msgid "DJ-Roomba found a %s with no guild!  This could be a problem."
+msgstr "DJ-Roomba找到了一个 %s 没有公会！这可能是一个问题。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:7402
@@ -2404,13 +2404,13 @@ msgstr ""
 
 #. Used by: info
 #: musicbot/bot.py:8755
-msgid "MusicBot has become connected."
-msgstr "MusicBot 已连接。"
+msgid "DJ-Roomba has become connected."
+msgstr "DJ-Roomba 已连接。"
 
 #. Used by: info
 #: musicbot/bot.py:8759
-msgid "MusicBot has become disconnected."
-msgstr "MusicBot 已断开连接。"
+msgid "DJ-Roomba has become disconnected."
+msgstr "DJ-Roomba 已断开连接。"
 
 #. Used by: everything
 #: musicbot/bot.py:8764
@@ -2709,8 +2709,8 @@ msgstr ""
 
 #. Used by: critical
 #: musicbot/config.py:1332
-msgid "MusicBot does not have a user instance, cannot proceed."
-msgstr "MusicBot 没有用户实例，不能继续。"
+msgid "DJ-Roomba does not have a user instance, cannot proceed."
+msgstr "DJ-Roomba 没有用户实例，不能继续。"
 
 #. Used by: HelpfulError
 #: musicbot/config.py:1338
@@ -2766,7 +2766,7 @@ msgid ""
 "  %(raw_error)s\n"
 "\n"
 "Solution:\n"
-"  Verify the config folder and files exist and can be read by MusicBot."
+"  Verify the config folder and files exist and can be read by DJ-Roomba."
 msgstr ""
 "定位配置时出错。\n"
 "\n"
@@ -2775,7 +2775,7 @@ msgstr ""
 "  %(raw_error)s\n"
 "\n"
 "解决方案：\n"
-"  验证配置文件夹和文件存在并且可以通过 MusicBot 读取。"
+"  验证配置文件夹和文件存在并且可以通过 DJ-Roomba 读取。"
 
 #. Used by: HelpfulError
 #: musicbot/config.py:1419
@@ -3010,8 +3010,8 @@ msgstr "强制YTDLP使用用户代理:  %s"
 #. Used by: info
 #: musicbot/downloader.py:182
 #, python-format
-msgid "MusicBot will use cookies for yt-dlp from:  %s"
-msgstr "MusicBot 将使用 cookie 的 yt-dlp:  %s"
+msgid "DJ-Roomba will use cookies for yt-dlp from:  %s"
+msgstr "DJ-Roomba 将使用 cookie 的 yt-dlp:  %s"
 
 #. Used by: info
 #: musicbot/downloader.py:188
@@ -3605,8 +3605,8 @@ msgstr ""
 
 #. Used by: info
 #: musicbot/logs.py:321
-msgid "MusicBot loggers have been called to shut down."
-msgstr "MusicBot 伐木者已被召唤关闭。"
+msgid "DJ-Roomba loggers have been called to shut down."
+msgstr "DJ-Roomba 伐木者已被召唤关闭。"
 
 #. Used by: warning
 #: musicbot/permissions.py:120
@@ -4359,15 +4359,15 @@ msgstr "此设备上剩余的剩余空间小于 %sMB"
 #: run.py:627
 msgid ""
 "\n"
-"Checking for updates to MusicBot or dependencies..."
+"Checking for updates to DJ-Roomba or dependencies..."
 msgstr ""
 "\n"
-"正在检查对 MusicBot 或依赖关系的更新..."
+"正在检查对 DJ-Roomba 或依赖关系的更新..."
 
 #. Used by: info
 #: run.py:644
-msgid "No MusicBot updates available via `git` command."
-msgstr "没有通过 `git` 命令提供的 MusicBot 更新。"
+msgid "No DJ-Roomba updates available via `git` command."
+msgstr "没有通过 `git` 命令提供的 DJ-Roomba 更新。"
 
 #. Used by: warning
 #: run.py:647
@@ -4467,27 +4467,27 @@ msgstr "详情请参阅`LICENSE`文本文件。"
 #. Used by: _L
 #: run.py:750
 msgid ""
-"Override the default / system detected language for all text in MusicBot."
-msgstr "覆盖 MusicBot 中所有文本的默认值/系统。"
+"Override the default / system detected language for all text in DJ-Roomba."
+msgstr "覆盖 DJ-Roomba 中所有文本的默认值/系统。"
 
 #. Used by: _L
 #: run.py:760
-msgid "Use this language for all server-side log messages from MusicBot."
-msgstr "对于来自 MusicBot 的所有服务器端日志消息使用此语言。"
+msgid "Use this language for all server-side log messages from DJ-Roomba."
+msgstr "对于来自 DJ-Roomba 的所有服务器端日志消息使用此语言。"
 
 #. Used by: _L
 #: run.py:770
 msgid ""
-"Use this language for all messages sent to discord from MusicBot.\n"
+"Use this language for all messages sent to discord from DJ-Roomba.\n"
 "This does not prevent per-guild language selection."
 msgstr ""
-"对于来自 MusicBot 发送到不和的所有消息使用此语言。\n"
+"对于来自 DJ-Roomba 发送到不和的所有消息使用此语言。\n"
 "这并不阻止每个公会语言的选择。"
 
 #. Used by: _L
 #: run.py:781
-msgid "Print the MusicBot version information and exit."
-msgstr "打印MusicBot 版本信息并退出。"
+msgid "Print the DJ-Roomba version information and exit."
+msgstr "打印DJ-Roomba 版本信息并退出。"
 
 #. Used by: _L
 #: run.py:789
@@ -4507,9 +4507,9 @@ msgstr "在启动时仅跳过更新检查。"
 #. Used by: _L
 #: run.py:814
 msgid ""
-"Disable MusicBot from trying to install dependencies when it cannot import "
+"Disable DJ-Roomba from trying to install dependencies when it cannot import "
 "them."
-msgstr "禁用 MusicBot 在无法导入时无法安装依赖项。"
+msgstr "禁用 DJ-Roomba 在无法导入时无法安装依赖项。"
 
 #. Used by: _L
 #: run.py:826
@@ -4541,14 +4541,14 @@ msgstr "版本:  %s"
 
 #. Used by: _L
 #: run.py:962
-msgid "Opened a new MusicBot instance. This terminal can be safely closed!"
-msgstr "打开了一个新的 MusicBot 实例。此终端可以安全地关闭！"
+msgid "Opened a new DJ-Roomba instance. This terminal can be safely closed!"
+msgstr "打开了一个新的 DJ-Roomba 实例。此终端可以安全地关闭！"
 
 #. Used by: info
 #: run.py:1096
 #, python-format
-msgid "Loading MusicBot version:  %s"
-msgstr "正在加载 MusicBot 版本：  %s"
+msgid "Loading DJ-Roomba version:  %s"
+msgstr "正在加载 DJ-Roomba 版本：  %s"
 
 #. Used by: info
 #: run.py:1097
@@ -4579,10 +4579,10 @@ msgstr "无法启动机器人！您在错误的目录中启动了`run.py`，我�
 #. Used by: error
 #: run.py:1116
 msgid ""
-"For best results, start `run.py` from the same folder you cloned MusicBot into.\n"
+"For best results, start `run.py` from the same folder you cloned DJ-Roomba into.\n"
 "If you did not use git to clone the repository, you are strongly urged to."
 msgstr ""
-"为了取得最好的结果，从同一个文件夹中开始`run.py`，你克隆了MusicBot。\n"
+"为了取得最好的结果，从同一个文件夹中开始`run.py`，你克隆了DJ-Roomba。\n"
 "如果你没有使用 git 来克隆仓库，你会被强烈敦促."
 
 #. Used by: critical
@@ -4638,8 +4638,8 @@ msgstr ""
 
 #. Used by: info
 #: run.py:1268
-msgid "Attempting to install MusicBot dependency packages automatically...\n"
-msgstr "尝试自动安装 MusicBot 依赖软件包...\n"
+msgid "Attempting to install DJ-Roomba dependency packages automatically...\n"
+msgstr "尝试自动安装 DJ-Roomba 依赖软件包...\n"
 
 #. Used by: critical
 #: run.py:1277
@@ -4669,13 +4669,13 @@ msgstr "好的，让我们希望安装依赖关系成功！"
 
 #. Used by: info
 #: run.py:1327
-msgid "MusicBot is doing a soft restart..."
-msgstr "MusicBot 正在进行软重启..."
+msgid "DJ-Roomba is doing a soft restart..."
+msgstr "DJ-Roomba 正在进行软重启..."
 
 #. Used by: info
 #: run.py:1331
-msgid "MusicBot is doing a full process restart..."
-msgstr "MusicBot 正在重启整个进程..."
+msgid "DJ-Roomba is doing a full process restart..."
+msgstr "DJ-Roomba 正在重启整个进程..."
 
 #. Used by: exception
 #: run.py:1337

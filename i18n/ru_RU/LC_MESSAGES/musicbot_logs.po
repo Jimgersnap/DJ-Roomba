@@ -129,8 +129,8 @@ msgstr "Добавление нового URL в плейлист, %(playlist)s:
 #. Used by: info
 #: musicbot/bot.py:172
 #, python-format
-msgid "Initializing MusicBot %s"
-msgstr "Инициализация MusicBot %s"
+msgid "Initializing DJ-Roomba %s"
+msgstr "Инициализация DJ-Roomba %s"
 
 #. Used by: error
 #: musicbot/bot.py:255
@@ -211,13 +211,13 @@ msgstr "Не удалось найти исполняемый файл `ping` в
 #: musicbot/bot.py:460
 #, python-format
 msgid ""
-"MusicBot could not locate a `ping` command path.  Will attempt to use HTTP ping instead.\n"
-"MusicBot tried the following command:   %s\n"
+"DJ-Roomba could not locate a `ping` command path.  Will attempt to use HTTP ping instead.\n"
+"DJ-Roomba tried the following command:   %s\n"
 "You should enable ping in your system or container environment for best results.\n"
 "Alternatively disable network checking via config."
 msgstr ""
-"MusicBot не может найти путь к команде `ping`. Вместо этого попытается использовать HTTP ping.\n"
-"MusicBot выполнил следующую команду:   %s\n"
+"DJ-Roomba не может найти путь к команде `ping`. Вместо этого попытается использовать HTTP ping.\n"
+"DJ-Roomba выполнил следующую команду:   %s\n"
 "Вы должны включить ping в системе или контейнерном окружении для получения наилучшего результата.\n"
 "Или отключите проверку сети через конфигурацию."
 
@@ -225,13 +225,13 @@ msgstr ""
 #: musicbot/bot.py:470
 #, python-format
 msgid ""
-"MusicBot was denied permission to execute the `ping` command.  Will attempt to use HTTP ping instead.\n"
-"MusicBot tried the following command:   %s\n"
+"DJ-Roomba was denied permission to execute the `ping` command.  Will attempt to use HTTP ping instead.\n"
+"DJ-Roomba tried the following command:   %s\n"
 "You should enable ping in your system or container environment for best results.\n"
 "Alternatively disable network checking via config."
 msgstr ""
-"MusicBot отказано в разрешении на выполнение команды `ping`. Вместо этого попытается использовать HTTP ping .\n"
-"MusicBot выполнил следующую команду:   %s\n"
+"DJ-Roomba отказано в разрешении на выполнение команды `ping`. Вместо этого попытается использовать HTTP ping .\n"
+"DJ-Roomba выполнил следующую команду:   %s\n"
 "Вы должны включить ping в системе или контейнерном окружении для получения наилучшего результата.\n"
 "Или отключите проверку сети через конфигурацию."
 
@@ -240,19 +240,19 @@ msgstr ""
 #, python-format
 msgid ""
 "Your environment may not allow the `ping` system command.  Will attempt to use HTTP ping instead.\n"
-"MusicBot tried the following command:   %s\n"
+"DJ-Roomba tried the following command:   %s\n"
 "You should enable ping in your system or container environment for best results.\n"
 "Alternatively disable network checking via config."
 msgstr ""
 "Ваша среда может не разрешать системную команду `ping`. Вместо этого попытается использовать HTTP ping.\n"
-"MusicBot выполнил следующую команду:   %s\n"
+"DJ-Roomba выполнил следующую команду:   %s\n"
 "Вы должны включить ping в системе или контейнерном окружении для получения наилучшего результата.\n"
 "Или отключите проверку сети через конфигурацию."
 
 #. Used by: info
 #: musicbot/bot.py:495
-msgid "MusicBot detected network is available again."
-msgstr "Обнаруженная сеть MusicBot снова доступна."
+msgid "DJ-Roomba detected network is available again."
+msgstr "Обнаруженная сеть DJ-Roomba снова доступна."
 
 #. Used by: warning
 #: musicbot/bot.py:500
@@ -267,8 +267,8 @@ msgstr "Возобновление воспроизведения игрока: 
 
 #. Used by: info
 #: musicbot/bot.py:515
-msgid "MusicBot detected a network outage."
-msgstr "MusicBot обнаружил ошибки в сети."
+msgid "DJ-Roomba detected a network outage."
+msgstr "DJ-Roomba обнаружил ошибки в сети."
 
 #. Used by: info
 #: musicbot/bot.py:519
@@ -389,25 +389,25 @@ msgstr "Получение информации о приложении бота
 #. Used by: error
 #: musicbot/bot.py:756
 #, python-format
-msgid "MusicBot does not have permission to Connect in channel:  %s"
+msgid "DJ-Roomba does not have permission to Connect in channel:  %s"
 msgstr "Музыкабот не имеет разрешения на подключение в канале:  %s"
 
 #. Used by: PermissionsError
 #: musicbot/bot.py:760
 #, python-format
-msgid "MusicBot does not have permission to Connect in channel:  `%(name)s`"
+msgid "DJ-Roomba does not have permission to Connect in channel:  `%(name)s`"
 msgstr "У Музыкабота нет прав подключаться в канале: `%(name)s`"
 
 #. Used by: error
 #: musicbot/bot.py:765
 #, python-format
-msgid "MusicBot does not have permission to Speak in channel:  %s"
+msgid "DJ-Roomba does not have permission to Speak in channel:  %s"
 msgstr "У Музыкабота нет прав говорить в канале:  %s"
 
 #. Used by: PermissionsError
 #: musicbot/bot.py:769
 #, python-format
-msgid "MusicBot does not have permission to Speak in channel:  `%(name)s`"
+msgid "DJ-Roomba does not have permission to Speak in channel:  `%(name)s`"
 msgstr "У Музыкабота нет прав говорить в канале: `%(name)s`"
 
 #. Used by: voicedebug
@@ -430,7 +430,7 @@ msgstr "Отключение не удалось или было отменен�
 #. Used by: critical
 #: musicbot/bot.py:798
 #, python-format
-msgid "MusicBot is unable to connect to the channel right now:  %(channel)s"
+msgid "DJ-Roomba is unable to connect to the channel right now:  %(channel)s"
 msgstr "Музыкабот не может подключиться к каналу прямо сейчас:  %(channel)s"
 
 #. Used by: CommandError
@@ -442,8 +442,8 @@ msgstr ""
 
 #. Used by: voicedebug
 #: musicbot/bot.py:813
-msgid "MusicBot has a VoiceClient now..."
-msgstr "У MusicBot есть VoiceClient сейчас..."
+msgid "DJ-Roomba has a VoiceClient now..."
+msgstr "У DJ-Roomba есть VoiceClient сейчас..."
 
 #. Used by: warning
 #: musicbot/bot.py:818
@@ -457,35 +457,35 @@ msgstr ""
 
 #. Used by: exception
 #: musicbot/bot.py:823
-msgid "MusicBot VoiceClient connection attempt was cancelled. No retry."
+msgid "DJ-Roomba VoiceClient connection attempt was cancelled. No retry."
 msgstr ""
-"Попытка соединения с MusicBot VoiceClient отменена. Повторите попытку."
+"Попытка соединения с DJ-Roomba VoiceClient отменена. Повторите попытку."
 
 #. Used by: CommandError
 #: musicbot/bot.py:826
 msgid ""
-"MusicBot connection to voice was cancelled. This is odd. Maybe restart?"
+"DJ-Roomba connection to voice was cancelled. This is odd. Maybe restart?"
 msgstr ""
-"Подключение MusicBot к голосу было отменено. Это странно. Может быть "
+"Подключение DJ-Roomba к голосу было отменено. Это странно. Может быть "
 "перезапустить?"
 
 #. Used by: info
 #: musicbot/bot.py:832 musicbot/bot.py:8862
 #, python-format
-msgid "MusicBot is requesting to speak in channel: %s"
+msgid "DJ-Roomba is requesting to speak in channel: %s"
 msgstr "Музыкальный робот просит говорить в канале: %s"
 
 #. Used by: PermissionsError
 #. Used by: exception
 #: musicbot/bot.py:837 musicbot/bot.py:8868
-msgid "MusicBot does not have permission to speak."
-msgstr "У MusicBot нет разрешения на чтение."
+msgid "DJ-Roomba does not have permission to speak."
+msgstr "У DJ-Roomba нет разрешения на чтение."
 
 #. Used by: MusicbotException
 #. Used by: exception
 #: musicbot/bot.py:841 musicbot/bot.py:8870
-msgid "MusicBot could not request to speak."
-msgstr "MusicBot не может просить говорить."
+msgid "DJ-Roomba could not request to speak."
+msgstr "DJ-Roomba не может просить говорить."
 
 #. Used by: info
 #: musicbot/bot.py:854
@@ -507,9 +507,9 @@ msgstr "Отключение не удалось или было отменен�
 #. Used by: debug
 #: musicbot/bot.py:884
 msgid ""
-"MusicBot has a VoiceProtocol that is not a VoiceClient. Disconnecting "
+"DJ-Roomba has a VoiceProtocol that is not a VoiceClient. Disconnecting "
 "anyway..."
-msgstr "У MusicBot есть VoiceProtocol который не является VoiceClient."
+msgstr "У DJ-Roomba есть VoiceProtocol который не является VoiceClient."
 
 #. Used by: debug
 #: musicbot/bot.py:897
@@ -526,10 +526,10 @@ msgstr "Отключение VoiceClient, не являющийся гильди
 #: musicbot/bot.py:931
 #, python-format
 msgid ""
-"MusicBot.voice_clients list contains a non-VoiceClient object?\n"
+"DJ-Roomba.voice_clients list contains a non-VoiceClient object?\n"
 "The object is actually of type:  %s"
 msgstr ""
-"Список MusicBot.voice_clients содержит объект, отличный от VoiceClient?\n"
+"Список DJ-Roomba.voice_clients содержит объект, отличный от VoiceClient?\n"
 "На самом деле тип объекта:  %s"
 
 #. Used by: warning
@@ -717,14 +717,14 @@ msgstr "Ошибка распаковки песни \"%(url)s\": %(raw_error)s"
 
 #. Used by: exception
 #: musicbot/bot.py:1458 musicbot/downloader.py:722
-msgid "MusicBot needs to stop the auto playlist extraction and bail."
-msgstr "MusicBot должен остановить извлечение автоплейлиста и залог."
+msgid "DJ-Roomba needs to stop the auto playlist extraction and bail."
+msgstr "DJ-Roomba должен остановить извлечение автоплейлиста и залог."
 
 #. Used by: exception
 #: musicbot/bot.py:1463
-msgid "MusicBot got an unhandled exception in player finished event."
+msgid "DJ-Roomba got an unhandled exception in player finished event."
 msgstr ""
-"MusicBot получил необработанное исключение в игроке законченное событие."
+"DJ-Roomba получил необработанное исключение в игроке законченное событие."
 
 #. Used by: info
 #: musicbot/bot.py:1469
@@ -971,8 +971,8 @@ msgstr "Получен сигнал от ОС: %s"
 
 #. Used by: info
 #: musicbot/bot.py:2149
-msgid "Disconnecting and closing down MusicBot..."
-msgstr "Отключение и включение MusicBot..."
+msgid "Disconnecting and closing down DJ-Roomba..."
+msgstr "Отключение и включение DJ-Roomba..."
 
 #. Used by: exception
 #: musicbot/bot.py:2152
@@ -981,8 +981,8 @@ msgstr "Исключение выбрасывается при обработк�
 
 #. Used by: info
 #: musicbot/bot.py:2167
-msgid "MusicBot is now doing shutdown steps..."
-msgstr "MusicBot теперь делает шаги выключения..."
+msgid "DJ-Roomba is now doing shutdown steps..."
+msgstr "DJ-Roomba теперь делает шаги выключения..."
 
 #. Used by: HelpfulError
 #: musicbot/bot.py:2175
@@ -990,7 +990,7 @@ msgid ""
 "Failed Discord API Login!\n"
 "\n"
 "Problem:\n"
-"  MusicBot could not log into Discord API.\n"
+"  DJ-Roomba could not log into Discord API.\n"
 "  Your Token may be incorrect or there may be an API outage.\n"
 "\n"
 "Solution:\n"
@@ -1000,7 +1000,7 @@ msgstr ""
 "Ошибка входа в Discord API!\n"
 "\n"
 "Проблема:\n"
-"  MusicBot не смог войти в Discord API.\n"
+"  DJ-Roomba не смог войти в Discord API.\n"
 "  Ваш токен может быть неправильным или может возникнуть ошибка API.\n"
 "\n"
 "Решение:\n"
@@ -1062,7 +1062,7 @@ msgstr "Исключение в %s"
 
 #. Used by: info
 #: musicbot/bot.py:2289
-msgid "MusicBot resumed a session with discord."
+msgid "DJ-Roomba resumed a session with discord."
 msgstr "Музыкальный робот возобновил сессию с дискордом."
 
 #. Used by: debug
@@ -1072,8 +1072,8 @@ msgstr "Завершить _готовое"
 
 #. Used by: debug
 #: musicbot/bot.py:2313
-msgid "Logged in, now getting MusicBot ready..."
-msgstr "Вход выполнен, теперь MusicBot готов..."
+msgid "Logged in, now getting DJ-Roomba ready..."
+msgstr "Вход выполнен, теперь DJ-Roomba готов..."
 
 #. Used by: critical
 #: musicbot/bot.py:2316
@@ -1083,7 +1083,7 @@ msgstr "Клиент как-то нет, мы должны забрать гво
 #. Used by: info
 #: musicbot/bot.py:2325
 #, python-format
-msgid "MusicBot:  %(id)s/%(name)s#%(desc)s"
+msgid "DJ-Roomba:  %(id)s/%(name)s#%(desc)s"
 msgstr "Музыкабот:  %(id)s/%(name)s#%(desc)s"
 
 #. Used by: info
@@ -2359,8 +2359,8 @@ msgstr ""
 #. Used by: warning
 #: musicbot/bot.py:7390
 #, python-format
-msgid "MusicBot found a %s with no guild!  This could be a problem."
-msgstr "MusicBot обнаружил %s без гильдии! Это может быть проблемой."
+msgid "DJ-Roomba found a %s with no guild!  This could be a problem."
+msgstr "DJ-Roomba обнаружил %s без гильдии! Это может быть проблемой."
 
 #. Used by: CommandError
 #: musicbot/bot.py:7402
@@ -2601,12 +2601,12 @@ msgstr "Выход голосового канала %s в %s из-за отсу
 
 #. Used by: info
 #: musicbot/bot.py:8755
-msgid "MusicBot has become connected."
+msgid "DJ-Roomba has become connected."
 msgstr "Музыкабот подключен."
 
 #. Used by: info
 #: musicbot/bot.py:8759
-msgid "MusicBot has become disconnected."
+msgid "DJ-Roomba has become disconnected."
 msgstr "Музыкабот был разорван."
 
 #. Used by: everything
@@ -2926,8 +2926,8 @@ msgstr ""
 
 #. Used by: critical
 #: musicbot/config.py:1332
-msgid "MusicBot does not have a user instance, cannot proceed."
-msgstr "У MusicBot нет экземпляра пользователя, невозможно продолжить."
+msgid "DJ-Roomba does not have a user instance, cannot proceed."
+msgstr "У DJ-Roomba нет экземпляра пользователя, невозможно продолжить."
 
 #. Used by: HelpfulError
 #: musicbot/config.py:1338
@@ -2978,7 +2978,7 @@ msgid ""
 "  %(raw_error)s\n"
 "\n"
 "Solution:\n"
-"  Verify the config folder and files exist and can be read by MusicBot."
+"  Verify the config folder and files exist and can be read by DJ-Roomba."
 msgstr ""
 "Ошибка поиска конфигурации.\n"
 "\n"
@@ -2987,7 +2987,7 @@ msgstr ""
 "  %(raw_error)s\n"
 "\n"
 "Решение:\n"
-"  Проверьте папку конфигурации и файлы существуют и могут быть прочитаны MusicBot."
+"  Проверьте папку конфигурации и файлы существуют и могут быть прочитаны DJ-Roomba."
 
 #. Used by: HelpfulError
 #: musicbot/config.py:1419
@@ -2996,7 +2996,7 @@ msgid ""
 "Error loading config.\n"
 "\n"
 "Problem:\n"
-"  MusicBot could not read config file due to an error:\n"
+"  DJ-Roomba could not read config file due to an error:\n"
 "  %(raw_error)s\n"
 "\n"
 "Solution:\n"
@@ -3006,7 +3006,7 @@ msgstr ""
 "Ошибка загрузки конфигурации.\n"
 "\n"
 "Проблема:\n"
-"  MusicBot не смог прочитать конфигурационный файл из-за ошибки:\n"
+"  DJ-Roomba не смог прочитать конфигурационный файл из-за ошибки:\n"
 "  %(raw_error)s\n"
 "\n"
 "Решение:\n"
@@ -3092,7 +3092,7 @@ msgid ""
 "  The config option [%(section)s] > %(option)s is not a valid file location.\n"
 "\n"
 "Solution:\n"
-"  Check the path setting and make sure the file exists and is accessible to MusicBot."
+"  Check the path setting and make sure the file exists and is accessible to DJ-Roomba."
 msgstr ""
 "Ошибка загрузки значения конфигурации.\n"
 "\n"
@@ -3100,7 +3100,7 @@ msgstr ""
 "  Параметр конфигурации [%(section)s] > %(option)s не является допустимым местоположением файла.\n"
 "\n"
 "Решение:\n"
-"  Проверьте настройки пути и убедитесь, что файл существует и доступен для MusicBot."
+"  Проверьте настройки пути и убедитесь, что файл существует и доступен для DJ-Roomba."
 
 #. Used by: HelpfulError
 #: musicbot/config.py:2356
@@ -3267,7 +3267,7 @@ msgstr "Принудительное YTDLP использовать User Agent: 
 #. Used by: info
 #: musicbot/downloader.py:182
 #, python-format
-msgid "MusicBot will use cookies for yt-dlp from:  %s"
+msgid "DJ-Roomba will use cookies for yt-dlp from:  %s"
 msgstr "Музыкабот будет использовать cookies для yt-dlp от:  %s"
 
 #. Used by: info
@@ -3505,11 +3505,11 @@ msgstr "Скачивание уже кэшировано:  %s"
 #: musicbot/entry.py:536 musicbot/entry.py:1211
 #, python-format
 msgid ""
-"MusicBot could not get duration data for this entry.\n"
+"DJ-Roomba could not get duration data for this entry.\n"
 "Queue time estimation may be unavailable until this track is cleared.\n"
 "Entry file: %s"
 msgstr ""
-"MusicBot не может получить данные о продолжительности для этой записи.\n"
+"DJ-Roomba не может получить данные о продолжительности для этой записи.\n"
 "Оценка времени может быть недоступна до тех пор, пока трек не будет очищен.\n"
 "Файл записи: %s"
 
@@ -3892,8 +3892,8 @@ msgstr "Изменение уровня журнала на:  %s"
 
 #. Used by: info
 #: musicbot/logs.py:321
-msgid "MusicBot loggers have been called to shut down."
-msgstr "Логгеры MusicBot были вызваны для отключения."
+msgid "DJ-Roomba loggers have been called to shut down."
+msgstr "Логгеры DJ-Roomba были вызваны для отключения."
 
 #. Used by: warning
 #: musicbot/permissions.py:120
@@ -4664,15 +4664,15 @@ msgstr "На этом устройстве осталось меньше %sМБ 
 #: run.py:627
 msgid ""
 "\n"
-"Checking for updates to MusicBot or dependencies..."
+"Checking for updates to DJ-Roomba or dependencies..."
 msgstr ""
 "\n"
-"Проверка обновлений для MusicBot или зависимостей..."
+"Проверка обновлений для DJ-Roomba или зависимостей..."
 
 #. Used by: info
 #: run.py:644
-msgid "No MusicBot updates available via `git` command."
-msgstr "Нет доступных обновлений MusicBot с помощью команды `git`."
+msgid "No DJ-Roomba updates available via `git` command."
+msgstr "Нет доступных обновлений DJ-Roomba с помощью команды `git`."
 
 #. Used by: warning
 #: run.py:647
@@ -4779,28 +4779,28 @@ msgstr "Полную информацию см. в текстовом файле
 #. Used by: _L
 #: run.py:750
 msgid ""
-"Override the default / system detected language for all text in MusicBot."
+"Override the default / system detected language for all text in DJ-Roomba."
 msgstr ""
-"Переопределить язык по умолчанию / система для всего текста в MusicBot."
+"Переопределить язык по умолчанию / система для всего текста в DJ-Roomba."
 
 #. Used by: _L
 #: run.py:760
-msgid "Use this language for all server-side log messages from MusicBot."
-msgstr "Используйте этот язык для всех серверных журналов от MusicBot."
+msgid "Use this language for all server-side log messages from DJ-Roomba."
+msgstr "Используйте этот язык для всех серверных журналов от DJ-Roomba."
 
 #. Used by: _L
 #: run.py:770
 msgid ""
-"Use this language for all messages sent to discord from MusicBot.\n"
+"Use this language for all messages sent to discord from DJ-Roomba.\n"
 "This does not prevent per-guild language selection."
 msgstr ""
-"Используйте этот язык для всех сообщений, отправленных на дискорд от MusicBot.\n"
+"Используйте этот язык для всех сообщений, отправленных на дискорд от DJ-Roomba.\n"
 "Это не предотвращает выбор языка для каждой гильдии."
 
 #. Used by: _L
 #: run.py:781
-msgid "Print the MusicBot version information and exit."
-msgstr "Печатайте информацию о версии MusicBot и выходите."
+msgid "Print the DJ-Roomba version information and exit."
+msgstr "Печатайте информацию о версии DJ-Roomba и выходите."
 
 #. Used by: _L
 #: run.py:789
@@ -4821,10 +4821,10 @@ msgstr "Пропустить проверку обновлений только 
 #. Used by: _L
 #: run.py:814
 msgid ""
-"Disable MusicBot from trying to install dependencies when it cannot import "
+"Disable DJ-Roomba from trying to install dependencies when it cannot import "
 "them."
 msgstr ""
-"Отключите MusicBot от попытки установки зависимостей, когда он не может "
+"Отключите DJ-Roomba от попытки установки зависимостей, когда он не может "
 "импортировать их."
 
 #. Used by: _L
@@ -4864,15 +4864,15 @@ msgstr "Версия:  %s"
 
 #. Used by: _L
 #: run.py:962
-msgid "Opened a new MusicBot instance. This terminal can be safely closed!"
+msgid "Opened a new DJ-Roomba instance. This terminal can be safely closed!"
 msgstr ""
-"Открыт новый экземпляр MusicBot. Этот терминал может быть безопасно закрыт!"
+"Открыт новый экземпляр DJ-Roomba. Этот терминал может быть безопасно закрыт!"
 
 #. Used by: info
 #: run.py:1096
 #, python-format
-msgid "Loading MusicBot version:  %s"
-msgstr "Загрузка версии MusicBot:  %s"
+msgid "Loading DJ-Roomba version:  %s"
+msgstr "Загрузка версии DJ-Roomba:  %s"
 
 #. Used by: info
 #: run.py:1097
@@ -4906,10 +4906,10 @@ msgstr ""
 #. Used by: error
 #: run.py:1116
 msgid ""
-"For best results, start `run.py` from the same folder you cloned MusicBot into.\n"
+"For best results, start `run.py` from the same folder you cloned DJ-Roomba into.\n"
 "If you did not use git to clone the repository, you are strongly urged to."
 msgstr ""
-"Для получения наилучших результатов запустите `run.py` из той же папки, в которую вы клонировали MusicBot.\n"
+"Для получения наилучших результатов запустите `run.py` из той же папки, в которую вы клонировали DJ-Roomba.\n"
 "Если вы не использовали git для клонирования репозитория, вам настоятельно рекомендуется это сделать."
 
 #. Used by: critical
@@ -4957,29 +4957,29 @@ msgstr "Ошибка синтаксиса (это ошибка, не ваша в
 #. Used by: error
 #: run.py:1235
 msgid ""
-"Cannot start MusicBot due to an error!\n"
+"Cannot start DJ-Roomba due to an error!\n"
 "\n"
 "Problem:\n"
-"  There was an error importing MusicBot or a dependency package.\n"
+"  There was an error importing DJ-Roomba or a dependency package.\n"
 "\n"
 "Solution:\n"
-"  You need to manually install pip packages for MusicBot\n"
-"  or launch without `--no-install-deps` and MusicBot will try to install them for you."
+"  You need to manually install pip packages for DJ-Roomba\n"
+"  or launch without `--no-install-deps` and DJ-Roomba will try to install them for you."
 msgstr ""
-"Невозможно запустить MusicBot из-за ошибки!\n"
+"Невозможно запустить DJ-Roomba из-за ошибки!\n"
 "\n"
 "Проблема:\n"
-"  Возникла ошибка при импорте MusicBot или пакета зависимостей.\n"
+"  Возникла ошибка при импорте DJ-Roomba или пакета зависимостей.\n"
 "\n"
 "Решение:\n"
-"  Вам нужно вручную установить pip пакеты для MusicBot\n"
-"  или запустить без `--no-install-deps` и MusicBot попытается установить их для вас."
+"  Вам нужно вручную установить pip пакеты для DJ-Roomba\n"
+"  или запустить без `--no-install-deps` и DJ-Roomba попытается установить их для вас."
 
 #. Used by: info
 #: run.py:1268
-msgid "Attempting to install MusicBot dependency packages automatically...\n"
+msgid "Attempting to install DJ-Roomba dependency packages automatically...\n"
 msgstr ""
-"Попытка автоматической установки пакетов с зависимостью от MusicBot...\n"
+"Попытка автоматической установки пакетов с зависимостью от DJ-Roomba...\n"
 
 #. Used by: critical
 #: run.py:1277
@@ -5009,13 +5009,13 @@ msgstr "OK, позволяет надеяться, что зависимости
 
 #. Used by: info
 #: run.py:1327
-msgid "MusicBot is doing a soft restart..."
-msgstr "MusicBot делает мягкий перезапуск..."
+msgid "DJ-Roomba is doing a soft restart..."
+msgstr "DJ-Roomba делает мягкий перезапуск..."
 
 #. Used by: info
 #: run.py:1331
-msgid "MusicBot is doing a full process restart..."
-msgstr "MusicBot выполняет полный перезапуск процесса..."
+msgid "DJ-Roomba is doing a full process restart..."
+msgstr "DJ-Roomba выполняет полный перезапуск процесса..."
 
 #. Used by: exception
 #: run.py:1337
@@ -5225,18 +5225,6 @@ msgstr ""
 #: musicbot/bot.py:2608
 #, python-format
 msgid "  Command aliases: %s"
-msgstr ""
-
-#. Used by: info
-#: musicbot/bot.py:2617
-#, python-format
-msgid "    Legacy skip: %s"
-msgstr ""
-
-#. Used by: info
-#: musicbot/bot.py:2619
-#, python-format
-msgid "    Author insta-skip: %s"
 msgstr ""
 
 #. Used by: info
@@ -5897,16 +5885,16 @@ msgstr ""
 #~ msgstr "  Записать текущие песни в файл: %s"
 
 #, python-format
-#~ msgid "  Author insta-skip: %s"
-#~ msgstr "  Автор Insta-skip: %s"
+#~ msgid "    Author insta-skip: %s"
+#~ msgstr "    Автор Insta-skip: %s"
 
 #, python-format
 #~ msgid "  Embeds: %s"
 #~ msgstr "  Embeds: %s"
 
 #, python-format
-#~ msgid "  Legacy skip: %s"
-#~ msgstr "  Пропуск старого: %s"
+#~ msgid "    Legacy skip: %s"
+#~ msgstr "    Пропуск старого: %s"
 
 #, python-format
 #~ msgid "  Leave non owners: %s"

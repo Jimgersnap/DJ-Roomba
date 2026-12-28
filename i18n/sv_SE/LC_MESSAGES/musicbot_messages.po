@@ -53,39 +53,40 @@ msgstr "Du kan inte använda detta kommando när du inte är i röstkanalen."
 #. Used by: PermissionsError
 #: musicbot/bot.py:760
 #, python-format
-msgid "MusicBot does not have permission to Connect in channel:  `%(name)s`"
-msgstr "MusicBot har inte behörighet att ansluta i kanalen: `%(name)s`"
+msgid "DJ-Roomba does not have permission to Connect in channel:  `%(name)s`"
+msgstr "DJ-Roomba har inte behörighet att ansluta i kanalen: `%(name)s`"
 
 #. Used by: PermissionsError
 #: musicbot/bot.py:769
 #, python-format
-msgid "MusicBot does not have permission to Speak in channel:  `%(name)s`"
-msgstr "MusicBot har inte behörighet att tala i kanalen: `%(name)s`"
+msgid "DJ-Roomba does not have permission to Speak in channel:  `%(name)s`"
+msgstr "DJ-Roomba har inte behörighet att tala i kanalen: `%(name)s`"
 
 #. Used by: CommandError
 #: musicbot/bot.py:802
 msgid ""
-"MusicBot could not connect to the channel.\n"
+"DJ-Roomba could not connect to the channel.\n"
 "Try again later, or restart the bot if this continues."
 msgstr ""
-"MusicBot kunde inte ansluta till kanalen.\n"
+"DJ-Roomba kunde inte ansluta till kanalen.\n"
 "Försök igen senare, eller starta om boten om detta fortsätter."
 
 #. Used by: CommandError
 #: musicbot/bot.py:826
 msgid ""
-"MusicBot connection to voice was cancelled. This is odd. Maybe restart?"
-msgstr "MusicBot anslutning till röst avbröts. Detta är udda. Kanske omstart?"
+"DJ-Roomba connection to voice was cancelled. This is odd. Maybe restart?"
+msgstr ""
+"DJ-Roomba anslutning till röst avbröts. Detta är udda. Kanske omstart?"
 
 #. Used by: PermissionsError
 #: musicbot/bot.py:837
-msgid "MusicBot does not have permission to speak."
-msgstr "MusicBot har inte behörighet att tala."
+msgid "DJ-Roomba does not have permission to speak."
+msgstr "DJ-Roomba har inte behörighet att tala."
 
 #. Used by: MusicbotException
 #: musicbot/bot.py:841
-msgid "MusicBot could not request to speak."
-msgstr "MusicBot kunde inte begära att få tala."
+msgid "DJ-Roomba could not request to speak."
+msgstr "DJ-Roomba kunde inte begära att få tala."
 
 #. Used by: CommandError
 #: musicbot/bot.py:1013
@@ -157,7 +158,7 @@ msgid ""
 "Failed Discord API Login!\n"
 "\n"
 "Problem:\n"
-"  MusicBot could not log into Discord API.\n"
+"  DJ-Roomba could not log into Discord API.\n"
 "  Your Token may be incorrect or there may be an API outage.\n"
 "\n"
 "Solution:\n"
@@ -167,7 +168,7 @@ msgstr ""
 "Misslyckades med Discord API-inloggning!\n"
 "\n"
 "Problem:\n"
-"  MusicBot kunde inte logga in på Discord API.\n"
+"  DJ-Roomba kunde inte logga in på Discord API.\n"
 "  Din token kan vara felaktig eller så kan det finnas ett API-avbrott.\n"
 "\n"
 "Lösning:\n"
@@ -616,14 +617,14 @@ msgid ""
 "You may supply a URL to a video or audio file or the URL of a service supported by yt-dlp.\n"
 "Playlist links will be extracted into multiple links and added to the queue.\n"
 "If you enter a non-URL, the input will be used as search criteria on YouTube and the first result played.\n"
-"MusicBot also supports Spotify URIs and URLs, but audio is fetched from YouTube regardless.\n"
+"DJ-Roomba also supports Spotify URIs and URLs, but audio is fetched from YouTube regardless.\n"
 msgstr ""
 "Lägg till en låt som ska spelas i kön. Om ingen låt spelas eller pausas kommer uppspelningen att startas.\n"
 "\n"
 "Du kan ange en URL till en video- eller ljudfil eller URL till en tjänst som stöds av yt-dlp.\n"
 "Spellista länkar kommer att extraheras till flera länkar och läggas till i kön.\n"
 "Om du anger en icke-URL kommer inmatningen att användas som sökkriterier på YouTube och det första resultatet spelas.\n"
-"MusicBot stöder också Spotify-URI:er och webbadresser, men ljudet hämtas från YouTube oavsett.\n"
+"DJ-Roomba stöder också Spotify-URI:er och webbadresser, men ljudet hämtas från YouTube oavsett.\n"
 
 #. Used by: _Dd
 #: musicbot/bot.py:3855
@@ -1093,8 +1094,8 @@ msgstr "Det finns inga låtar köade! Köa något med ett spelkommando."
 
 #. Used by: _Dd
 #: musicbot/bot.py:5060
-msgid "Tell MusicBot to join the channel you're in."
-msgstr "Säg till MusicBot att gå med i kanalen du är i."
+msgid "Tell DJ-Roomba to join the channel you're in."
+msgstr "Säg till DJ-Roomba att gå med i kanalen du är i."
 
 #. Used by: CommandError
 #: musicbot/bot.py:5083
@@ -1109,8 +1110,8 @@ msgstr "Ansluten till `%(channel)s`"
 
 #. Used by: _Dd
 #: musicbot/bot.py:5124
-msgid "Makes MusicBot follow a user when they change channels in a server.\n"
-msgstr "Gör MusicBot att följa en användare när de byter kanal på en server.\n"
+msgid "Makes DJ-Roomba follow a user when they change channels in a server.\n"
+msgstr "Gör DJ-Roomba att följa en användare när de byter kanal på en server.\n"
 
 #. Used by: _D
 #: musicbot/bot.py:5147
@@ -1329,13 +1330,13 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/bot.py:5642
 msgid ""
-"Set the output volume level of MusicBot from 1 to 100.\n"
+"Set the output volume level of DJ-Roomba from 1 to 100.\n"
 "Volume parameter allows a leading + or - for relative adjustments.\n"
-"The volume setting is retained until MusicBot is restarted.\n"
+"The volume setting is retained until DJ-Roomba is restarted.\n"
 msgstr ""
-"Set the output volume level of MusicBot from 1 to 100.\n"
+"Set the output volume level of DJ-Roomba from 1 to 100.\n"
 "Volymparameter tillåter en ledande + eller - för relativa justeringar.\n"
-"Volyminställningen behålls tills MusicBot startas om.\n"
+"Volyminställningen behålls tills DJ-Roomba startas om.\n"
 
 #. Used by: _D
 #: musicbot/bot.py:5659
@@ -2304,8 +2305,8 @@ msgstr "Ange botens användarnamn till `%(name)s`"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7175
-msgid "Change the MusicBot's nickname."
-msgstr "Ändra MusicBots smeknamn."
+msgid "Change the DJ-Roomba's nickname."
+msgstr "Ändra DJ-Roombas smeknamn."
 
 #. Used by: CommandError
 #: musicbot/bot.py:7189
@@ -2439,10 +2440,10 @@ msgstr "Språk för den här servern har återställts till: `%(locale)s`"
 #. Used by: _Dd
 #: musicbot/bot.py:7335
 msgid ""
-"Change MusicBot's avatar.\n"
+"Change DJ-Roomba's avatar.\n"
 "Attaching a file and omitting the url parameter also works.\n"
 msgstr ""
-"Ändra MusicBots avatar.\n"
+"Ändra DJ-Roombas avatar.\n"
 "Att koppla en fil och utelämna url-parametern fungerar.\n"
 
 #. Used by: CommandError
@@ -2467,8 +2468,8 @@ msgstr "Ändrade botens avatar."
 
 #. Used by: _Dd
 #: musicbot/bot.py:7372
-msgid "Force MusicBot to disconnect from the discord server."
-msgstr "Tvinga MusicBot att koppla från discord-servern."
+msgid "Force DJ-Roomba to disconnect from the discord server."
+msgstr "Tvinga DJ-Roomba att koppla från discord-servern."
 
 #. Used by: _D
 #: musicbot/bot.py:7383
@@ -2496,8 +2497,8 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/bot.py:7412
 msgid ""
-"    Attempt to restart the entire MusicBot process, reloading everything.\n"
-msgstr "    Försök att starta om hela MusicBot processen, ladda om allt.\n"
+"    Attempt to restart the entire DJ-Roomba process, reloading everything.\n"
+msgstr "    Försök att starta om hela DJ-Roomba processen, ladda om allt.\n"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7414
@@ -2507,9 +2508,9 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/bot.py:7416
-msgid "    Full restart, but update MusicBot source code with git first.\n"
+msgid "    Full restart, but update DJ-Roomba source code with git first.\n"
 msgstr ""
-"    Fullständig omstart, men uppdatera MusicBot källkod med git först.\n"
+"    Fullständig omstart, men uppdatera DJ-Roomba källkod med git först.\n"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7418
@@ -2522,14 +2523,14 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/bot.py:7422
 msgid ""
-"Attempts to restart the MusicBot in a number of different ways.\n"
+"Attempts to restart the DJ-Roomba in a number of different ways.\n"
 "With no option supplied, a `soft` restart is implied.\n"
-"It can be used to remotely update a MusicBot installation, but should be used with care.\n"
+"It can be used to remotely update a DJ-Roomba installation, but should be used with care.\n"
 "If you have a service manager, we recommend using it instead of this command for restarts.\n"
 msgstr ""
-"Försök att starta om MusicBot på ett antal olika sätt.\n"
+"Försök att starta om DJ-Roomba på ett antal olika sätt.\n"
 "Med inget alternativ medföljer antyds en `soft`-omstart.\n"
-"Den kan användas för att fjärruppdatera en MusicBot installation, men bör användas med försiktighet.\n"
+"Den kan användas för att fjärruppdatera en DJ-Roomba installation, men bör användas med försiktighet.\n"
 "Om du har en servicehanterare, rekommenderar vi att du använder den istället för detta kommando för omstart.\n"
 
 #. Used by: CommandError
@@ -2576,8 +2577,8 @@ msgstr "%(emoji)s Kommer att försöka uppgradera allt och starta om boten..."
 
 #. Used by: _Dd
 #: musicbot/bot.py:7503
-msgid "Disconnect from all voice channels and close the MusicBot process."
-msgstr "Koppla från alla röstkanaler och avsluta MusicBot-processen."
+msgid "Disconnect from all voice channels and close the DJ-Roomba process."
+msgstr "Koppla från alla röstkanaler och avsluta DJ-Roomba-processen."
 
 #. Used by: _Dd
 #: musicbot/bot.py:7529
@@ -2587,10 +2588,10 @@ msgstr "   Lämna discord-servern med namn eller server-ID."
 #. Used by: _Dd
 #: musicbot/bot.py:7533
 msgid ""
-"Force MusicBot to leave the given Discord server.\n"
+"Force DJ-Roomba to leave the given Discord server.\n"
 "Names are case-sensitive, so using an ID number is more reliable.\n"
 msgstr ""
-"Tvinga MusicBot att lämna den angivna Discord-servern.\n"
+"Tvinga DJ-Roomba att lämna den angivna Discord-servern.\n"
 "Namnen är skiftlägeskänsliga, så att använda ett ID-nummer är mer tillförlitligt.\n"
 
 #. Used by: CommandError
@@ -2620,10 +2621,10 @@ msgstr "Lämnade guilden: `%(name)s` (Owner: `%(owner)s`, ID: `%(id)s`)"
 #: musicbot/bot.py:7610
 msgid ""
 "This command issues a log at level CRITICAL, but does nothing else.\n"
-"Can be used to manually pinpoint events in the MusicBot log file.\n"
+"Can be used to manually pinpoint events in the DJ-Roomba log file.\n"
 msgstr ""
 "Detta kommando utfärdar en logg på nivå CRITICAL, men gör inget annat.\n"
-"Kan användas för att manuellt identifiera händelser i MusicBot loggfilen.\n"
+"Kan användas för att manuellt identifiera händelser i DJ-Roomba loggfilen.\n"
 
 #. Used by: _D
 #: musicbot/bot.py:7621
@@ -2683,7 +2684,7 @@ msgid ""
 "Multi-line code can be executed if wrapped in code-block.\n"
 "Otherwise only a single line may be executed.\n"
 "\n"
-"This command may be removed in a future version, and is used by developers to debug MusicBot behaviour.\n"
+"This command may be removed in a future version, and is used by developers to debug DJ-Roomba behaviour.\n"
 "The danger of this command cannot be understated. Do not use it or give access to it if you do not understand the risks!\n"
 msgstr ""
 "Detta kommando kommer att exekvera godtycklig python-kod i kommandomfånget.\n"
@@ -2694,7 +2695,7 @@ msgstr ""
 "Multi-line-kod kan köras om den är insvept i kodblock.\n"
 "Annars kan endast en enda rad köras.\n"
 "\n"
-"Detta kommando kan tas bort i en framtida version, och används av utvecklare för att felsöka MusicBot beteende.\n"
+"Detta kommando kan tas bort i en framtida version, och används av utvecklare för att felsöka DJ-Roomba beteende.\n"
 "Faran med detta kommando kan inte underskattas. Använd den inte eller ge tillgång till den om du inte förstår riskerna!\n"
 
 #. Used by: CommandError
@@ -2741,10 +2742,10 @@ msgstr "Sparade den begärda INI-filen till disk. Gå och kontrollera den"
 #. Used by: _Dd
 #: musicbot/bot.py:7862
 msgid ""
-"Display the current bot version and check for updates to MusicBot or "
+"Display the current bot version and check for updates to DJ-Roomba or "
 "dependencies.\n"
 msgstr ""
-"Visa den nuvarande botversionen och sök efter uppdateringar till MusicBot "
+"Visa den nuvarande botversionen och sök efter uppdateringar till DJ-Roomba "
 "eller beroenden.\n"
 
 #. Used by: CommandError
@@ -2782,13 +2783,13 @@ msgstr "Inga uppdateringar för beroenden hittades."
 
 #. Used by: _D
 #: musicbot/bot.py:7977
-msgid "There are updates for MusicBot available for download."
-msgstr "Det finns uppdateringar för MusicBot tillgängliga för nedladdning."
+msgid "There are updates for DJ-Roomba available for download."
+msgstr "Det finns uppdateringar för DJ-Roomba tillgängliga för nedladdning."
 
 #. Used by: _D
 #: musicbot/bot.py:7979
-msgid "MusicBot is totally up-to-date!"
-msgstr "MusicBot är helt uppdaterad!"
+msgid "DJ-Roomba is totally up-to-date!"
+msgstr "DJ-Roomba är helt uppdaterad!"
 
 #. Used by: _D
 #: musicbot/bot.py:7983
@@ -2812,8 +2813,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/bot.py:7997
-msgid "Displays the MusicBot uptime, or time since last start / restart."
-msgstr "Visar MusicBot upptid, eller tid sedan senaste start / omstart."
+msgid "Displays the DJ-Roomba uptime, or time since last start / restart."
+msgstr "Visar DJ-Roomba upptid, eller tid sedan senaste start / omstart."
 
 #. Used by: _D
 #: musicbot/bot.py:8012
@@ -2835,8 +2836,8 @@ msgstr "Inga röstklienter anslutna.\n"
 
 #. Used by: _Dd
 #: musicbot/bot.py:8067
-msgid "Display API latency and Voice latency if MusicBot is connected."
-msgstr "Visa API-latens och röstfördröjning om MusicBot är ansluten."
+msgid "Display API latency and Voice latency if DJ-Roomba is connected."
+msgstr "Visa API-latens och röstfördröjning om DJ-Roomba är ansluten."
 
 #. TRANSLATORS: short for automatic, displayed when voice region is not
 #. selected.
@@ -2853,8 +2854,8 @@ msgstr "**API Latency:** `%(delay).0f ms`%(voice)s"
 
 #. Used by: _Dd
 #: musicbot/bot.py:8096
-msgid "Display MusicBot version number in the chat."
-msgstr "Visa MusicBot versionsnummer i chatten."
+msgid "Display DJ-Roomba version number in the chat."
+msgstr "Visa DJ-Roomba versionsnummer i chatten."
 
 #. Used by: _D
 #: musicbot/bot.py:8104
@@ -3039,11 +3040,11 @@ msgstr "Vänster `%(guild)s` på grund av att bot ägaren inte hittas i den."
 #. Used by: _Dd
 #: musicbot/config.py:128
 msgid ""
-"Set the log verbosity of MusicBot. Normally this should be set to INFO.\n"
+"Set the log verbosity of DJ-Roomba. Normally this should be set to INFO.\n"
 "It can be set to one of the following:\n"
 " CRITICAL, ERROR, WARNING, INFO, DEBUG, VOICEDEBUG, FFMPEG, NOISY, or EVERYTHING"
 msgstr ""
-"Set the log verbosity of MusicBot. Normalt bör detta vara inställt på INFO.\n"
+"Set the log verbosity of DJ-Roomba. Normalt bör detta vara inställt på INFO.\n"
 "Det kan ställas in på något av följande:\n"
 " KRITICAL, FEL, VARNING, INFO, DEBUG, VOICEDEBUG, FFMPEG, NOISY eller ALLTING"
 
@@ -3061,21 +3062,21 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:165
 msgid ""
-"Provide your own Spotify Client ID to enable MusicBot to interact with Spotify API.\n"
-"MusicBot will try to use the web player API (guest mode) if nothing is set here.\n"
+"Provide your own Spotify Client ID to enable DJ-Roomba to interact with Spotify API.\n"
+"DJ-Roomba will try to use the web player API (guest mode) if nothing is set here.\n"
 "Using your own API credentials grants higher usage limits than guest mode."
 msgstr ""
-"Ge ditt eget Spotify-klient-ID för att aktivera MusicBot för att interagera med Spotify-API.\n"
-"MusicBot kommer att försöka använda webbspelarens API (gästläge) om inget är satt här.\n"
+"Ge ditt eget Spotify-klient-ID för att aktivera DJ-Roomba för att interagera med Spotify-API.\n"
+"DJ-Roomba kommer att försöka använda webbspelarens API (gästläge) om inget är satt här.\n"
 "Använda dina egna API-uppgifter ger högre användningsgränser än gästläge."
 
 #. Used by: _Dd
 #: musicbot/config.py:177
 msgid ""
-"Provide your Spotify Client Secret to enable MusicBot to interact with Spotify API.\n"
+"Provide your Spotify Client Secret to enable DJ-Roomba to interact with Spotify API.\n"
 "This is required if you set the Spotify_ClientID option above."
 msgstr ""
-"Ge din Spotify_ClientID hemlighet för att aktivera MusicBot för att interagera med Spotify-API.\n"
+"Ge din Spotify_ClientID hemlighet för att aktivera DJ-Roomba för att interagera med Spotify-API.\n"
 "Detta krävs om du ställer in Spotify_ClientID-alternativet ovan."
 
 #. Used by: _Dd
@@ -3105,21 +3106,21 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:222
 msgid ""
-"Discord Member IDs for other bots that MusicBot should not ignore.\n"
+"Discord Member IDs for other bots that DJ-Roomba should not ignore.\n"
 "Use spaces to separate multiple IDs.\n"
 "All bots are ignored by default."
 msgstr ""
-"Discord-medlems-ID för andra robotar som MusicBot inte bör ignorera.\n"
+"Discord-medlems-ID för andra robotar som DJ-Roomba inte bör ignorera.\n"
 "Använd mellanslag för att separera flera ID:n.\n"
 "Alla robotar ignoreras som standard."
 
 #. Used by: _Dd
 #: musicbot/config.py:237
 msgid ""
-"Command prefix is how all MusicBot commands must be started in Discord messages.\n"
+"Command prefix is how all DJ-Roomba commands must be started in Discord messages.\n"
 "E.g., if you set this to * the play command is trigger by *play ..."
 msgstr ""
-"Kommandoprefix är hur alla MusicBot kommandon måste startas i Discord-meddelanden.\n"
+"Kommandoprefix är hur alla DJ-Roomba kommandon måste startas i Discord-meddelanden.\n"
 "T.ex. om du anger detta till * så utlöses kommandot av *play ..."
 
 #. Used by: _Dd
@@ -3134,12 +3135,12 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:260
 msgid ""
-"ID numbers for text channels that MusicBot should exclusively use for commands.\n"
+"ID numbers for text channels that DJ-Roomba should exclusively use for commands.\n"
 "This can contain IDs for channels in multiple servers.\n"
 "Use spaces to separate multiple IDs.\n"
 "All channels are used if this is not set."
 msgstr ""
-"ID-nummer för textkanaler som MusicBot endast ska använda för kommandon.\n"
+"ID-nummer för textkanaler som DJ-Roomba endast ska använda för kommandon.\n"
 "Detta kan innehålla ID för kanaler i flera servrar.\n"
 "Använd mellanslag för att separera flera ID:n.\n"
 "Alla kanaler används om detta inte är inställt."
@@ -3156,19 +3157,19 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:739
 msgid ""
-"A list of Voice Channel IDs that MusicBot should automatically join on start up.\n"
+"A list of Voice Channel IDs that DJ-Roomba should automatically join on start up.\n"
 "Use spaces to separate multiple IDs."
 msgstr ""
-"En lista över röstkanal-ID som MusicBot automatiskt bör ansluta till vid uppstart.\n"
+"En lista över röstkanal-ID som DJ-Roomba automatiskt bör ansluta till vid uppstart.\n"
 "Använd mellanslag för att separera flera ID:n."
 
 #. Used by: _Dd
 #: musicbot/config.py:311
 msgid ""
-"MusicBot will try to send Now Playing notices directly to the member who "
+"DJ-Roomba will try to send Now Playing notices directly to the member who "
 "requested the song instead of posting in a server channel."
 msgstr ""
-"MusicBot kommer att försöka skicka Nu Spelar meddelanden direkt till "
+"DJ-Roomba kommer att försöka skicka Nu Spelar meddelanden direkt till "
 "medlemmen som begärde låten istället för att posta i en serverkanal."
 
 #. Used by: _Dd
@@ -3181,35 +3182,35 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:331
 msgid ""
-"Forces MusicBot to use a specific channel to send now playing messages.\n"
+"Forces DJ-Roomba to use a specific channel to send now playing messages.\n"
 "Only one text channel ID can be used per server."
 msgstr ""
-"Tvingar MusicBot att använda en specifik kanal för att skicka nu spelande meddelanden.\n"
+"Tvingar DJ-Roomba att använda en specifik kanal för att skicka nu spelande meddelanden.\n"
 "Endast en textkanal ID kan användas per server."
 
 #. Used by: _Dd
 #: musicbot/config.py:341
-msgid "MusicBot will automatically delete Now Playing messages."
-msgstr "MusicBot kommer automatiskt ta bort meddelanden som spelas upp."
+msgid "DJ-Roomba will automatically delete Now Playing messages."
+msgstr "DJ-Roomba kommer automatiskt ta bort meddelanden som spelas upp."
 
 #. Used by: _Dd
 #: musicbot/config.py:472
 msgid ""
-"Sets the default volume level MusicBot will play songs at.\n"
+"Sets the default volume level DJ-Roomba will play songs at.\n"
 "You can use any value from 0 to 1, or 0% to 100% volume."
 msgstr ""
-"Anger standard volym MusicBot kommer att spela låtar på.\n"
+"Anger standard volym DJ-Roomba kommer att spela låtar på.\n"
 "Du kan använda valfritt värde från 0 till 1 eller 0% till 100% volym."
 
 #. Used by: _Dd
 #: musicbot/config.py:483
 msgid ""
-"Sets the default speed MusicBot will play songs at.\n"
+"Sets the default speed DJ-Roomba will play songs at.\n"
 "Must be a value from 0.5 to 100.0 for ffmpeg to use it.\n"
 "A value of 1 is normal playback speed.\n"
 "Note: Streamed media does not support speed adjustments."
 msgstr ""
-"Anger standard hastighet MusicBot kommer att spela låtar på.\n"
+"Anger standard hastighet DJ-Roomba kommer att spela låtar på.\n"
 "Måste vara ett värde från 0,5 till 100,0 för ffmpeg för att använda den.\n"
 "Ett värde på 1 är normal uppspelningshastighet.\n"
 "Obs: Strömmat media stöder inte hastighetsjusteringar."
@@ -3236,9 +3237,9 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/config.py:750
-msgid "Allow MusicBot to keep downloaded media, or delete it right away."
+msgid "Allow DJ-Roomba to keep downloaded media, or delete it right away."
 msgstr ""
-"Tillåt MusicBot att hålla nedladdade medier, eller ta bort det direkt."
+"Tillåt DJ-Roomba att hålla nedladdade medier, eller ta bort det direkt."
 
 #. TRANSLATORS: SaveVideos is not translated.
 #. Used by: _Dd
@@ -3285,10 +3286,10 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:657
 msgid ""
-"Enable MusicBot to automatically play music from the auto playlist when the "
-"queue is empty."
+"Enable DJ-Roomba to automatically play music from the auto playlist when the"
+" queue is empty."
 msgstr ""
-"Aktivera MusicBot för att automatiskt spela upp musik från auto spellistan "
+"Aktivera DJ-Roomba för att automatiskt spela upp musik från auto spellistan "
 "när kön är tom."
 
 #. Used by: _Dd
@@ -3315,10 +3316,10 @@ msgstr "Ta bort låtar från auto spellistan om de finns i listan låtblock."
 #. Used by: _Dd
 #: musicbot/config.py:361
 msgid ""
-"Allow MusicBot to automatically delete messages it sends, after a delay.\n"
+"Allow DJ-Roomba to automatically delete messages it sends, after a delay.\n"
 "Delay period is controlled by DeleteDelayShort and DeleteDelayLong."
 msgstr ""
-"Tillåt MusicBot att automatiskt ta bort meddelanden som skickas, efter en fördröjning.\n"
+"Tillåt DJ-Roomba att automatiskt ta bort meddelanden som skickas, efter en fördröjning.\n"
 "Fördröjningsperioden kontrolleras av DeleteDelayShort och DeleteDelayLong."
 
 #. Used by: _Dd
@@ -3347,19 +3348,19 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:551
 msgid ""
-"Allow MusicBot to save the song queue, so queued songs will survive "
+"Allow DJ-Roomba to save the song queue, so queued songs will survive "
 "restarts."
 msgstr ""
-"Tillåt MusicBot att spara låtkön, så köade låtar kommer att överleva "
+"Tillåt DJ-Roomba att spara låtkön, så köade låtar kommer att överleva "
 "omstart."
 
 #. Used by: _Dd
 #: musicbot/config.py:561
 msgid ""
-"Enable MusicBot to download the next song in the queue while a song is playing.\n"
+"Enable DJ-Roomba to download the next song in the queue while a song is playing.\n"
 "Currently this option does not apply to auto playlist or songs added to an empty queue."
 msgstr ""
-"Aktivera MusicBot att ladda ner nästa låt i kön medan en låt spelas.\n"
+"Aktivera DJ-Roomba att ladda ner nästa låt i kön medan en låt spelas.\n"
 "För närvarande gäller inte detta alternativ för automatisk spellista eller låtar som lagts till i en tom kön."
 
 #. Used by: _Dd
@@ -3403,10 +3404,10 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:834
 msgid ""
-"If enabled, MusicBot will save the track title to:  data/[Server "
+"If enabled, DJ-Roomba will save the track title to:  data/[Server "
 "ID]/current.txt"
 msgstr ""
-"Om aktiverad, kommer MusicBot att spara låttiteln till: data/[Server "
+"Om aktiverad, kommer DJ-Roomba att spara låttiteln till: data/[Server "
 "ID]/current.txt"
 
 #. Used by: _Dd
@@ -3426,8 +3427,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/config.py:401
-msgid "Allow MusicBot to format its messages as embeds."
-msgstr "Tillåt MusicBot att formatera sina meddelanden som inbäddar."
+msgid "Allow DJ-Roomba to format its messages as embeds."
+msgstr "Tillåt DJ-Roomba att formatera sina meddelanden som inbäddar."
 
 #. Used by: _Dd
 #: musicbot/config.py:450
@@ -3441,16 +3442,16 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:725
 msgid ""
-"Enable MusicBot to automatically remove unplayable entries from the auto "
+"Enable DJ-Roomba to automatically remove unplayable entries from the auto "
 "playlist."
 msgstr ""
-"Aktivera MusicBot att automatiskt ta bort ospelbara poster från auto-"
+"Aktivera DJ-Roomba att automatiskt ta bort ospelbara poster från auto-"
 "spellistan."
 
 #. Used by: _Dd
 #: musicbot/config.py:843
-msgid "Display MusicBot config settings in the logs at startup."
-msgstr "Visa konfigurationsinställningar för MusicBot i loggarna vid start."
+msgid "Display DJ-Roomba config settings in the logs at startup."
+msgstr "Visa konfigurationsinställningar för DJ-Roomba i loggarna vid start."
 
 #. TRANSLATORS: InstaSkip should not be translated.
 #. Used by: _Dd
@@ -3465,28 +3466,28 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:852
 msgid ""
-"If enabled, MusicBot will leave servers if the owner is not in their member "
-"list."
+"If enabled, DJ-Roomba will leave servers if the owner is not in their member"
+" list."
 msgstr ""
-"Om aktiverad, kommer MusicBot att lämna servrar om ägaren inte är med i "
+"Om aktiverad, kommer DJ-Roomba att lämna servrar om ägaren inte är med i "
 "deras medlemslista."
 
 #. Used by: _Dd
 #: musicbot/config.py:285
 msgid ""
-"If enabled, MusicBot will allow commands to have multiple names using data "
+"If enabled, DJ-Roomba will allow commands to have multiple names using data "
 "in:  config/aliases.json"
 msgstr ""
-"Om aktiverad, kommer MusicBot att tillåta kommandon att ha flera namn med "
+"Om aktiverad, kommer DJ-Roomba att tillåta kommandon att ha flera namn med "
 "data i: config/aliases.json"
 
 #. Used by: _Dd
 #: musicbot/config.py:410
 msgid ""
-"Replace MusicBot name/version in embed footer with custom text.\n"
+"Replace DJ-Roomba name/version in embed footer with custom text.\n"
 "Only applied when UseEmbeds is enabled and it is not blank."
 msgstr ""
-"Ersätt MusicBot namn/version i inbäddad sidfot med anpassad text.\n"
+"Ersätt DJ-Roomba namn/version i inbäddad sidfot med anpassad text.\n"
 "Används endast när UseEmbeds är aktiverat och det är inte tomt."
 
 #. Used by: _Dd
@@ -3497,18 +3498,19 @@ msgstr "Ta helt bort sidfoten från bäddar."
 #. Used by: _Dd
 #: musicbot/config.py:862
 msgid ""
-"MusicBot will automatically deafen itself when entering a voice channel."
+"DJ-Roomba will automatically deafen itself when entering a voice channel."
 msgstr ""
-"MusicBot kommer automatiskt att döva sig själv när du går in i en röstkanal."
+"DJ-Roomba kommer automatiskt att döva sig själv när du går in i en "
+"röstkanal."
 
 #. Used by: _Dd
 #: musicbot/config.py:873
 msgid ""
-"If enabled, MusicBot will leave a voice channel when no users are listening,\n"
+"If enabled, DJ-Roomba will leave a voice channel when no users are listening,\n"
 "after waiting for a period set in LeaveInactiveVCTimeOut option.\n"
 "Listeners are channel members, excluding bots, who are not deafened."
 msgstr ""
-"Om aktiverad, kommer MusicBot att lämna en röstkanal när inga användare lyssnar,\n"
+"Om aktiverad, kommer DJ-Roomba att lämna en röstkanal när inga användare lyssnar,\n"
 "efter att ha väntat på en period i LeaveInactiveVCTimeOut alternativet.\n"
 "Lyssnare är kanalmedlemmar, exklusive botar, som inte är döva."
 
@@ -3524,10 +3526,10 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:896
 msgid ""
-"If enabled, MusicBot will leave the channel immediately when the song queue "
-"is empty."
+"If enabled, DJ-Roomba will leave the channel immediately when the song queue"
+" is empty."
 msgstr ""
-"Om aktiverad, kommer MusicBot att lämna kanalen omedelbart när låtkön är "
+"Om aktiverad, kommer DJ-Roomba att lämna kanalen omedelbart när låtkön är "
 "tom."
 
 #. Used by: _Dd
@@ -3563,42 +3565,42 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:297
 msgid ""
-"Allow MusicBot to save a per-server command prefix, and enables the "
+"Allow DJ-Roomba to save a per-server command prefix, and enables the "
 "setprefix command."
 msgstr ""
-"Tillåt MusicBot att spara ett kommando per server och aktivera kommandot "
+"Tillåt DJ-Roomba att spara ett kommando per server och aktivera kommandot "
 "setprefix."
 
 #. Used by: _Dd
 #: musicbot/config.py:583
 msgid ""
-"If enabled and multiple members are adding songs, MusicBot will organize "
+"If enabled and multiple members are adding songs, DJ-Roomba will organize "
 "playback for one song per member."
 msgstr ""
-"Om aktiverad och flera medlemmar lägger till låtar, kommer MusicBot att "
+"Om aktiverad och flera medlemmar lägger till låtar, kommer DJ-Roomba att "
 "organisera uppspelning för en låt per medlem."
 
 #. Used by: _Dd
 #: musicbot/config.py:918
 msgid ""
-"Allow MusicBot to use timed pings to detect network outage and availability.\n"
+"Allow DJ-Roomba to use timed pings to detect network outage and availability.\n"
 "This may be useful if you keep the bot joined to a channel or playing music 24/7.\n"
-"MusicBot must be restarted to enable network testing.\n"
+"DJ-Roomba must be restarted to enable network testing.\n"
 "By default this is disabled."
 msgstr ""
-"Tillåt MusicBot att använda tidsinställda pings för att upptäcka nätverksavbrott och tillgänglighet.\n"
+"Tillåt DJ-Roomba att använda tidsinställda pings för att upptäcka nätverksavbrott och tillgänglighet.\n"
 "Detta kan vara användbart om du håller botten ansluten till en kanal eller spelar musik 24/7.\n"
-"MusicBot måste startas om för att aktivera nätverkstestning.\n"
+"DJ-Roomba måste startas om för att aktivera nätverkstestning.\n"
 "Som standard är detta inaktiverat."
 
 #. Used by: _Dd
 #: musicbot/config.py:698
 #, python-format
 msgid ""
-"Enable saving all songs played by MusicBot to a global playlist file:  %(filename)s\n"
+"Enable saving all songs played by DJ-Roomba to a global playlist file:  %(filename)s\n"
 "This will contain all songs from all servers."
 msgstr ""
-"Aktivera sparande av alla låtar som spelas av MusicBot till en global spellistfil:  %(filename)s\n"
+"Aktivera sparande av alla låtar som spelas av DJ-Roomba till en global spellistfil:  %(filename)s\n"
 "Detta kommer att innehålla alla låtar från alla servrar."
 
 #. TRANSLATORS:  [Server ID] is a descriptive placeholder, and can be
@@ -3626,8 +3628,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/config.py:607
-msgid "Allow MusicBot to automatically unpause when play commands are used."
-msgstr "Tillåt MusicBot att automatiskt avpausa när spelkommandon används."
+msgid "Allow DJ-Roomba to automatically unpause when play commands are used."
+msgstr "Tillåt DJ-Roomba att automatiskt avpausa när spelkommandon används."
 
 #. Used by: _Dd
 #: musicbot/config.py:940
@@ -3884,7 +3886,7 @@ msgid ""
 "  %(raw_error)s\n"
 "\n"
 "Solution:\n"
-"  Verify the config folder and files exist and can be read by MusicBot."
+"  Verify the config folder and files exist and can be read by DJ-Roomba."
 msgstr ""
 "Fel vid lokalisering av konfiguration.\n"
 "\n"
@@ -3893,7 +3895,7 @@ msgstr ""
 "  %(raw_error)s\n"
 "\n"
 "Lösning:\n"
-"  Verifiera konfigurationsmappen och filerna finns och kan läsas av MusicBot."
+"  Verifiera konfigurationsmappen och filerna finns och kan läsas av DJ-Roomba."
 
 #. Used by: HelpfulError
 #: musicbot/config.py:1419
@@ -3902,7 +3904,7 @@ msgid ""
 "Error loading config.\n"
 "\n"
 "Problem:\n"
-"  MusicBot could not read config file due to an error:\n"
+"  DJ-Roomba could not read config file due to an error:\n"
 "  %(raw_error)s\n"
 "\n"
 "Solution:\n"
@@ -3912,7 +3914,7 @@ msgstr ""
 "Fel vid laddning av konfiguration.\n"
 "\n"
 "Problem:\n"
-"  MusicBot kunde inte läsa konfigurationsfilen på grund av ett fel:\n"
+"  DJ-Roomba kunde inte läsa konfigurationsfilen på grund av ett fel:\n"
 "  %(raw_error)s\n"
 "\n"
 "Lösning:\n"
@@ -3949,7 +3951,7 @@ msgid ""
 "  The config option [%(section)s] > %(option)s is not a valid file location.\n"
 "\n"
 "Solution:\n"
-"  Check the path setting and make sure the file exists and is accessible to MusicBot."
+"  Check the path setting and make sure the file exists and is accessible to DJ-Roomba."
 msgstr ""
 "Fel vid laddning av konfigurationsvärde.\n"
 "\n"
@@ -3957,7 +3959,7 @@ msgstr ""
 "  Konfigurationsalternativet [%(section)s] > %(option)s är inte en giltig filplats.\n"
 "\n"
 "Lösning:\n"
-"  Kontrollera sökvägsinställningen och se till att filen finns och är tillgänglig för MusicBot."
+"  Kontrollera sökvägsinställningen och se till att filen finns och är tillgänglig för DJ-Roomba."
 
 #. Used by: HelpfulError
 #: musicbot/config.py:2356
@@ -4073,11 +4075,11 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/permissions.py:403
 msgid ""
-"List of command names that can only be used while in the same voice channel as MusicBot.\n"
+"List of command names that can only be used while in the same voice channel as DJ-Roomba.\n"
 "Some commands will always require the user to be in voice, regardless of this list.\n"
 "Command names should be separated by spaces."
 msgstr ""
-"Lista över kommandonamn som bara kan användas när du är i samma röstkanal som MusicBot.\n"
+"Lista över kommandonamn som bara kan användas när du är i samma röstkanal som DJ-Roomba.\n"
 "Vissa kommandon kräver alltid att användaren är i röst, oavsett denna lista.\n"
 "Kommandonamn bör separeras med mellanslag."
 
@@ -4194,8 +4196,8 @@ msgid ""
 "Services/extractors supported by yt-dlp are listed here:\n"
 "  https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md \n"
 "\n"
-"MusicBot also provides one custom service `spotify:musicbot` to enable or disable Spotify API extraction.\n"
-"NOTICE: MusicBot might not support all services available to yt-dlp!\n"
+"DJ-Roomba also provides one custom service `spotify:musicbot` to enable or disable Spotify API extraction.\n"
+"NOTICE: DJ-Roomba might not support all services available to yt-dlp!\n"
 msgstr ""
 "Ange yt-dlp extraktörnamn, separerade med mellanslag, som tillåts att användas.\n"
 "När det är tomt används hårdkodade standardinställningar. Standardinställningarna visas ovan, men kan ändras mellan versioner.\n"
@@ -4204,8 +4206,8 @@ msgstr ""
 "Services/extractors supported by yt-dlp are listed here:\n"
 "  https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites. d \n"
 "\n"
-"MusicBot erbjuder också en anpassad tjänst `spotify:musicbot` för att aktivera eller inaktivera Spotify API-extraktion.\n"
-"NOTICE: MusicBot kanske inte stöder alla tjänster som är tillgängliga för yt-dlp!\n"
+"DJ-Roomba erbjuder också en anpassad tjänst `spotify:musicbot` för att aktivera eller inaktivera Spotify API-extraktion.\n"
+"NOTICE: DJ-Roomba kanske inte stöder alla tjänster som är tillgängliga för yt-dlp!\n"
 
 #. Used by: PermissionsError
 #: musicbot/permissions.py:657
@@ -4359,16 +4361,6 @@ msgstr ""
 #: musicbot/bot.py:5273
 msgid ""
 "There is nothing currently playing. Play something with a play command."
-msgstr ""
-
-#. Used by: _Dd
-#: musicbot/bot.py:5800
-msgid "    Remove an alias with the given name.\n"
-msgstr ""
-
-#. Used by: _Dd
-#: musicbot/bot.py:5803
-msgid "    Reload or save aliases from/to the config file.\n"
 msgstr ""
 
 #. Used by: _Dd
@@ -4841,11 +4833,11 @@ msgstr ""
 #~ "**Tillgängliga spellistor:**\n"
 #~ "%(names)s"
 
-#~ msgid "    Remove an alias with the given name."
-#~ msgstr "    Ta bort ett alias med det angivna namnet."
+#~ msgid "    Remove an alias with the given name.\n"
+#~ msgstr "    Ta bort ett alias med det angivna namnet.\n"
 
-#~ msgid "    Reload or save aliases from/to the config file."
-#~ msgstr "    Ladda om eller spara alias från/till konfigurationsfilen."
+#~ msgid "    Reload or save aliases from/to the config file.\n"
+#~ msgstr "    Ladda om eller spara alias från/till konfigurationsfilen.\n"
 
 #~ msgid ""
 #~ "Command used for testing. It prints a list of commands which can be verified"

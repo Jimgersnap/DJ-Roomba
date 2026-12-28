@@ -65,27 +65,27 @@ msgstr ""
 #. Used by: CommandError
 #: musicbot/bot.py:802
 msgid ""
-"MusicBot could not connect to the channel.\n"
+"DJ-Roomba could not connect to the channel.\n"
 "Try again later, or restart the bot if this continues."
 msgstr ""
-"MusicBot 无法连接到频道。\n"
+"DJ-Roomba 无法连接到频道。\n"
 "请稍后再尝试，如果继续，请重启机器人。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:826
 msgid ""
-"MusicBot connection to voice was cancelled. This is odd. Maybe restart?"
-msgstr "MusicBot 与语音的连接已取消。这是奇异的。可能要重新启动吗？"
+"DJ-Roomba connection to voice was cancelled. This is odd. Maybe restart?"
+msgstr "DJ-Roomba 与语音的连接已取消。这是奇异的。可能要重新启动吗？"
 
 #. Used by: PermissionsError
 #: musicbot/bot.py:837
-msgid "MusicBot does not have permission to speak."
-msgstr "MusicBot 没有发言权限。"
+msgid "DJ-Roomba does not have permission to speak."
+msgstr "DJ-Roomba 没有发言权限。"
 
 #. Used by: MusicbotException
 #: musicbot/bot.py:841
-msgid "MusicBot could not request to speak."
-msgstr "MusicBot 无法请求发言。"
+msgid "DJ-Roomba could not request to speak."
+msgstr "DJ-Roomba 无法请求发言。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:1013
@@ -976,8 +976,8 @@ msgstr "没有播放队列的歌曲！队列中有播放命令的歌曲。"
 
 #. Used by: _Dd
 #: musicbot/bot.py:5060
-msgid "Tell MusicBot to join the channel you're in."
-msgstr "告诉MusicBot 加入您所加入的频道。"
+msgid "Tell DJ-Roomba to join the channel you're in."
+msgstr "告诉DJ-Roomba 加入您所加入的频道。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:5083
@@ -992,8 +992,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/bot.py:5124
-msgid "Makes MusicBot follow a user when they change channels in a server.\n"
-msgstr "当用户更改服务器中的频道时，让MusicBot跟随用户。\n"
+msgid "Makes DJ-Roomba follow a user when they change channels in a server.\n"
+msgstr "当用户更改服务器中的频道时，让DJ-Roomba跟随用户。\n"
 
 #. Used by: _D
 #: musicbot/bot.py:5147
@@ -2057,8 +2057,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/bot.py:7175
-msgid "Change the MusicBot's nickname."
-msgstr "更改 MusicBot 的昵称。"
+msgid "Change the DJ-Roomba's nickname."
+msgstr "更改 DJ-Roomba 的昵称。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:7189
@@ -2184,10 +2184,10 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/bot.py:7335
 msgid ""
-"Change MusicBot's avatar.\n"
+"Change DJ-Roomba's avatar.\n"
 "Attaching a file and omitting the url parameter also works.\n"
 msgstr ""
-"更改 MusicBot 头像。\n"
+"更改 DJ-Roomba 头像。\n"
 "附加一个文件并省略URL参数也可以工作。\n"
 
 #. Used by: CommandError
@@ -2210,8 +2210,8 @@ msgstr "更改了机器人头像。"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7372
-msgid "Force MusicBot to disconnect from the discord server."
-msgstr "强制MusicBot断开与 Discord 服务器的连接。"
+msgid "Force DJ-Roomba to disconnect from the discord server."
+msgstr "强制DJ-Roomba断开与 Discord 服务器的连接。"
 
 #. Used by: _D
 #: musicbot/bot.py:7383
@@ -2248,8 +2248,8 @@ msgstr "    完全重启，但尝试在重启前更新Pip包。\n"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7416
-msgid "    Full restart, but update MusicBot source code with git first.\n"
-msgstr "    完全重启，但先更新 MusicBot 源代码使用 git 。\n"
+msgid "    Full restart, but update DJ-Roomba source code with git first.\n"
+msgstr "    完全重启，但先更新 DJ-Roomba 源代码使用 git 。\n"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7418
@@ -2306,8 +2306,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/bot.py:7503
-msgid "Disconnect from all voice channels and close the MusicBot process."
-msgstr "断开所有语音频道并关闭 MusicBot 进程。"
+msgid "Disconnect from all voice channels and close the DJ-Roomba process."
+msgstr "断开所有语音频道并关闭 DJ-Roomba 进程。"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7529
@@ -2488,13 +2488,13 @@ msgstr "没有找到依赖关系的更新。"
 
 #. Used by: _D
 #: musicbot/bot.py:7977
-msgid "There are updates for MusicBot available for download."
-msgstr "MusicBot有可用下载的更新。"
+msgid "There are updates for DJ-Roomba available for download."
+msgstr "DJ-Roomba有可用下载的更新。"
 
 #. Used by: _D
 #: musicbot/bot.py:7979
-msgid "MusicBot is totally up-to-date!"
-msgstr "MusicBot 完全是最新版本！"
+msgid "DJ-Roomba is totally up-to-date!"
+msgstr "DJ-Roomba 完全是最新版本！"
 
 #. Used by: _D
 #: musicbot/bot.py:7983
@@ -2511,7 +2511,7 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/bot.py:7997
-msgid "Displays the MusicBot uptime, or time since last start / restart."
+msgid "Displays the DJ-Roomba uptime, or time since last start / restart."
 msgstr "显示上次启动/重启后的音乐机器人时机。"
 
 #. Used by: _D
@@ -2533,8 +2533,8 @@ msgstr "没有语音客户端连接。\n"
 
 #. Used by: _Dd
 #: musicbot/bot.py:8067
-msgid "Display API latency and Voice latency if MusicBot is connected."
-msgstr "如果MusicBot 已连接，则显示 API 延迟和语音延迟。"
+msgid "Display API latency and Voice latency if DJ-Roomba is connected."
+msgstr "如果DJ-Roomba 已连接，则显示 API 延迟和语音延迟。"
 
 #. TRANSLATORS: short for automatic, displayed when voice region is not
 #. selected.
@@ -2551,8 +2551,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/bot.py:8096
-msgid "Display MusicBot version number in the chat."
-msgstr "在聊天中显示 MusicBot 版本号。"
+msgid "Display DJ-Roomba version number in the chat."
+msgstr "在聊天中显示 DJ-Roomba 版本号。"
 
 #. Used by: _D
 #: musicbot/bot.py:8104
@@ -2730,12 +2730,12 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:165
 msgid ""
-"Provide your own Spotify Client ID to enable MusicBot to interact with Spotify API.\n"
-"MusicBot will try to use the web player API (guest mode) if nothing is set here.\n"
+"Provide your own Spotify Client ID to enable DJ-Roomba to interact with Spotify API.\n"
+"DJ-Roomba will try to use the web player API (guest mode) if nothing is set here.\n"
 "Using your own API credentials grants higher usage limits than guest mode."
 msgstr ""
-"提供您自己的 Spotify 客户端 ID以启用 MusicBot 与 Spotify API 交互。\n"
-"MusicBot 将尝试使用Web 播放器 API (访客模式)，如果这里没有设置任何内容。\n"
+"提供您自己的 Spotify 客户端 ID以启用 DJ-Roomba 与 Spotify API 交互。\n"
+"DJ-Roomba 将尝试使用Web 播放器 API (访客模式)，如果这里没有设置任何内容。\n"
 "使用您自己的 API 凭据给出了高于客人模式的使用限制。"
 
 #. Used by: _Dd
@@ -2780,10 +2780,10 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:237
 msgid ""
-"Command prefix is how all MusicBot commands must be started in Discord messages.\n"
+"Command prefix is how all DJ-Roomba commands must be started in Discord messages.\n"
 "E.g., if you set this to * the play command is trigger by *play ..."
 msgstr ""
-"命令前缀是如何在 Discord 消息中启动所有 MusicBot 命令。\n"
+"命令前缀是如何在 Discord 消息中启动所有 DJ-Roomba 命令。\n"
 "例如，如果您将其设置为 * 播放命令会通过*播放触发..."
 
 #. Used by: _Dd
@@ -2796,12 +2796,12 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:260
 msgid ""
-"ID numbers for text channels that MusicBot should exclusively use for commands.\n"
+"ID numbers for text channels that DJ-Roomba should exclusively use for commands.\n"
 "This can contain IDs for channels in multiple servers.\n"
 "Use spaces to separate multiple IDs.\n"
 "All channels are used if this is not set."
 msgstr ""
-"MusicBot 应该专用于命令的文本频道ID。\n"
+"DJ-Roomba 应该专用于命令的文本频道ID。\n"
 "可以包含多个服务器中的频道ID。\n"
 "使用空格分隔多个ID。\n"
 "如果没有设置，所有频道都会被使用。"
@@ -2825,9 +2825,9 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:311
 msgid ""
-"MusicBot will try to send Now Playing notices directly to the member who "
+"DJ-Roomba will try to send Now Playing notices directly to the member who "
 "requested the song instead of posting in a server channel."
-msgstr "MusicBot 将尝试直接向请求歌曲而不是在服务器频道发布消息的会员发送播放通知。"
+msgstr "DJ-Roomba 将尝试直接向请求歌曲而不是在服务器频道发布消息的会员发送播放通知。"
 
 #. Used by: _Dd
 #: musicbot/config.py:321
@@ -2837,16 +2837,16 @@ msgstr "禁用正在播放通过自动播放列表播放的歌曲。"
 #. Used by: _Dd
 #: musicbot/config.py:331
 msgid ""
-"Forces MusicBot to use a specific channel to send now playing messages.\n"
+"Forces DJ-Roomba to use a specific channel to send now playing messages.\n"
 "Only one text channel ID can be used per server."
 msgstr ""
-"强制MusicBot 使用特定频道发送正在播放的消息。\n"
+"强制DJ-Roomba 使用特定频道发送正在播放的消息。\n"
 "每个服务器只能使用一个文本频道ID。"
 
 #. Used by: _Dd
 #: musicbot/config.py:341
-msgid "MusicBot will automatically delete Now Playing messages."
-msgstr "MusicBot 将自动删除正在播放的消息。"
+msgid "DJ-Roomba will automatically delete Now Playing messages."
+msgstr "DJ-Roomba 将自动删除正在播放的消息。"
 
 #. Used by: _Dd
 #: musicbot/config.py:472
@@ -2858,12 +2858,12 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:483
 msgid ""
-"Sets the default speed MusicBot will play songs at.\n"
+"Sets the default speed DJ-Roomba will play songs at.\n"
 "Must be a value from 0.5 to 100.0 for ffmpeg to use it.\n"
 "A value of 1 is normal playback speed.\n"
 "Note: Streamed media does not support speed adjustments."
 msgstr ""
-"设置默认的速度 MusicBot 将播放歌曲。\n"
+"设置默认的速度 DJ-Roomba 将播放歌曲。\n"
 "必须是 0.5到 100.0 的一个值来使用 ffmpeg 。\n"
 "值为1是正常播放速度。\n"
 "注意：流媒体不支持速度调整。"
@@ -2890,8 +2890,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/config.py:750
-msgid "Allow MusicBot to keep downloaded media, or delete it right away."
-msgstr "允许 MusicBot 保存下载的媒体，或立即删除。"
+msgid "Allow DJ-Roomba to keep downloaded media, or delete it right away."
+msgstr "允许 DJ-Roomba 保存下载的媒体，或立即删除。"
 
 #. TRANSLATORS: SaveVideos is not translated.
 #. Used by: _Dd
@@ -2931,9 +2931,9 @@ msgstr "如果机器人启动时他们在一个可访问的语音频道中，自
 #. Used by: _Dd
 #: musicbot/config.py:657
 msgid ""
-"Enable MusicBot to automatically play music from the auto playlist when the "
-"queue is empty."
-msgstr "启用 MusicBot 在队列为空时自动播放播放列表中的音乐。"
+"Enable DJ-Roomba to automatically play music from the auto playlist when the"
+" queue is empty."
+msgstr "启用 DJ-Roomba 在队列为空时自动播放播放列表中的音乐。"
 
 #. Used by: _Dd
 #: musicbot/config.py:666
@@ -2959,10 +2959,10 @@ msgstr "从自动播放列表中删除歌曲，如果在歌曲块列表中找到
 #. Used by: _Dd
 #: musicbot/config.py:361
 msgid ""
-"Allow MusicBot to automatically delete messages it sends, after a delay.\n"
+"Allow DJ-Roomba to automatically delete messages it sends, after a delay.\n"
 "Delay period is controlled by DeleteDelayShort and DeleteDelayLong."
 msgstr ""
-"允许 MusicBot 在延迟后自动删除它发送的消息。\n"
+"允许 DJ-Roomba 在延迟后自动删除它发送的消息。\n"
 "延迟时间由DeleteDelayShort 和 DeleteDelayLong控制。"
 
 #. Used by: _Dd
@@ -2991,17 +2991,17 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:551
 msgid ""
-"Allow MusicBot to save the song queue, so queued songs will survive "
+"Allow DJ-Roomba to save the song queue, so queued songs will survive "
 "restarts."
-msgstr "允许 MusicBot 保存歌曲队列，所以队列中的歌曲将继续重启。"
+msgstr "允许 DJ-Roomba 保存歌曲队列，所以队列中的歌曲将继续重启。"
 
 #. Used by: _Dd
 #: musicbot/config.py:561
 msgid ""
-"Enable MusicBot to download the next song in the queue while a song is playing.\n"
+"Enable DJ-Roomba to download the next song in the queue while a song is playing.\n"
 "Currently this option does not apply to auto playlist or songs added to an empty queue."
 msgstr ""
-"在播放歌曲时启用 MusicBot 下载队列中的下一首歌曲。\n"
+"在播放歌曲时启用 DJ-Roomba 下载队列中的下一首歌曲。\n"
 "目前此选项不适用于自动播放列表或添加到空队列的歌曲。"
 
 #. Used by: _Dd
@@ -3031,9 +3031,9 @@ msgstr "如果启用，状态信息将报告暂停玩家的信息。"
 #. Used by: _Dd
 #: musicbot/config.py:834
 msgid ""
-"If enabled, MusicBot will save the track title to:  data/[Server "
+"If enabled, DJ-Roomba will save the track title to:  data/[Server "
 "ID]/current.txt"
-msgstr "如果启用，MusicBot 将保存曲目标题到：data/[Server ID]/current.txt"
+msgstr "如果启用，DJ-Roomba 将保存曲目标题到：data/[Server ID]/current.txt"
 
 #. Used by: _Dd
 #: musicbot/config.py:521
@@ -3051,8 +3051,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/config.py:401
-msgid "Allow MusicBot to format its messages as embeds."
-msgstr "允许 MusicBot 将其消息格式化为嵌入板块。"
+msgid "Allow DJ-Roomba to format its messages as embeds."
+msgstr "允许 DJ-Roomba 将其消息格式化为嵌入板块。"
 
 #. Used by: _Dd
 #: musicbot/config.py:450
@@ -3064,14 +3064,14 @@ msgstr "使用 q 命令列出队列时每页显示的条目数。"
 #. Used by: _Dd
 #: musicbot/config.py:725
 msgid ""
-"Enable MusicBot to automatically remove unplayable entries from the auto "
+"Enable DJ-Roomba to automatically remove unplayable entries from the auto "
 "playlist."
-msgstr "启用 MusicBot 自动从自动播放列表中删除不可播放的条目。"
+msgstr "启用 DJ-Roomba 自动从自动播放列表中删除不可播放的条目。"
 
 #. Used by: _Dd
 #: musicbot/config.py:843
-msgid "Display MusicBot config settings in the logs at startup."
-msgstr "启动时在日志中显示 MusicBot 配置设置。"
+msgid "Display DJ-Roomba config settings in the logs at startup."
+msgstr "启动时在日志中显示 DJ-Roomba 配置设置。"
 
 #. TRANSLATORS: InstaSkip should not be translated.
 #. Used by: _Dd
@@ -3084,16 +3084,16 @@ msgstr "启用 InstaSkip 权限的用户跳过投票并强制跳过操作。"
 #. Used by: _Dd
 #: musicbot/config.py:852
 msgid ""
-"If enabled, MusicBot will leave servers if the owner is not in their member "
-"list."
-msgstr "如果启用，MusicBot将离开服务器，如果所有者不在其会员列表中。"
+"If enabled, DJ-Roomba will leave servers if the owner is not in their member"
+" list."
+msgstr "如果启用，DJ-Roomba将离开服务器，如果所有者不在其会员列表中。"
 
 #. Used by: _Dd
 #: musicbot/config.py:285
 msgid ""
-"If enabled, MusicBot will allow commands to have multiple names using data "
+"If enabled, DJ-Roomba will allow commands to have multiple names using data "
 "in:  config/aliases.json"
-msgstr "如果启用，MusicBot将允许命令使用多个名字：config/aliases.json"
+msgstr "如果启用，DJ-Roomba将允许命令使用多个名字：config/aliases.json"
 
 #. Used by: _Dd
 #: musicbot/config.py:410
@@ -3110,17 +3110,17 @@ msgstr "完全移除嵌套页脚。"
 #. Used by: _Dd
 #: musicbot/config.py:862
 msgid ""
-"MusicBot will automatically deafen itself when entering a voice channel."
-msgstr "当进入语音频道时，MusicBot 将自动自失效。"
+"DJ-Roomba will automatically deafen itself when entering a voice channel."
+msgstr "当进入语音频道时，DJ-Roomba 将自动自失效。"
 
 #. Used by: _Dd
 #: musicbot/config.py:873
 msgid ""
-"If enabled, MusicBot will leave a voice channel when no users are listening,\n"
+"If enabled, DJ-Roomba will leave a voice channel when no users are listening,\n"
 "after waiting for a period set in LeaveInactiveVCTimeOut option.\n"
 "Listeners are channel members, excluding bots, who are not deafened."
 msgstr ""
-"如果启用，MusicBot将在没有用户正在聆听时离开语音频道，\n"
+"如果启用，DJ-Roomba将在没有用户正在聆听时离开语音频道，\n"
 "等待在LeaveInactiveVCTimeOut 选项中设置的时间段。\n"
 "监听器是频道成员，但不包括机器人，他们没有耳聋。"
 
@@ -3136,9 +3136,9 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:896
 msgid ""
-"If enabled, MusicBot will leave the channel immediately when the song queue "
-"is empty."
-msgstr "如果启用，MusicBot 将在歌曲队列为空时立即离开频道。"
+"If enabled, DJ-Roomba will leave the channel immediately when the song queue"
+" is empty."
+msgstr "如果启用，DJ-Roomba 将在歌曲队列为空时立即离开频道。"
 
 #. Used by: _Dd
 #: musicbot/config.py:906
@@ -3169,28 +3169,28 @@ msgstr "设置在没有指定号码的情况下使用搜索命令获取搜索结
 #. Used by: _Dd
 #: musicbot/config.py:297
 msgid ""
-"Allow MusicBot to save a per-server command prefix, and enables the "
+"Allow DJ-Roomba to save a per-server command prefix, and enables the "
 "setprefix command."
-msgstr "允许 MusicBot 保存每个服务器的命令前缀，并启用 setprefix 命令。"
+msgstr "允许 DJ-Roomba 保存每个服务器的命令前缀，并启用 setprefix 命令。"
 
 #. Used by: _Dd
 #: musicbot/config.py:583
 msgid ""
-"If enabled and multiple members are adding songs, MusicBot will organize "
+"If enabled and multiple members are adding songs, DJ-Roomba will organize "
 "playback for one song per member."
-msgstr "如果启用，多个成员正在添加歌曲，MusicBot将为每个成员组织播放一首歌曲。"
+msgstr "如果启用，多个成员正在添加歌曲，DJ-Roomba将为每个成员组织播放一首歌曲。"
 
 #. Used by: _Dd
 #: musicbot/config.py:918
 msgid ""
-"Allow MusicBot to use timed pings to detect network outage and availability.\n"
+"Allow DJ-Roomba to use timed pings to detect network outage and availability.\n"
 "This may be useful if you keep the bot joined to a channel or playing music 24/7.\n"
-"MusicBot must be restarted to enable network testing.\n"
+"DJ-Roomba must be restarted to enable network testing.\n"
 "By default this is disabled."
 msgstr ""
-"允许 MusicBot 使用定时pings 检测网络停电和可用性。\n"
+"允许 DJ-Roomba 使用定时pings 检测网络停电和可用性。\n"
 "如果您保持机器人加入频道或播放音乐24/7，这可能是有用的。\n"
-"MusicBot 必须重启才能启用网络测试。\n"
+"DJ-Roomba 必须重启才能启用网络测试。\n"
 "默认情况下已禁用。"
 
 #. Used by: _Dd
@@ -3221,8 +3221,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/config.py:607
-msgid "Allow MusicBot to automatically unpause when play commands are used."
-msgstr "允许 MusicBot 在使用播放命令时自动取消暂停。"
+msgid "Allow DJ-Roomba to automatically unpause when play commands are used."
+msgstr "允许 DJ-Roomba 在使用播放命令时自动取消暂停。"
 
 #. Used by: _Dd
 #: musicbot/config.py:940
@@ -3422,7 +3422,7 @@ msgid ""
 "  %(raw_error)s\n"
 "\n"
 "Solution:\n"
-"  Verify the config folder and files exist and can be read by MusicBot."
+"  Verify the config folder and files exist and can be read by DJ-Roomba."
 msgstr ""
 "定位配置时出错。\n"
 "\n"
@@ -3431,7 +3431,7 @@ msgstr ""
 "  %(raw_error)s\n"
 "\n"
 "解决方案：\n"
-"  验证配置文件夹和文件存在并且可以通过 MusicBot 读取。"
+"  验证配置文件夹和文件存在并且可以通过 DJ-Roomba 读取。"
 
 #. Used by: HelpfulError
 #: musicbot/config.py:1419
@@ -3833,16 +3833,6 @@ msgstr ""
 #: musicbot/bot.py:5273
 msgid ""
 "There is nothing currently playing. Play something with a play command."
-msgstr ""
-
-#. Used by: _Dd
-#: musicbot/bot.py:5800
-msgid "    Remove an alias with the given name.\n"
-msgstr ""
-
-#. Used by: _Dd
-#: musicbot/bot.py:5803
-msgid "    Reload or save aliases from/to the config file.\n"
 msgstr ""
 
 #. Used by: _Dd
@@ -4283,11 +4273,11 @@ msgstr ""
 #~ "%(names)s"
 #~ msgstr ""
 
-#~ msgid "    Remove an alias with the given name."
-#~ msgstr "    删除给定名称的别名。"
+#~ msgid "    Remove an alias with the given name.\n"
+#~ msgstr "    删除给定名称的别名。\n"
 
-#~ msgid "    Reload or save aliases from/to the config file."
-#~ msgstr "    从配置文件重新加载或保存别名。"
+#~ msgid "    Reload or save aliases from/to the config file.\n"
+#~ msgstr "    从配置文件重新加载或保存别名。\n"
 
 #~ msgid ""
 #~ "Command used for testing. It prints a list of commands which can be verified"

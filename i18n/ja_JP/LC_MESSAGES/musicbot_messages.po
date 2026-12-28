@@ -45,39 +45,39 @@ msgstr "ボイスチャンネルでない場合、このコマンドは使用で
 #. Used by: PermissionsError
 #: musicbot/bot.py:760
 #, python-format
-msgid "MusicBot does not have permission to Connect in channel:  `%(name)s`"
-msgstr "MusicBotにチャンネルで接続する権限がありません: `%(name)s`"
+msgid "DJ-Roomba does not have permission to Connect in channel:  `%(name)s`"
+msgstr "DJ-Roombaにチャンネルで接続する権限がありません: `%(name)s`"
 
 #. Used by: PermissionsError
 #: musicbot/bot.py:769
 #, python-format
-msgid "MusicBot does not have permission to Speak in channel:  `%(name)s`"
-msgstr "MusicBotにチャンネルで話す権限がありません: `%(name)s`"
+msgid "DJ-Roomba does not have permission to Speak in channel:  `%(name)s`"
+msgstr "DJ-Roombaにチャンネルで話す権限がありません: `%(name)s`"
 
 #. Used by: CommandError
 #: musicbot/bot.py:802
 msgid ""
-"MusicBot could not connect to the channel.\n"
+"DJ-Roomba could not connect to the channel.\n"
 "Try again later, or restart the bot if this continues."
 msgstr ""
-"MusicBot がチャンネルに接続できませんでした。\n"
+"DJ-Roomba がチャンネルに接続できませんでした。\n"
 "後でもう一度試すか、続行するとボットを再起動してください。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:826
 msgid ""
-"MusicBot connection to voice was cancelled. This is odd. Maybe restart?"
-msgstr "ボイスチャットへのMusicBot接続がキャンセルされました。これは奇妙です。再起動しますか？"
+"DJ-Roomba connection to voice was cancelled. This is odd. Maybe restart?"
+msgstr "ボイスチャットへのDJ-Roomba接続がキャンセルされました。これは奇妙です。再起動しますか？"
 
 #. Used by: PermissionsError
 #: musicbot/bot.py:837
-msgid "MusicBot does not have permission to speak."
-msgstr "MusicBot には話す権限がありません。"
+msgid "DJ-Roomba does not have permission to speak."
+msgstr "DJ-Roomba には話す権限がありません。"
 
 #. Used by: MusicbotException
 #: musicbot/bot.py:841
-msgid "MusicBot could not request to speak."
-msgstr "MusicBot は話すことができませんでした。"
+msgid "DJ-Roomba could not request to speak."
+msgstr "DJ-Roomba は話すことができませんでした。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:1013
@@ -1018,8 +1018,8 @@ msgstr "曲がキューに追加されていません! playコマンドで何か
 
 #. Used by: _Dd
 #: musicbot/bot.py:5060
-msgid "Tell MusicBot to join the channel you're in."
-msgstr "あなたのチャンネルに参加するようMusicBotに伝えてください。"
+msgid "Tell DJ-Roomba to join the channel you're in."
+msgstr "あなたのチャンネルに参加するようDJ-Roombaに伝えてください。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:5083
@@ -1034,8 +1034,8 @@ msgstr "`%(channel)s に接続しました`"
 
 #. Used by: _Dd
 #: musicbot/bot.py:5124
-msgid "Makes MusicBot follow a user when they change channels in a server.\n"
-msgstr "MusicBotがサーバー内のチャンネルを変更したときにユーザーに従うようにします。\n"
+msgid "Makes DJ-Roomba follow a user when they change channels in a server.\n"
+msgstr "DJ-Roombaがサーバー内のチャンネルを変更したときにユーザーに従うようにします。\n"
 
 #. Used by: _D
 #: musicbot/bot.py:5147
@@ -2176,8 +2176,8 @@ msgstr "ボットのユーザー名を `%(name)s` に設定します。"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7175
-msgid "Change the MusicBot's nickname."
-msgstr "MusicBotのニックネームを変更します。"
+msgid "Change the DJ-Roomba's nickname."
+msgstr "DJ-Roombaのニックネームを変更します。"
 
 #. Used by: CommandError
 #: musicbot/bot.py:7189
@@ -2309,10 +2309,10 @@ msgstr "このサーバーの言語がリセットされました: `%(locale)s`"
 #. Used by: _Dd
 #: musicbot/bot.py:7335
 msgid ""
-"Change MusicBot's avatar.\n"
+"Change DJ-Roomba's avatar.\n"
 "Attaching a file and omitting the url parameter also works.\n"
 msgstr ""
-"MusicBotのアバターを変更します。\n"
+"DJ-Roombaのアバターを変更します。\n"
 "ファイルを添付してURLパラメータを省略することもできます。\n"
 
 #. Used by: CommandError
@@ -2337,8 +2337,8 @@ msgstr "ボットのアバターを変更しました。"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7372
-msgid "Force MusicBot to disconnect from the discord server."
-msgstr "MusicBotを強制的にDiscordサーバーから切断します。"
+msgid "Force DJ-Roomba to disconnect from the discord server."
+msgstr "DJ-Roombaを強制的にDiscordサーバーから切断します。"
 
 #. Used by: _D
 #: musicbot/bot.py:7383
@@ -2375,8 +2375,8 @@ msgstr "    完全な再起動ですが、再起動前に pip パッケージを
 
 #. Used by: _Dd
 #: musicbot/bot.py:7416
-msgid "    Full restart, but update MusicBot source code with git first.\n"
-msgstr "    完全に再起動しますが、最初にGitでMusicBotのソースコードをアップデートしてください。\n"
+msgid "    Full restart, but update DJ-Roomba source code with git first.\n"
+msgstr "    完全に再起動しますが、最初にGitでDJ-Roombaのソースコードをアップデートしてください。\n"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7418
@@ -2433,8 +2433,8 @@ msgstr "%(emoji)s はすべてをアップグレードしてボットを再起�
 
 #. Used by: _Dd
 #: musicbot/bot.py:7503
-msgid "Disconnect from all voice channels and close the MusicBot process."
-msgstr "すべてのボイスチャンネルから切断し、MusicBotプロセスを閉じます。"
+msgid "Disconnect from all voice channels and close the DJ-Roomba process."
+msgstr "すべてのボイスチャンネルから切断し、DJ-Roombaプロセスを閉じます。"
 
 #. Used by: _Dd
 #: musicbot/bot.py:7529
@@ -2444,10 +2444,10 @@ msgstr "   Discordサーバー名またはサーバーIDを指定したままに
 #. Used by: _Dd
 #: musicbot/bot.py:7533
 msgid ""
-"Force MusicBot to leave the given Discord server.\n"
+"Force DJ-Roomba to leave the given Discord server.\n"
 "Names are case-sensitive, so using an ID number is more reliable.\n"
 msgstr ""
-"MusicBotに指定したDiscordサーバーから強制的に退出させます。\n"
+"DJ-Roombaに指定したDiscordサーバーから強制的に退出させます。\n"
 "名前は大文字と小文字を区別しますので、ID番号を使用する方が信頼性が高くなります。\n"
 
 #. Used by: CommandError
@@ -2477,10 +2477,10 @@ msgstr "ギルドを退出: `%(name)s` (Owner: `%(owner)s`, ID: `%(id)s`)"
 #: musicbot/bot.py:7610
 msgid ""
 "This command issues a log at level CRITICAL, but does nothing else.\n"
-"Can be used to manually pinpoint events in the MusicBot log file.\n"
+"Can be used to manually pinpoint events in the DJ-Roomba log file.\n"
 msgstr ""
 "このコマンドはレベルCRITICALでログを発行しますが、それ以外は何もしません。\n"
-"MusicBotログファイルのイベントを手動で特定するために使用できます。\n"
+"DJ-Roombaログファイルのイベントを手動で特定するために使用できます。\n"
 
 #. Used by: _D
 #: musicbot/bot.py:7621
@@ -2585,9 +2585,9 @@ msgstr "要求されたINIファイルをディスクに保存しました。確
 #. Used by: _Dd
 #: musicbot/bot.py:7862
 msgid ""
-"Display the current bot version and check for updates to MusicBot or "
+"Display the current bot version and check for updates to DJ-Roomba or "
 "dependencies.\n"
-msgstr "現在のボットバージョンを表示し、MusicBotまたは依存関係の更新を確認します。\n"
+msgstr "現在のボットバージョンを表示し、DJ-Roombaまたは依存関係の更新を確認します。\n"
 
 #. Used by: CommandError
 #: musicbot/bot.py:7886
@@ -2624,13 +2624,13 @@ msgstr "依存関係の更新は見つかりません。"
 
 #. Used by: _D
 #: musicbot/bot.py:7977
-msgid "There are updates for MusicBot available for download."
-msgstr "MusicBotのアップデートがダウンロードできます。"
+msgid "There are updates for DJ-Roomba available for download."
+msgstr "DJ-Roombaのアップデートがダウンロードできます。"
 
 #. Used by: _D
 #: musicbot/bot.py:7979
-msgid "MusicBot is totally up-to-date!"
-msgstr "MusicBotは完全に最新です！"
+msgid "DJ-Roomba is totally up-to-date!"
+msgstr "DJ-Roombaは完全に最新です！"
 
 #. Used by: _D
 #: musicbot/bot.py:7983
@@ -2654,8 +2654,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/bot.py:7997
-msgid "Displays the MusicBot uptime, or time since last start / restart."
-msgstr "MusicBotの起動時間、または前回の起動/再起動からの時間を表示します。"
+msgid "Displays the DJ-Roomba uptime, or time since last start / restart."
+msgstr "DJ-Roombaの起動時間、または前回の起動/再起動からの時間を表示します。"
 
 #. Used by: _D
 #: musicbot/bot.py:8012
@@ -2676,8 +2676,8 @@ msgstr "音声クライアントが接続されていません。\n"
 
 #. Used by: _Dd
 #: musicbot/bot.py:8067
-msgid "Display API latency and Voice latency if MusicBot is connected."
-msgstr "MusicBotが接続されている場合は、APIレイテンシーと音声レイテンシーを表示します。"
+msgid "Display API latency and Voice latency if DJ-Roomba is connected."
+msgstr "DJ-Roombaが接続されている場合は、APIレイテンシーと音声レイテンシーを表示します。"
 
 #. TRANSLATORS: short for automatic, displayed when voice region is not
 #. selected.
@@ -2694,8 +2694,8 @@ msgstr "**API Latency:** `%(delay).0f ms`%(voice)s"
 
 #. Used by: _Dd
 #: musicbot/bot.py:8096
-msgid "Display MusicBot version number in the chat."
-msgstr "チャットで MusicBot のバージョン番号を表示します。"
+msgid "Display DJ-Roomba version number in the chat."
+msgstr "チャットで DJ-Roomba のバージョン番号を表示します。"
 
 #. Used by: _D
 #: musicbot/bot.py:8104
@@ -2867,11 +2867,11 @@ msgstr "Botの所有者が見つからなかったため、%(guild)sを残しま
 #. Used by: _Dd
 #: musicbot/config.py:128
 msgid ""
-"Set the log verbosity of MusicBot. Normally this should be set to INFO.\n"
+"Set the log verbosity of DJ-Roomba. Normally this should be set to INFO.\n"
 "It can be set to one of the following:\n"
 " CRITICAL, ERROR, WARNING, INFO, DEBUG, VOICEDEBUG, FFMPEG, NOISY, or EVERYTHING"
 msgstr ""
-"MusicBotのログ詳細度を設定します。通常、これはINFOに設定する必要があります。\n"
+"DJ-Roombaのログ詳細度を設定します。通常、これはINFOに設定する必要があります。\n"
 "以下のいずれかに設定できます:\n"
 " CRITICAL, ERROR, WARNING, INFO, DEBUG, VOICEDUG, FFMPEG, NOISY,"
 
@@ -2897,10 +2897,10 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:177
 msgid ""
-"Provide your Spotify Client Secret to enable MusicBot to interact with Spotify API.\n"
+"Provide your Spotify Client Secret to enable DJ-Roomba to interact with Spotify API.\n"
 "This is required if you set the Spotify_ClientID option above."
 msgstr ""
-"MusicBotがSpotify APIとやり取りできるようにするには、Spotifyはクライアントシークレットを提供してください。\n"
+"DJ-RoombaがSpotify APIとやり取りできるようにするには、Spotifyはクライアントシークレットを提供してください。\n"
 "上記のSpotify_ClientIDオプションを設定している場合に必要です。"
 
 #. Used by: _Dd
@@ -2923,21 +2923,21 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:222
 msgid ""
-"Discord Member IDs for other bots that MusicBot should not ignore.\n"
+"Discord Member IDs for other bots that DJ-Roomba should not ignore.\n"
 "Use spaces to separate multiple IDs.\n"
 "All bots are ignored by default."
 msgstr ""
-"MusicBotが無視すべきでない他のボットのDiscordメンバーID。\n"
+"DJ-Roombaが無視すべきでない他のボットのDiscordメンバーID。\n"
 "複数のIDを区切るにはスペースを使用してください。\n"
 "デフォルトではすべてのボットは無視されます。"
 
 #. Used by: _Dd
 #: musicbot/config.py:237
 msgid ""
-"Command prefix is how all MusicBot commands must be started in Discord messages.\n"
+"Command prefix is how all DJ-Roomba commands must be started in Discord messages.\n"
 "E.g., if you set this to * the play command is trigger by *play ..."
 msgstr ""
-"コマンドプレフィックスは、MusicBotのすべてのコマンドをDiscordメッセージで開始する必要がある方法です。\n"
+"コマンドプレフィックスは、DJ-RoombaのすべてのコマンドをDiscordメッセージで開始する必要がある方法です。\n"
 "例えば、これを * に設定すると、再生コマンドは *play によってトリガーされます。"
 
 #. Used by: _Dd
@@ -2968,19 +2968,19 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:739
 msgid ""
-"A list of Voice Channel IDs that MusicBot should automatically join on start up.\n"
+"A list of Voice Channel IDs that DJ-Roomba should automatically join on start up.\n"
 "Use spaces to separate multiple IDs."
 msgstr ""
-"MusicBotが起動時に自動的に参加するボイスチャンネルIDの一覧です。\n"
+"DJ-Roombaが起動時に自動的に参加するボイスチャンネルIDの一覧です。\n"
 "複数のIDを区切るにはスペースを使用してください。"
 
 #. Used by: _Dd
 #: musicbot/config.py:311
 msgid ""
-"MusicBot will try to send Now Playing notices directly to the member who "
+"DJ-Roomba will try to send Now Playing notices directly to the member who "
 "requested the song instead of posting in a server channel."
 msgstr ""
-"MusicBot は Now Playing の通知をサーバーチャンネルに投稿する代わりに、曲をリクエストしたメンバーに直接送信しようとします。"
+"DJ-Roomba は Now Playing の通知をサーバーチャンネルに投稿する代わりに、曲をリクエストしたメンバーに直接送信しようとします。"
 
 #. Used by: _Dd
 #: musicbot/config.py:321
@@ -2990,35 +2990,35 @@ msgstr "自動プレイリスト経由で再生された曲のメッセージを
 #. Used by: _Dd
 #: musicbot/config.py:331
 msgid ""
-"Forces MusicBot to use a specific channel to send now playing messages.\n"
+"Forces DJ-Roomba to use a specific channel to send now playing messages.\n"
 "Only one text channel ID can be used per server."
 msgstr ""
-"MusicBot が特定のチャンネルを使用してメッセージを送信するよう強制します。\n"
+"DJ-Roomba が特定のチャンネルを使用してメッセージを送信するよう強制します。\n"
 "サーバーごとに使用できるテキストチャンネル ID は 1 つだけです。"
 
 #. Used by: _Dd
 #: musicbot/config.py:341
-msgid "MusicBot will automatically delete Now Playing messages."
-msgstr "MusicBotは自動的に「再生中」メッセージを削除します。"
+msgid "DJ-Roomba will automatically delete Now Playing messages."
+msgstr "DJ-Roombaは自動的に「再生中」メッセージを削除します。"
 
 #. Used by: _Dd
 #: musicbot/config.py:472
 msgid ""
-"Sets the default volume level MusicBot will play songs at.\n"
+"Sets the default volume level DJ-Roomba will play songs at.\n"
 "You can use any value from 0 to 1, or 0% to 100% volume."
 msgstr ""
-"MusicBotが曲を再生するデフォルトの音量レベルを設定します。\n"
+"DJ-Roombaが曲を再生するデフォルトの音量レベルを設定します。\n"
 "00から1までの任意の値、または0named@@1までのボリュームを使用できます。"
 
 #. Used by: _Dd
 #: musicbot/config.py:483
 msgid ""
-"Sets the default speed MusicBot will play songs at.\n"
+"Sets the default speed DJ-Roomba will play songs at.\n"
 "Must be a value from 0.5 to 100.0 for ffmpeg to use it.\n"
 "A value of 1 is normal playback speed.\n"
 "Note: Streamed media does not support speed adjustments."
 msgstr ""
-"MusicBot が曲を再生するデフォルトの速度を設定します。format@@0 ffmpegを使用するには0.5〜100.0の値である必要があります。\n"
+"DJ-Roomba が曲を再生するデフォルトの速度を設定します。format@@0 ffmpegを使用するには0.5〜100.0の値である必要があります。\n"
 "\n"
 "1の値は通常の再生速度です。\n"
 "注: ストリーミングメディアはスピード調整をサポートしていません。"
@@ -3042,8 +3042,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/config.py:750
-msgid "Allow MusicBot to keep downloaded media, or delete it right away."
-msgstr "MusicBot がダウンロードしたメディアを保存したり、すぐに削除したりできます。"
+msgid "Allow DJ-Roomba to keep downloaded media, or delete it right away."
+msgstr "DJ-Roomba がダウンロードしたメディアを保存したり、すぐに削除したりできます。"
 
 #. TRANSLATORS: SaveVideos is not translated.
 #. Used by: _Dd
@@ -3083,9 +3083,9 @@ msgstr "ボットの起動時にアクセス可能な音声チャンネルにい
 #. Used by: _Dd
 #: musicbot/config.py:657
 msgid ""
-"Enable MusicBot to automatically play music from the auto playlist when the "
-"queue is empty."
-msgstr "キューが空の場合、自動プレイリストから音楽を自動再生するには、MusicBotを有効にします。"
+"Enable DJ-Roomba to automatically play music from the auto playlist when the"
+" queue is empty."
+msgstr "キューが空の場合、自動プレイリストから音楽を自動再生するには、DJ-Roombaを有効にします。"
 
 #. Used by: _Dd
 #: musicbot/config.py:666
@@ -3111,10 +3111,10 @@ msgstr "曲のブロックリストから曲が見つかった場合は、自動
 #. Used by: _Dd
 #: musicbot/config.py:361
 msgid ""
-"Allow MusicBot to automatically delete messages it sends, after a delay.\n"
+"Allow DJ-Roomba to automatically delete messages it sends, after a delay.\n"
 "Delay period is controlled by DeleteDelayShort and DeleteDelayLong."
 msgstr ""
-"Allow MusicBot to automatically delete messages sends, after a delay.\n"
+"Allow DJ-Roomba to automatically delete messages sends, after a delay.\n"
 "Delay period is control by DeleteDelayShort and DeleteDelayLong."
 
 #. Used by: _Dd
@@ -3143,17 +3143,17 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:551
 msgid ""
-"Allow MusicBot to save the song queue, so queued songs will survive "
+"Allow DJ-Roomba to save the song queue, so queued songs will survive "
 "restarts."
-msgstr "MusicBotが曲のキューを保存できるようにします。キューに入った曲は再起動できます。"
+msgstr "DJ-Roombaが曲のキューを保存できるようにします。キューに入った曲は再起動できます。"
 
 #. Used by: _Dd
 #: musicbot/config.py:561
 msgid ""
-"Enable MusicBot to download the next song in the queue while a song is playing.\n"
+"Enable DJ-Roomba to download the next song in the queue while a song is playing.\n"
 "Currently this option does not apply to auto playlist or songs added to an empty queue."
 msgstr ""
-"MusicBotを有効にすると、曲の再生中に次の曲をキューにダウンロードできます。\n"
+"DJ-Roombaを有効にすると、曲の再生中に次の曲をキューにダウンロードできます。\n"
 "現在、このオプションは、空のキューに追加された自動プレイリストや曲には適用されません。"
 
 #. Used by: _Dd
@@ -3183,9 +3183,9 @@ msgstr "有効にすると、ステータスメッセージは一時停止中の
 #. Used by: _Dd
 #: musicbot/config.py:834
 msgid ""
-"If enabled, MusicBot will save the track title to:  data/[Server "
+"If enabled, DJ-Roomba will save the track title to:  data/[Server "
 "ID]/current.txt"
-msgstr "有効にすると、MusicBotはトラックタイトルをdata/[Server ID]/current.txt に保存します。"
+msgstr "有効にすると、DJ-Roombaはトラックタイトルをdata/[Server ID]/current.txt に保存します。"
 
 #. Used by: _Dd
 #: musicbot/config.py:521
@@ -3203,8 +3203,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/config.py:401
-msgid "Allow MusicBot to format its messages as embeds."
-msgstr "MusicBot がメッセージを埋め込み形式にすることを許可します。"
+msgid "Allow DJ-Roomba to format its messages as embeds."
+msgstr "DJ-Roomba がメッセージを埋め込み形式にすることを許可します。"
 
 #. Used by: _Dd
 #: musicbot/config.py:450
@@ -3216,14 +3216,14 @@ msgstr "キューを一覧表示するために q コマンドを使用すると
 #. Used by: _Dd
 #: musicbot/config.py:725
 msgid ""
-"Enable MusicBot to automatically remove unplayable entries from the auto "
+"Enable DJ-Roomba to automatically remove unplayable entries from the auto "
 "playlist."
-msgstr "自動再生リストから再生できないエントリを自動的に削除するには、MusicBotを有効にします。"
+msgstr "自動再生リストから再生できないエントリを自動的に削除するには、DJ-Roombaを有効にします。"
 
 #. Used by: _Dd
 #: musicbot/config.py:843
-msgid "Display MusicBot config settings in the logs at startup."
-msgstr "起動時にログに MusicBot の設定を表示します。"
+msgid "Display DJ-Roomba config settings in the logs at startup."
+msgstr "起動時にログに DJ-Roomba の設定を表示します。"
 
 #. TRANSLATORS: InstaSkip should not be translated.
 #. Used by: _Dd
@@ -3236,24 +3236,24 @@ msgstr "InstaSkip権限を持つユーザーを有効にして、スキップ投
 #. Used by: _Dd
 #: musicbot/config.py:852
 msgid ""
-"If enabled, MusicBot will leave servers if the owner is not in their member "
-"list."
-msgstr "有効にすると、オーナーがメンバーリストに登録されていない場合、MusicBotはサーバーから退出します。"
+"If enabled, DJ-Roomba will leave servers if the owner is not in their member"
+" list."
+msgstr "有効にすると、オーナーがメンバーリストに登録されていない場合、DJ-Roombaはサーバーから退出します。"
 
 #. Used by: _Dd
 #: musicbot/config.py:285
 msgid ""
-"If enabled, MusicBot will allow commands to have multiple names using data "
+"If enabled, DJ-Roomba will allow commands to have multiple names using data "
 "in:  config/aliases.json"
-msgstr "有効にすると、MusicBotはデータを使用して複数の名前を持つコマンドを許可します。config/aliases.json"
+msgstr "有効にすると、DJ-Roombaはデータを使用して複数の名前を持つコマンドを許可します。config/aliases.json"
 
 #. Used by: _Dd
 #: musicbot/config.py:410
 msgid ""
-"Replace MusicBot name/version in embed footer with custom text.\n"
+"Replace DJ-Roomba name/version in embed footer with custom text.\n"
 "Only applied when UseEmbeds is enabled and it is not blank."
 msgstr ""
-"埋め込みフッターのMusicBot名/バージョンをカスタムテキストに置き換えます。\n"
+"埋め込みフッターのDJ-Roomba名/バージョンをカスタムテキストに置き換えます。\n"
 "UseEmbedsが有効で空白でない場合にのみ適用されます。"
 
 #. Used by: _Dd
@@ -3264,8 +3264,8 @@ msgstr "埋め込みからフッターを完全に削除します。"
 #. Used by: _Dd
 #: musicbot/config.py:862
 msgid ""
-"MusicBot will automatically deafen itself when entering a voice channel."
-msgstr "MusicBot は音声チャンネルに入ると自動的に聴覚障害を発生します。"
+"DJ-Roomba will automatically deafen itself when entering a voice channel."
+msgstr "DJ-Roomba は音声チャンネルに入ると自動的に聴覚障害を発生します。"
 
 #. Used by: _Dd
 #: musicbot/config.py:873
@@ -3287,9 +3287,9 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/config.py:896
 msgid ""
-"If enabled, MusicBot will leave the channel immediately when the song queue "
-"is empty."
-msgstr "有効にすると、MusicBotは曲のキューが空の場合、すぐにチャンネルから退出します。"
+"If enabled, DJ-Roomba will leave the channel immediately when the song queue"
+" is empty."
+msgstr "有効にすると、DJ-Roombaは曲のキューが空の場合、すぐにチャンネルから退出します。"
 
 #. Used by: _Dd
 #: musicbot/config.py:906
@@ -3320,16 +3320,16 @@ msgstr "検索コマンドを特定の番号なしで使用する場合に取得
 #. Used by: _Dd
 #: musicbot/config.py:297
 msgid ""
-"Allow MusicBot to save a per-server command prefix, and enables the "
+"Allow DJ-Roomba to save a per-server command prefix, and enables the "
 "setprefix command."
-msgstr "MusicBot がサーバー毎のコマンドプレフィックスを保存できるようにし、setprefix コマンドを有効にします。"
+msgstr "DJ-Roomba がサーバー毎のコマンドプレフィックスを保存できるようにし、setprefix コマンドを有効にします。"
 
 #. Used by: _Dd
 #: musicbot/config.py:583
 msgid ""
-"If enabled and multiple members are adding songs, MusicBot will organize "
+"If enabled and multiple members are adding songs, DJ-Roomba will organize "
 "playback for one song per member."
-msgstr "有効にして複数のメンバーが曲を追加している場合、MusicBotはメンバーごとに1曲の再生を整理します。"
+msgstr "有効にして複数のメンバーが曲を追加している場合、DJ-Roombaはメンバーごとに1曲の再生を整理します。"
 
 #. Used by: _Dd
 #: musicbot/config.py:918
@@ -3344,10 +3344,10 @@ msgstr ""
 #: musicbot/config.py:698
 #, python-format
 msgid ""
-"Enable saving all songs played by MusicBot to a global playlist file:  %(filename)s\n"
+"Enable saving all songs played by DJ-Roomba to a global playlist file:  %(filename)s\n"
 "This will contain all songs from all servers."
 msgstr ""
-"MusicBotで再生されたすべての曲をグローバルプレイリストファイルに保存することを有効にします:  %(filename)s\n"
+"DJ-Roombaで再生されたすべての曲をグローバルプレイリストファイルに保存することを有効にします:  %(filename)s\n"
 "すべてのサーバーのすべての曲が含まれます。"
 
 #. TRANSLATORS:  [Server ID] is a descriptive placeholder, and can be
@@ -3370,8 +3370,8 @@ msgstr ""
 
 #. Used by: _Dd
 #: musicbot/config.py:607
-msgid "Allow MusicBot to automatically unpause when play commands are used."
-msgstr "再生コマンドを使用すると、MusicBotが自動的に一時停止を解除できるようになります。"
+msgid "Allow DJ-Roomba to automatically unpause when play commands are used."
+msgstr "再生コマンドを使用すると、DJ-Roombaが自動的に一時停止を解除できるようになります。"
 
 #. Used by: _Dd
 #: musicbot/config.py:940
@@ -3565,7 +3565,7 @@ msgid ""
 "  %(raw_error)s\n"
 "\n"
 "Solution:\n"
-"  Verify the config folder and files exist and can be read by MusicBot."
+"  Verify the config folder and files exist and can be read by DJ-Roomba."
 msgstr ""
 "設定の場所を特定できませんでした。\n"
 "\n"
@@ -3574,7 +3574,7 @@ msgstr ""
 "  %(raw_error)s\n"
 "\n"
 "ソリューション:\n"
-"  設定フォルダとファイルが存在することを確認し、MusicBotによって読み込まれます。"
+"  設定フォルダとファイルが存在することを確認し、DJ-Roombaによって読み込まれます。"
 
 #. Used by: HelpfulError
 #: musicbot/config.py:1419
@@ -3719,11 +3719,11 @@ msgstr ""
 #. Used by: _Dd
 #: musicbot/permissions.py:403
 msgid ""
-"List of command names that can only be used while in the same voice channel as MusicBot.\n"
+"List of command names that can only be used while in the same voice channel as DJ-Roomba.\n"
 "Some commands will always require the user to be in voice, regardless of this list.\n"
 "Command names should be separated by spaces."
 msgstr ""
-"MusicBotと同じ音声チャンネルでのみ使用できるコマンド名のリスト。\n"
+"DJ-Roombaと同じ音声チャンネルでのみ使用できるコマンド名のリスト。\n"
 "いくつかのコマンドは、このリストにかかわらず、常にユーザーが音声になっている必要があります。\n"
 "コマンド名はスペースで区切られている必要があります。"
 
@@ -3987,16 +3987,6 @@ msgstr ""
 #: musicbot/bot.py:5273
 msgid ""
 "There is nothing currently playing. Play something with a play command."
-msgstr ""
-
-#. Used by: _Dd
-#: musicbot/bot.py:5800
-msgid "    Remove an alias with the given name.\n"
-msgstr ""
-
-#. Used by: _Dd
-#: musicbot/bot.py:5803
-msgid "    Reload or save aliases from/to the config file.\n"
 msgstr ""
 
 #. Used by: _Dd
@@ -4447,11 +4437,11 @@ msgstr ""
 #~ "**利用可能なプレイリスト:**\n"
 #~ "%(names)s"
 
-#~ msgid "    Remove an alias with the given name."
-#~ msgstr "    指定された名前のエイリアスを削除します"
+#~ msgid "    Remove an alias with the given name.\n"
+#~ msgstr "    指定された名前のエイリアスを削除します\n"
 
-#~ msgid "    Reload or save aliases from/to the config file."
-#~ msgstr "    設定ファイルからエイリアスをリロードまたは保存します。"
+#~ msgid "    Reload or save aliases from/to the config file.\n"
+#~ msgstr "    設定ファイルからエイリアスをリロードまたは保存します。\n"
 
 #~ msgid ""
 #~ "Command used for testing. It prints a list of commands which can be verified"
