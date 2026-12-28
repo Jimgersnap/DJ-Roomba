@@ -6577,7 +6577,7 @@ class MusicBot(discord.Client):
             return Response(
                 _D(
                     "Deleted **%(number)s** of **%(total)s** cached file(s).\n"
-                    "Files within the storage limits are kept.",
+                    "Files in use, or within the storage limits, are kept.",
                     ssd_,
                 )
                 % {

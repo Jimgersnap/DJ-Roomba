@@ -6,7 +6,7 @@ import os
 import pathlib
 import shutil
 import time
-from typing import TYPE_CHECKING, Dict, List, Set, Tuple
+from typing import TYPE_CHECKING, Dict, List, Optional, Set, Tuple
 from weakref import WeakValueDictionary
 
 from . import write_path
@@ -109,6 +109,23 @@ class AudioFileCache:
             return []
         return [path for path in self.cache_path.iterdir() if path.is_file()]
 
+    def get_names_in_use(self) -> Optional[Set[str]]:
+        """
+        Returns the names of all files that a player still needs.
+        Servers share the folder, so this looks at all players.
+        Returns None if no file may be deleted now. A song that is about to
+        start is not in the queue, and it is not the current song yet.
+        """
+        players = self.bot.players.values()
+        entries = [
+            e for p in players for e in (p.current_entry, *p.playlist.entries) if e
+        ]
+        if any(p.is_starting for p in players) or any(
+            e.is_downloading for e in entries
+        ):
+            return None
+        return {os.path.basename(e.filename) for e in entries}
+
     def delete_file(self, path: pathlib.Path) -> bool:
         """
         Wrapper for pathlib unlink(missing_ok=True) while logging exceptions.
@@ -153,6 +170,11 @@ class AudioFileCache:
             log.debug("Audio cache has no limits set, nothing to delete.")
             return False
 
+        in_use = self.get_names_in_use()
+        if in_use is None:
+            log.debug("A song is about to start, so no files are deleted now.")
+            return True
+
         if os.name == "nt":
             # On Windows, creation time (ctime) is the only reliable way to do this.
             # mtime is usually older than download time. atime is changed on multiple files by some part of the player.
@@ -178,6 +200,10 @@ class AudioFileCache:
         # Accumulate file sizes until a set limit is reached and purge remaining files.
         for cache_file in cached_files:
             file_size = os.path.getsize(cache_file)
+
+            if cache_file.name in in_use:
+                cached_size += file_size
+                continue
 
             # Do not purge files from autoplaylist if retention is enabled.
             if self._check_autoplay_cachemap(cache_file):

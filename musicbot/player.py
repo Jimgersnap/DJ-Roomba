@@ -2,7 +2,6 @@ import asyncio
 import io
 import json
 import logging
-import os
 import time
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
@@ -368,6 +367,11 @@ class MusicPlayer(EventEmitter, Serializable):
         )
         self.bot.create_task(self._play(_continue=_continue), name="MB_Play")
 
+    @property
+    def is_starting(self) -> bool:
+        """True while the next song is taken from the queue, until it plays."""
+        return self._play_lock.locked()
+
     async def _play(self, _continue: bool = False) -> None:
         """
         Plays the next entry from the playlist, or resumes playback of the current entry if paused.
@@ -541,22 +545,13 @@ class MusicPlayer(EventEmitter, Serializable):
         if not isinstance(entry, URLPlaylistEntry):
             return
 
-        # Servers share the download folder, so look at all players.
-        players = {self, *self.bot.players.values()}
-        entries = [
-            e for p in players for e in (p.current_entry, *p.playlist.entries) if e
-        ]
-        in_use = {os.path.basename(e.filename) for e in entries}
+        filecache = self.bot.filecache
+        in_use = filecache.get_names_in_use()
+        if in_use is None:
+            return  # the next cleanup looks at all files again.
 
-        # A song that is about to start is not in the queue, and not current yet.
-        # So delete nothing now. The next cleanup looks at all files again.
-        if any(p._play_lock.locked() for p in players) or any(
-            e.is_downloading for e in entries
-        ):
-            return
-
-        for file in self.bot.filecache.get_files():
-            if file.name not in in_use and self.bot.filecache.delete_file(file):
+        for file in filecache.get_files():
+            if file.name not in in_use and filecache.delete_file(file):
                 log.debug("File deleted:  %s", file)
 
     def __json__(self) -> Dict[str, Any]:

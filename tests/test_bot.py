@@ -867,6 +867,28 @@ class CacheCommandTest(BotTestCase):
         with self.assertRaisesRegex(exceptions.CommandError, "no storage limit"):
             await self.bot.cmd_cache(None, "clear")
 
+    async def test_files_in_use_are_kept(self) -> None:
+        self.bot.config.storage_limit_days = 0
+        self.bot.config.storage_limit_bytes = 500
+        cache = self.bot.filecache
+        for number, file in enumerate(cache.get_files()):
+            os.utime(file, (1000 + number, 1000))
+        player = self.make_player("A", "B")
+        assert player.current_entry is not None
+        player.current_entry.filename = str(cache.cache_path / "0.opus")
+        player.playlist.entries[0].filename = str(cache.cache_path / "1.opus")
+
+        async with player._play_lock:  # a song is about to start.
+            cache.delete_old_audiocache()
+        self.assertEqual(len(cache.get_files()), 3)
+        cache.delete_old_audiocache()
+        names = {file.name for file in cache.get_files()}
+        self.assertLessEqual({"0.opus", "1.opus"}, names)
+        player.playlist.clear()
+        player._current_entry = None
+        cache.delete_old_audiocache()
+        self.assertEqual(len(cache.get_files()), 1)
+
 
 class CacheMapTest(BotTestCase):
     async def test_broken_file(self) -> None:
