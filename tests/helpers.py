@@ -34,7 +34,7 @@ musicbot.set_write_base(_TMP.name)
 os.environ["MUSICBOT_TOKEN"] = "x.y.z"
 
 # pylint: disable=wrong-import-position
-from musicbot.i18n import I18n  # noqa: E402
+from musicbot.i18n import I18n  # noqa: E402, F401
 from musicbot.logs import setup_loggers  # noqa: E402
 
 setup_loggers()

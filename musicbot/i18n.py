@@ -220,21 +220,21 @@ class I18n:
             dest="lang_logs",
             type=str,
             help="",
-            default=DEFAULT_I18N_LANG,
+            default="",
         )
         ap.add_argument(
             "--msg_lang",
             dest="lang_msgs",
             type=str,
             help="",
-            default=DEFAULT_I18N_LANG,
+            default="",
         )
         ap.add_argument(
             "--lang",
             dest="lang_both",
             type=str,
             help="",
-            default=DEFAULT_I18N_LANG,
+            default="",
         )
         ap.add_argument(
             "--show_sys_lang",
@@ -247,14 +247,14 @@ class I18n:
         args, _ = ap.parse_known_args()
         if args.show_sys_lang:
             self._show_sys_lang = True
-        if args.lang_both and args.lang_both != DEFAULT_I18N_LANG:
+        if args.lang_both:
             self._log_lang = args.lang_both
             self._msg_lang = args.lang_both
             # print(f"Lang Both:  {args.lang_both}")
-        if args.lang_logs and args.lang_logs != DEFAULT_I18N_LANG:
+        if args.lang_logs:
             self._log_lang = args.lang_logs
             # print(f"Lang Logs:  {args.lang_logs}")
-        if args.lang_msgs and args.lang_msgs != DEFAULT_I18N_LANG:
+        if args.lang_msgs:
             self._msg_lang = args.lang_msgs
             # print(f"Lang Msgs:  {args.lang_msgs}")
 

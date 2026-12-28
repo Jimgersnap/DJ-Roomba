@@ -35,6 +35,7 @@ from .helpers import (
     ExtendedConfigParser,
     FakeTyping,
     GuildSpecificData,
+    I18n,
     MusicBot,
     MusicPlayer,
     MusicPlayerState,
@@ -664,6 +665,25 @@ class SearchTest(BotTestCase):
         for self.bot.config.searchlist in (True, False):
             answer = await self.search(0)
             self.assertEqual(answer.description, "No videos found.")
+
+
+class LanguageTest(BotTestCase):
+    def languages(self, system: str, *args: str) -> Any:
+        """The languages for the log and for Discord, the best one first."""
+        env = {"LANGUAGE": "", "LC_ALL": "", "LC_MESSAGES": "", "LANG": system}
+        with patch.dict(os.environ, env), patch("sys.argv", ["run.py", *args]):
+            i18n = I18n(auto_install=False)
+        return i18n.log_langs, i18n.msg_langs
+
+    async def test_english_can_be_chosen(self) -> None:
+        for args, log, msg in (
+            ((), "sv_SE", "sv_SE"),
+            (("--lang", "en_US"), "en_US", "en_US"),
+            (("--log_lang", "en_US"), "en_US", "sv_SE"),
+            (("--msg_lang", "en_US"), "sv_SE", "en_US"),
+        ):
+            log_langs, msg_langs = self.languages("sv_SE", *args)
+            self.assertEqual((log_langs[0], msg_langs[0]), (log, msg))
 
 
 class StartTest(BotTestCase):
