@@ -256,6 +256,33 @@ class SettingsTest(BotTestCase):
                 f"{setting} has an invalid value:  many", str(caught.exception)
             )
 
+    async def test_files_with_mistakes(self) -> None:
+        for name, load, section in (
+            ("options", Config, "Files"),
+            ("permissions", Permissions, "DJ"),
+        ):
+            text = pathlib.Path(f"config/{name}.ini").read_text(encoding="utf8")
+            file = pathlib.Path(f"mistakes_{name}.ini")
+            for data in (
+                f"{text}\n[{section}]\n".encode("utf8"),
+                f"{text}\n# \xe9\n".encode("latin-1", "replace"),
+            ):
+                file.write_bytes(data)
+                with self.assertRaises(exceptions.HelpfulError) as caught:
+                    load(file)
+                self.assertIn(file.name, str(caught.exception))
+
+            # some editors save a mark at the start of the file.
+            file.write_text(text, encoding="utf-8-sig")
+            loaded: Any = load(file)
+            if name == "options":
+                option = loaded.register.get_config_option("Files", "LogsMaxKept")
+                self.assertTrue(loaded.save_option(option))
+            else:
+                self.assertIn("DJ", loaded.groups)
+                self.assertTrue(loaded.save_group("DJ"))
+            load(file)
+
     async def test_path_in_the_home_folder(self) -> None:
         file = pathlib.Path("home_options.ini")
         text = self.bot.config.config_file.read_text(encoding="utf8")

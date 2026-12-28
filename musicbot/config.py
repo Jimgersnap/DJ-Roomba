@@ -116,7 +116,7 @@ class Config:
 
         config = ExtendedConfigParser()
         if self.config_file.is_file():
-            config.read(config_file, encoding="utf-8")
+            config.read(config_file)
         self.parser = config
         self.register = ConfigOptionRegistry(self, config)
 
@@ -1468,23 +1468,7 @@ class Config:
                 ) from e
 
         # try to read / parse the config file.
-        try:
-            config.read(self.config_file, encoding="utf-8")
-        except (OSError, configparser.Error) as e:
-            raise HelpfulError(
-                # fmt: off
-                "Error loading config.\n"
-                "\n"
-                "Problem:\n"
-                "  DJ-Roomba could not read config file due to an error:\n"
-                "  %(raw_error)s\n"
-                "\n"
-                "Solution:\n"
-                "  Make sure the file is accessible and error free.\n"
-                "  Copy the example file from the repo if all else fails.",
-                # fmg: on
-                fmt_args={"raw_error": e},
-            ) from e
+        config.read(self.config_file)
 
     def update_option(self, option: "ConfigOption", value: str) -> bool:
         """
@@ -1523,7 +1507,7 @@ class Config:
         try:
             cu = configupdater.ConfigUpdater()
             cu.optionxform = str  # type: ignore
-            cu.read(self.config_file, encoding="utf8")
+            cu.read(self.config_file, encoding="utf-8-sig")
 
             if option.section in list(cu.keys()):
                 if option.option not in list(cu[option.section].keys()):
@@ -2298,6 +2282,38 @@ class ExtendedConfigParser(configparser.ConfigParser):
         """
         return optionstr
 
+    def read(  # type: ignore[override]
+        self,
+        filenames: pathlib.Path,
+        # some editors add an invisible mark, which "utf-8-sig" removes.
+        encoding: str = "utf-8-sig",
+    ) -> List[str]:
+        """
+        Read one file, and explain what is wrong if it has mistakes.
+
+        :raises: musicbot.exceptions.HelpfulError
+        """
+        try:
+            return super().read(filenames, encoding=encoding)
+        except (configparser.Error, UnicodeError) as e:
+            error = str(e)
+            if isinstance(e, UnicodeError):
+                error = f"The file is not saved as UTF-8:  {filenames}"
+            raise HelpfulError(
+                # fmt: off
+                "Error loading config.\n"
+                "\n"
+                "Problem:\n"
+                "  DJ-Roomba could not read config file due to an error:\n"
+                "  %(raw_error)s\n"
+                "\n"
+                "Solution:\n"
+                "  Make sure the file is accessible and error free.\n"
+                "  Copy the example file from the repo if all else fails.",
+                # fmt: on
+                fmt_args={"raw_error": error},
+            ) from e
+
     def getstr(
         self,
         section: str,
@@ -2729,7 +2745,7 @@ class ConfigRenameManager:
         try:
             cu = configupdater.ConfigUpdater()
             cu.optionxform = str  # type: ignore
-            cu.read(self._cfg_file, encoding="utf8")
+            cu.read(self._cfg_file, encoding="utf-8-sig")
 
             sections = MUSICBOT_CONFIG_SECTIONS_ORDERED
             updates = 0

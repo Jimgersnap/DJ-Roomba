@@ -114,7 +114,7 @@ class Permissions:
         self.register = PermissionOptionRegistry(self, self.config)
         self.groups: Dict[str, PermissionGroup] = {}
 
-        if not self.config.read(self.perms_file, encoding="utf-8"):
+        if not self.config.read(self.perms_file):
             example_file = PermissionsDefaults.example_perms_file
             if example_file.is_file():
                 log.warning(
@@ -124,7 +124,7 @@ class Permissions:
 
                 try:
                     shutil.copy(example_file, self.perms_file)
-                    self.config.read(self.perms_file, encoding="utf-8")
+                    self.config.read(self.perms_file)
                 except Exception as e:
                     log.exception(
                         "Error copying example permissions file:  %s", example_file
@@ -166,7 +166,7 @@ class Permissions:
                 ex_file = PermissionsDefaults.example_perms_file
                 self.register.write_default_ini(ex_file)
                 shutil.copy(ex_file, self.perms_file)
-                self.config.read(self.perms_file, encoding="utf-8")
+                self.config.read(self.perms_file)
             except OSError as e:
                 raise HelpfulError(
                     # fmt: off
@@ -265,7 +265,7 @@ class Permissions:
         try:
             cu = configupdater.ConfigUpdater()
             cu.optionxform = str  # type: ignore
-            cu.read(self.perms_file, encoding="utf8")
+            cu.read(self.perms_file, encoding="utf-8-sig")
 
             opts = self.register.get_option_dict(group)
             # update/delete existing
