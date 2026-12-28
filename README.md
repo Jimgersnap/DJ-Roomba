@@ -67,7 +67,7 @@ Run this from the repo folder after you change the bot. It needs no Discord toke
 
 The recommended way to control DJ Roomba is with **slash commands** (`/play`, `/queue`, `/nowplaying`, …). They register automatically when the bot joins a server and provide argument hints, along with interactive buttons for paging through the queue and picking from search results.
 
-Every command is also available as a **prefix command** for those who prefer it. DJ Roomba uses `!` as the default prefix (configurable with `setprefix`), and many prefix commands have aliases (see [`config/example_aliases.json`](./config/example_aliases.json) for the defaults).
+Every command is also available as a **prefix command** for those who prefer it. DJ Roomba uses `!` as the default prefix (change it with the option `CommandPrefix`), and many prefix commands have aliases (see [`config/example_aliases.json`](./config/example_aliases.json) for the defaults).
 
 > The tables below list each command by name. Most work either way and share the same name: use `/play` or `!play`, and both run the same underlying action. Some exceptions: the queue-management commands use distinct slash names (noted in the table), commands marked **†** are available as prefix commands only, and a few slash commands (`/queue`, `/search`, `/nowplaying`) add interactive buttons and menus that the prefix versions present as plain text.
 
@@ -138,7 +138,7 @@ These commands require elevated permissions (owner or configured permission grou
 | `blocksong <url>` | Block a song or URL from being queued. |
 | `setperms` **†** | Manage user and role permissions. |
 | `setalias add <alias> <command>` **†** | Create a command alias. |
-| `setprefix <prefix>` **†** | Change the command prefix. |
+| `setprefix <prefix>` **†** | Change the command prefix for this server. Needs the option `EnablePrefixPerGuild`. |
 | `setname <name>` | Change the bot's username. |
 | `setnick <nick>` | Change the bot's server nickname. |
 | `setavatar <url>` | Change the bot's avatar. |
