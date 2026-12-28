@@ -33,7 +33,7 @@ from musicbot.player import (
 )
 from musicbot.playlist import Playlist
 
-from .helpers import BotTestCase, make_entry, make_info
+from .helpers import BotTestCase, make_entry, make_info, make_member
 
 
 class PlaybackEndTest(BotTestCase):
@@ -311,6 +311,53 @@ class JoinAndLeaveTest(BotTestCase):
         may_leave.set()
         await asyncio.gather(*tasks)
         self.assertIs((await join).voice_client, voice)
+
+    async def test_leave_timer(self) -> None:
+        """The timer runs only while nobody listens in the channel of the bot."""
+        bot: Any = self.bot
+        bot.init_ok = True
+        bot.config.leave_inactive_channel = True
+        player = self.make_player("A")
+        me, other_bot = make_member(99), make_member(5)
+        me.guild = other_bot.guild = self.guild
+        me.bot = other_bot.bot = True
+        bot._connection.user = self.guild.me = me
+        here: Any = player.voice_client.channel
+        here.members = [me]
+        self.guild.voice_client = player.voice_client
+        there = MagicMock(spec=discord.VoiceChannel, id=51, members=[])
+        timer = bot.server_data[self.guild.id].get_event("inactive_vc_timer")
+
+        async def update(member: Any, old: Any, new: Any) -> bool:
+            for channel in (old, new):
+                if channel and member in channel.members:
+                    channel.members.remove(member)
+            if new:
+                new.members.append(member)
+            before, after = [
+                MagicMock(spec=discord.VoiceState, channel=c, suppress=False)
+                for c in (old, new)
+            ]
+            await bot.on_voice_state_update(member, before, after)
+            await asyncio.sleep(0.01)
+            return bool(timer.is_active())
+
+        user = self.user
+        self.assertFalse(await update(user, None, here))
+        self.assertTrue(await update(user, here, None))
+        self.assertTrue(await update(other_bot, None, here))
+        self.assertFalse(await update(user, there, here))
+        self.assertTrue(await update(user, here, there))
+        self.assertFalse(await update(user, there, here))
+        user.voice.self_deaf = True
+        self.assertTrue(await update(user, here, here))
+        user.voice.self_deaf = False
+        self.assertFalse(await update(user, here, here))
+
+        there.members = []
+        self.assertTrue(await update(me, here, there))
+        bot.config.autojoin_channels = {there.id}
+        self.assertFalse(await update(me, there, there))
 
     async def test_summon_to_a_forbidden_channel(self) -> None:
         """Discord ignores this move, so the bot must check it."""

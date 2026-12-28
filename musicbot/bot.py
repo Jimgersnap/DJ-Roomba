@@ -9017,56 +9017,29 @@ class MusicBot(discord.Client):
 
         if self.config.leave_inactive_channel and not follow_user:
             event = self.server_data[guild.id].get_event("inactive_vc_timer")
-
-            if before.channel and self.user in before.channel.members:
-                if before.channel.id in self.config.autojoin_channels:
-                    log.info(
-                        "Ignoring %s in %s as it is a bound voice channel.",
-                        before.channel.name,
-                        before.channel.guild,
-                    )
-
-                elif is_empty_voice_channel(
-                    before.channel, include_bots=self.config.bot_exception_ids
-                ):
-                    log.info(
-                        "%s has been detected as empty. Handling timeouts.",
-                        before.channel.name,
-                    )
-                    self.create_task(
-                        self.handle_vc_inactivity(guild), name="MB_HandleInactiveVC"
-                    )
-            elif after.channel and member != self.user:
-                if self.user in after.channel.members:
-                    if event.is_active():
-                        # Added to not spam the console with the message for every person that joins
-                        log.info(
-                            "A user joined %s, cancelling timer.",
-                            after.channel.name,
-                        )
-                    event.set()
-
+            # the channel the bot is in now, if this update is about it.
+            channel = next(
+                (
+                    c
+                    for c in (after.channel, before.channel)
+                    if c and self.user in c.members
+                ),
+                None,
+            )
             if (
-                member == self.user and before.channel and after.channel
-            ):  # bot got moved from channel to channel
-                # if not any(not user.bot for user in after.channel.members):
-                if is_empty_voice_channel(
-                    after.channel, include_bots=self.config.bot_exception_ids
-                ):
-                    log.info(
-                        "The bot got moved and the voice channel %s is empty. Handling timeouts.",
-                        after.channel.name,
-                    )
-                    self.create_task(
-                        self.handle_vc_inactivity(guild), name="MB_HandleInactiveVC"
-                    )
-                else:
-                    if event.is_active():
-                        log.info(
-                            "The bot got moved and the voice channel %s is not empty.",
-                            after.channel.name,
-                        )
-                        event.set()
+                channel
+                and channel.id not in self.config.autojoin_channels
+                and is_empty_voice_channel(
+                    channel, include_bots=self.config.bot_exception_ids
+                )
+            ):
+                # this does nothing if the timer already runs.
+                self.create_task(
+                    self.handle_vc_inactivity(guild), name="MB_HandleInactiveVC"
+                )
+            # an event that is set without a timer would stop the next timer.
+            elif channel and event.is_active():
+                event.set()
 
         # Voice state updates for bot itself.
         if member == self.user:
