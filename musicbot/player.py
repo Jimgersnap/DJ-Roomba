@@ -216,6 +216,8 @@ class MusicPlayer(EventEmitter, Serializable):
         log.noise(  # type: ignore[attr-defined]
             "MusicPlayer.resume() is called:  %s", repr(self)
         )
+        # a later pause by a user must not end when listeners return.
+        self.paused_auto = False
         if self.is_paused and self._current_player:
             self._current_player.resume()
             self.state = MusicPlayerState.PLAYING

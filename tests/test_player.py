@@ -397,6 +397,19 @@ class JoinAndLeaveTest(BotTestCase):
         await asyncio.sleep(0.1)
         bot.disconnect_voice_client.assert_awaited_once()
 
+    async def test_user_pause_after_auto_pause(self) -> None:
+        """Resume ends the auto pause, so a new pause belongs to the user."""
+        self.bot.config.auto_pause = True
+        player = self.make_followed_player()
+        self.bot.server_data[self.guild.id].follow_user = None
+        user, here = self.user, player.voice_client.channel
+        await self.voice_update(user, here, None)
+        self.assertTrue(player.is_paused)
+        player.resume()
+        player.pause()
+        await self.voice_update(user, None, here)
+        self.assertTrue(player.is_paused)
+
     async def test_leave_timer(self) -> None:
         """The timer runs only while nobody listens in the channel of the bot."""
         bot: Any = self.bot
