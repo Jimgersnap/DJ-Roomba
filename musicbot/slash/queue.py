@@ -51,8 +51,11 @@ class QueueView(discord.ui.View):
         self.prev_btn.disabled = self.next_btn.disabled = self.pages_total <= 1
 
     async def _update(self, interaction: discord.Interaction) -> None:
+        ctx = SlashContext(interaction, self.bot)
+        # a reconnect makes a new player, while this message stays.
+        player = ctx.get_player_in() or self.player
         embed, self.page, self.pages_total = self.bot.get_queue_page(
-            SlashContext(interaction, self.bot).ssd, self.player, self.page, clamp=True
+            ctx.ssd, player, self.page, clamp=True
         )
         self._refresh_buttons()
         await interaction.response.edit_message(embed=embed, view=self)

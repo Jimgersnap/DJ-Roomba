@@ -485,6 +485,16 @@ class ViewTest(BotTestCase):
         self.assertIn("**B**", inter.sent[0])
         self.assertIn("Page 2/2", inter.sent[0])
 
+    async def test_queue_view_uses_the_current_player(self) -> None:
+        """A reconnect makes a new player with the same songs."""
+        old_player = self.make_player("now", "A")
+        view = QueueView(self.bot, old_player, page=0, pages_total=1)
+        old_player.kill()
+        self.make_player("now", "A")
+        inter = make_interaction(self.bot, self.user, self.guild, {})
+        await view._scheduled_task(view.next_btn, inter)
+        self.assertIn("**A**", inter.sent[0])
+
     async def test_only_the_last_now_playing_view_is_kept(self) -> None:
         player = self.make_player("A")
         old = await NowPlayingView.replace_last(self.bot, player)
