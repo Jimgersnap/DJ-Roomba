@@ -227,18 +227,6 @@ class Config:
                 "All bots are ignored by default."
             ),
         )
-        self.team_devs: bool = self.register.init_option(
-            section="Permissions",
-            option="TeamDevs",
-            dest="team_devs",
-            default=ConfigDefaults.team_devs,
-            getter="getboolean",
-            comment=_Dd(
-                "Load the app's team members as dev users automatically.\n"
-                "Warning: dev-only commands can allow arbitrary remote code execution."
-            ),
-            editable=False,
-        )
 
         ########################################################################
         # Chat Commands
@@ -1575,7 +1563,6 @@ class ConfigDefaults:
     token: str = ""
     dev_ids: Set[int] = set()
     bot_exception_ids: Set[int] = set()
-    team_devs: bool = False
 
     spotify_clientid: str = ""
     spotify_clientsecret: str = ""
