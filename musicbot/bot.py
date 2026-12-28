@@ -1989,7 +1989,8 @@ class MusicBot(discord.Client):
 
             else:
                 log.error(
-                    "Failed to send message in fallback channel.",
+                    'Failed to send message to "%(channel)s":  %(error)s',
+                    {"channel": ch_name, "error": e},
                     exc_info=self.config.debug_mode,
                 )
 

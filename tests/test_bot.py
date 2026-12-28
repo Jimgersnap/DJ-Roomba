@@ -24,6 +24,7 @@ from yt_dlp.utils import DownloadError, UnsupportedError
 
 from musicbot import exceptions
 from musicbot.constants import DISCORD_MSG_CHAR_LIMIT
+from musicbot.constructs import Response
 
 from .helpers import (
     ROOT,
@@ -93,6 +94,20 @@ class OnMessageTest(BotTestCase):
         text = send.await_args.args[1].description
         self.assertIn("Something went wrong", text)
         self.assertNotIn("why", text)
+
+
+class SendMessageTest(BotTestCase):
+    async def test_failed_message_is_logged(self) -> None:
+        channel = AsyncMock(spec=discord.TextChannel)
+        channel.name = "music"
+        answer = MagicMock(status=500, reason="Server Error")
+        channel.send.side_effect = discord.HTTPException(answer, "try later")
+        with patch("musicbot.bot.log.error") as error:
+            sent = await MusicBot.safe_send_message(self.bot, channel, Response("hi"))
+        self.assertIsNone(sent)
+        text = error.call_args.args[0] % error.call_args.args[1]
+        self.assertTrue(text.startswith('Failed to send message to "music":  500'))
+        self.assertIn("try later", text)
 
 
 class TaskTest(BotTestCase):
