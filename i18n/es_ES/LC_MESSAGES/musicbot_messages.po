@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-246-g6260a2f\n"
+"Project-Id-Version: v2.1.0-253-g559aee7\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-11-11 16:38-0800\n"
 "PO-Revision-Date: 2024-11-17 13:56-0800\n"
@@ -620,19 +620,6 @@ msgstr ""
 "Un comando de reproducción que omite cualquier canción actual y reproduce inmediatamente.\n"
 "Lee ayuda para el comando de reproducción para obtener información sobre las entradas soportadas.\n"
 
-#. Used by: _Dd
-#: musicbot/bot.py:4336
-msgid ""
-"Restarts the current song at the given time.\n"
-"If time starts with + or - seek will be relative to current playback time.\n"
-"Time should be given in seconds, fractional seconds are accepted.\n"
-"Due to codec specifics in ffmpeg, this may not be accurate.\n"
-msgstr ""
-"Reinicia la canción actual en el momento dado.\n"
-"Si el tiempo comienza con + o - la búsqueda será relativa a la hora de reproducción actual.\n"
-"El tiempo se debe dar en segundos, se aceptan segundos fraccionales.\n"
-"Debido a especificaciones de código en ffmpeg, esto puede no ser preciso.\n"
-
 #. Used by: CommandError
 #: musicbot/bot.py:4356
 msgid "Cannot use seek if there is nothing playing."
@@ -703,15 +690,6 @@ msgstr "La canción se está repitiendo."
 #: musicbot/bot.py:4514
 msgid "    Move song at position FROM to position TO.\n"
 msgstr "    Mover canción en la posición FROM a la posición de la OS.\n"
-
-#. Used by: _Dd
-#: musicbot/bot.py:4518
-msgid ""
-"Swap existing songs in the queue using their position numbers.\n"
-"Use the queue command to find track position numbers.\n"
-msgstr ""
-"Intercambia canciones existentes en la cola usando sus números de posición.\n"
-"Usa el comando de cola para encontrar números de posición de la pista.\n"
 
 #. Used by: _D
 #: musicbot/bot.py:4560
@@ -906,7 +884,7 @@ msgid "Show information on what is currently playing."
 msgstr "Mostrar información sobre lo que se está reproduciendo actualmente."
 
 #. Used by: _D
-#: musicbot/bot.py:1209 musicbot/bot.py:6702 musicbot/bot.py:6733
+#: musicbot/bot.py:1209 musicbot/bot.py:6690 musicbot/bot.py:6721
 msgid "[autoplaylist]"
 msgstr "[autoplaylist]"
 
@@ -950,77 +928,62 @@ msgstr ""
 "servidor.\n"
 
 #. Used by: _D
-#: musicbot/bot.py:5486
+#: musicbot/bot.py:5495
 #, python-format
 msgid "No longer following user `%(user)s`"
 msgstr "Ya no sigue al usuario `%(user)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:5496
-#, python-format
-msgid "Now following user `%(user)s` between voice channels."
-msgstr "Ahora siguiendo al usuario `%(user)s` entre los canales de voz."
-
-#. Used by: _D
-#: musicbot/bot.py:5516
+#: musicbot/bot.py:5504
 #, python-format
 msgid "Will follow user `%(user)s` between voice channels."
 msgstr "Siguirá al usuario `%(user)s` entre los canales de voz."
 
 #. Used by: _Dd
-#: musicbot/bot.py:5522
+#: musicbot/bot.py:5510
 msgid "Pause playback if a track is currently playing."
 msgstr "Pausar la reproducción si una pista se está reproduciendo."
 
 #. Used by: _D
-#: musicbot/bot.py:5533
+#: musicbot/bot.py:5521
 #, python-format
 msgid "Paused music in `%(channel)s`"
 msgstr "Música en pausa en `%(channel)s`"
 
 #. Used by: _Dd
-#: musicbot/bot.py:5539
+#: musicbot/bot.py:5527
 msgid "Resumes playback if the player was previously paused."
 msgstr "Reinicia la reproducción si el jugador estaba pausado previamente."
 
 #. Used by: _D
-#: musicbot/bot.py:5550
+#: musicbot/bot.py:5538
 #, python-format
 msgid "Resumed music in `%(channel)s`"
 msgstr "Reanudó la música en `%(channel)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:5556
+#: musicbot/bot.py:5544
 msgid "Resumed music queue"
 msgstr "Cola de música restablecida"
 
 #. Used by: _Dd
-#: musicbot/bot.py:5560
+#: musicbot/bot.py:5548
 msgid "Shuffle all current tracks in the queue."
 msgstr "Mezclar todos los rastros actuales en cola."
 
 #. Used by: _Dd
-#: musicbot/bot.py:5598
+#: musicbot/bot.py:5586
 msgid "Removes all songs currently in the queue."
 msgstr "Elimina todas las canciones actualmente en cola."
 
 #. Used by: CommandError
-#: musicbot/bot.py:5744
+#: musicbot/bot.py:5732
 #, python-format
 msgid "Nothing found in the queue from user `%(user)s`"
 msgstr "No se ha encontrado nada en la cola del usuario `%(user)s`"
 
-#. Used by: PermissionsError
-#: musicbot/bot.py:5756 musicbot/bot.py:5797
-msgid ""
-"You do not have the permission to remove that entry from the queue.\n"
-"You must be the one who queued it or have instant skip permissions."
-msgstr ""
-"No tienes permiso para eliminar esa entrada de la cola. Debes ser tú quien "
-"la puso en cola o tener permisos de omisión instantánea."
-
 #. Used by: _Dd
-#: musicbot/bot.py:5804
+#: musicbot/bot.py:5792
 msgid ""
 "Skip or vote to skip the current playing song.\n"
 "Members with InstaSkip permission may use force parameter to bypass voting.\n"
@@ -1031,12 +994,12 @@ msgstr ""
 "Si la opción LegacySkip está activada, el parámetro de fuerza puede ser ignorado.\n"
 
 #. Used by: _D
-#: musicbot/bot.py:5843
+#: musicbot/bot.py:5831
 msgid "The next song will be played shortly. Please wait."
 msgstr "La siguiente canción se reproducirá en breve. Por favor espere."
 
 #. Used by: _D
-#: musicbot/bot.py:5848
+#: musicbot/bot.py:5836
 msgid ""
 "Something odd is happening.\n"
 "You might want to restart the bot if it doesn't start working."
@@ -1045,7 +1008,7 @@ msgstr ""
 "Puede que quieras reiniciar el bot si no empieza a funcionar."
 
 #. Used by: _D
-#: musicbot/bot.py:5855
+#: musicbot/bot.py:5843
 msgid ""
 "Something strange is happening.\n"
 "You might want to restart the bot if it doesn't start working."
@@ -1054,27 +1017,27 @@ msgstr ""
 "Puede que quieras reiniciar el bot si no empieza a funcionar."
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5875
+#: musicbot/bot.py:5863
 msgid "You do not have permission to force skip a looped song."
 msgstr "No tienes permiso para forzar a saltar una canción en bucle."
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5895
+#: musicbot/bot.py:5883
 msgid "You do not have permission to force skip."
 msgstr "No tienes permiso para forzar saltar."
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5900
+#: musicbot/bot.py:5888
 msgid "You do not have permission to skip a looped song."
 msgstr "No tienes permiso para saltar una canción en bucle."
 
 #. Used by: _D
-#: musicbot/bot.py:5954
+#: musicbot/bot.py:5942
 msgid " Next song coming up!"
 msgstr " ¡Próxima canción!"
 
 #. Used by: _Dd
-#: musicbot/bot.py:5977
+#: musicbot/bot.py:5965
 msgid ""
 "Set the output volume level of DJ-Roomba from 1 to 100.\n"
 "Volume parameter allows a leading + or - for relative adjustments.\n"
@@ -1085,19 +1048,19 @@ msgstr ""
 "La configuración de volumen se conserva hasta que se reinicia DJ-Roomba.\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6007
+#: musicbot/bot.py:5995
 #, python-format
 msgid "`%(new_volume)s` is not a valid number"
 msgstr "`%(new_volume)s` no es un número válido"
 
 #. Used by: _D
-#: musicbot/bot.py:6042
+#: musicbot/bot.py:6030
 #, python-format
 msgid "Updated volume from **%(old)d** to **%(new)d**"
 msgstr "Volumen actualizado de **%(old)d** a **%(new)d**"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6048
+#: musicbot/bot.py:6036
 #, python-format
 msgid ""
 "Unreasonable volume change provided: %(old_volume)s%(adjustment)s is %(new_volume)s.\n"
@@ -1107,7 +1070,7 @@ msgstr ""
 "El volumen solo puede establecerse de 1 a 100."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6058
+#: musicbot/bot.py:6046
 #, python-format
 msgid ""
 "Unreasonable volume provided: %(volume)s. Provide a value between 1 and 100."
@@ -1116,7 +1079,7 @@ msgstr ""
 " y 100."
 
 #. Used by: _Dd
-#: musicbot/bot.py:6065
+#: musicbot/bot.py:6053
 msgid ""
 "Change the playback speed of the currently playing track only.\n"
 "The rate must be between 0.5 and 100.0 due to ffmpeg limits.\n"
@@ -1127,7 +1090,7 @@ msgstr ""
 "La reproducción de streaming no soporta ajustes de velocidad.\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6082
+#: musicbot/bot.py:6070
 msgid ""
 "No track is playing, cannot set speed.\n"
 "Use the config command to set a default playback speed."
@@ -1136,35 +1099,35 @@ msgstr ""
 "Utilice el comando de configuración para establecer una velocidad de reproducción predeterminada."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6090
+#: musicbot/bot.py:6078
 msgid "Speed cannot be applied to streamed media."
 msgstr "La velocidad no se puede aplicar a los medios streamed."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6095
+#: musicbot/bot.py:6083
 msgid "You must provide a speed to set."
 msgstr "Debe proporcionar una velocidad para establecer."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6104
+#: musicbot/bot.py:6092
 msgid "The speed you provided is invalid. Use a number between 0.5 and 100."
 msgstr ""
 "La velocidad que proporcionaste no es válida. Usa un número entre 0.5 y 100."
 
 #. Used by: _D
-#: musicbot/bot.py:6123
+#: musicbot/bot.py:6111
 #, python-format
 msgid "Setting playback speed to `%(speed).3f` for current track."
 msgstr ""
 "Ajustando velocidad de reproducción a `%(speed).3f` para el rastro actual."
 
 #. Used by: _Dd
-#: musicbot/bot.py:6132
+#: musicbot/bot.py:6120
 msgid "    Add an new alias with optional arguments.\n"
 msgstr "    Añadir un nuevo alias con argumentos opcionales.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6142
+#: musicbot/bot.py:6130
 msgid ""
 "Allows management of aliases from discord. To see aliases use the help "
 "command."
@@ -1173,23 +1136,23 @@ msgstr ""
 " ayuda."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6164 musicbot/bot.py:6287 musicbot/bot.py:7237
+#: musicbot/bot.py:6152 musicbot/bot.py:6275 musicbot/bot.py:7225
 #, python-format
 msgid "Invalid option for command: `%(option)s`"
 msgstr "Opción no válida para el comando: `%(option)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:6174
+#: musicbot/bot.py:6162
 msgid "Aliases reloaded from config file."
 msgstr "Alias recargados desde archivo de configuración."
 
 #. Used by: _D
-#: musicbot/bot.py:6179
+#: musicbot/bot.py:6167
 msgid "Aliases saved to config file."
 msgstr "Alias guardados al archivo de configuración."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6182
+#: musicbot/bot.py:6170
 #, python-format
 msgid ""
 "Failed to save aliases due to error:\n"
@@ -1199,42 +1162,42 @@ msgstr ""
 "`%(raw_error)s`"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6189
+#: musicbot/bot.py:6177
 msgid "You must supply an alias and a command to alias"
 msgstr "Debe proporcionar un alias y un comando para alias"
 
 #. Used by: _D
-#: musicbot/bot.py:6205
+#: musicbot/bot.py:6193
 #, python-format
 msgid "New alias added. `%(alias)s` is now an alias of `%(command)s`"
 msgstr "Nuevo alias añadido. `%(alias)s` ahora es un alias de `%(command)s`"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6214
+#: musicbot/bot.py:6202
 msgid "You must supply an alias name to remove."
 msgstr "Debe proporcionar un nombre de alias para eliminar."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6219
+#: musicbot/bot.py:6207
 #, python-format
 msgid "The alias `%(alias)s` does not exist."
 msgstr "El alias `%(alias)s` no existe."
 
 #. Used by: _D
-#: musicbot/bot.py:6225
+#: musicbot/bot.py:6213
 #, python-format
 msgid "Alias `%(alias)s` was removed."
 msgstr "Alias `%(alias)s` fue eliminado."
 
 #. Used by: _Dd
-#: musicbot/bot.py:6235
+#: musicbot/bot.py:6223
 msgid "    Shows help text about any missing config options.\n"
 msgstr ""
 "    Muestra texto de ayuda sobre cualquier opción de configuración "
 "faltante.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6238
+#: musicbot/bot.py:6226
 msgid ""
 "    Lists the names of options which have been changed since loading config "
 "file.\n"
@@ -1243,33 +1206,33 @@ msgstr ""
 " archivo de configuración.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6241
+#: musicbot/bot.py:6229
 msgid "    List the available config options and their sections.\n"
 msgstr ""
 "    Lista de las opciones de configuración disponibles y sus secciones.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6244
+#: musicbot/bot.py:6232
 msgid "    Reload the options.ini file from disk.\n"
 msgstr "    Recargar el archivo options.ini desde el disco.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6247
+#: musicbot/bot.py:6235
 msgid "    Shows help text for a specific option.\n"
 msgstr "    Muestra texto de ayuda para una opción específica.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6250
+#: musicbot/bot.py:6238
 msgid "    Display the current value of the option.\n"
 msgstr "    Mostrar el valor actual de la opción.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6253
+#: musicbot/bot.py:6241
 msgid "    Saves the current value to the options file.\n"
 msgstr "    Guarda el valor actual en el archivo de opciones.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6256
+#: musicbot/bot.py:6244
 msgid ""
 "    Validates the option and sets the config for the session, but not to "
 "file.\n"
@@ -1278,28 +1241,28 @@ msgstr ""
 " archivo.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6259
+#: musicbot/bot.py:6247
 msgid "    Reset the option to its default value.\n"
 msgstr "    Restablecer la opción a su valor predeterminado.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6262
+#: musicbot/bot.py:6250
 msgid "Manage options.ini configuration from within Discord."
 msgstr "Administrar la configuración options.ini desde dentro de Discord."
 
 #. Used by: _D
-#: musicbot/bot.py:6299
+#: musicbot/bot.py:6287
 msgid "*All config options are present and accounted for!*"
 msgstr ""
 "*¡Todas las opciones de configuración están presentes y contabilizadas!*"
 
 #. Used by: _D
-#: musicbot/bot.py:6320
+#: musicbot/bot.py:6308
 msgid "No config options appear to be changed."
 msgstr "Ninguna opción de configuración parece ser cambiada."
 
 #. Used by: _D
-#: musicbot/bot.py:6322
+#: musicbot/bot.py:6310
 #, python-format
 msgid ""
 "**Changed Options:**\n"
@@ -1309,7 +1272,7 @@ msgstr ""
 "%(changed)s"
 
 #. Used by: _D
-#: musicbot/bot.py:6342
+#: musicbot/bot.py:6330
 #, python-format
 msgid ""
 "## Available Options:\n"
@@ -1325,12 +1288,12 @@ msgstr ""
 "%(manual)s"
 
 #. Used by: _D
-#: musicbot/bot.py:6369
+#: musicbot/bot.py:6357
 msgid "Config options reloaded from file successfully!"
 msgstr "Opciones de configuración recargadas desde el archivo con éxito!"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6373
+#: musicbot/bot.py:6361
 #, python-format
 msgid ""
 "Unable to reload Config due to the following error:\n"
@@ -1340,7 +1303,7 @@ msgstr ""
 "%(raw_error)s"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6391
+#: musicbot/bot.py:6379
 msgid ""
 "Could not resolve section name from option name. Please provide a valid "
 "section and option name."
@@ -1349,19 +1312,19 @@ msgstr ""
 "favor, introduzca un nombre de sección y opción válidos."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6395
+#: musicbot/bot.py:6383
 msgid "The option given is ambiguous, please provide a section name."
 msgstr "La opción dada es ambigua, por favor ingrese un nombre de sección."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6401
+#: musicbot/bot.py:6389
 msgid "You must provide a section name and option name for this command."
 msgstr ""
 "Debe proporcionar un nombre de sección y un nombre de opción para este "
 "comando."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6413
+#: musicbot/bot.py:6401
 #, python-format
 msgid ""
 "The section `%(section)s` is not available.\n"
@@ -1371,25 +1334,25 @@ msgstr ""
 "Las secciones disponibles son:  %(sections)s"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6421
+#: musicbot/bot.py:6409
 #, python-format
 msgid "The option `%(option)s` is not available."
 msgstr "La opción `%(option)s` no está disponible."
 
 #. Used by: _D
-#: musicbot/bot.py:6429
+#: musicbot/bot.py:6417
 msgid "This option can only be set by editing the config file."
 msgstr ""
 "Esta opción sólo se puede establecer editando el archivo de configuración."
 
 #. Used by: _D
-#: musicbot/bot.py:6433
+#: musicbot/bot.py:6421
 #, python-format
 msgid "By default this option is set to: %(default)s"
 msgstr "Por defecto esta opción se establece como: %(default)s"
 
 #. Used by: _D
-#: musicbot/bot.py:6441
+#: musicbot/bot.py:6429
 #, python-format
 msgid ""
 "**Option:** `%(config)s`\n"
@@ -1403,32 +1366,32 @@ msgstr ""
 "%(default)s"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6452
+#: musicbot/bot.py:6440
 #, python-format
 msgid "Option `%(option)s` is not editable. Cannot save to disk."
 msgstr ""
 "La opción `%(option)s` no es editable. No se puede guardar en el disco."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6461
+#: musicbot/bot.py:6449
 #, python-format
 msgid "Failed to save the option:  `%(option)s`"
 msgstr "Error al guardar la opción: `%(option)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:6466
+#: musicbot/bot.py:6454
 #, python-format
 msgid "Successfully saved the option:  `%(config)s`"
 msgstr "Opción guardada con éxito: `%(config)s`"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6476
+#: musicbot/bot.py:6464
 #, python-format
 msgid "Option `%(option)s` is not editable, value cannot be displayed."
 msgstr "La opción `%(option)s` no es editable, el valor no se puede mostrar."
 
 #. Used by: _D
-#: musicbot/bot.py:6489
+#: musicbot/bot.py:6477
 #, python-format
 msgid ""
 "**Option:** `%(config)s`\n"
@@ -1440,7 +1403,7 @@ msgstr ""
 "Valor del archivo INI: `%(ini)s`"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6505
+#: musicbot/bot.py:6493
 #, python-format
 msgid "Option `%(option)s` is not editable. Cannot update setting."
 msgstr ""
@@ -1448,18 +1411,18 @@ msgstr ""
 "configuración."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6511 musicbot/bot.py:7449
+#: musicbot/bot.py:6499
 msgid "You must provide a section, option, and value for this sub command."
 msgstr "Debe proporcionar una sección, opción y valor para este sub-comando."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6522
+#: musicbot/bot.py:6510
 #, python-format
 msgid "Option `%(option)s` was not updated!"
 msgstr "¡La opción `%(option)s` no fue actualizada!"
 
 #. Used by: _D
-#: musicbot/bot.py:6527
+#: musicbot/bot.py:6515
 #, python-format
 msgid ""
 "Option `%(config)s` was updated for this session.\n"
@@ -1469,20 +1432,20 @@ msgstr ""
 "Para guardar el cambio use `config save %(section)s %(option)s`"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6538
+#: musicbot/bot.py:6526
 #, python-format
 msgid "Option `%(option)s` is not editable. Cannot reset to default."
 msgstr ""
 "La opción `%(option)s` no es editable. No se puede restablecer por defecto."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6557
+#: musicbot/bot.py:6545
 #, python-format
 msgid "Option `%(option)s` was not reset to default!"
 msgstr "¡La opción `%(option)s` no se ha restablecido por defecto!"
 
 #. Used by: _D
-#: musicbot/bot.py:6562
+#: musicbot/bot.py:6550
 #, python-format
 msgid ""
 "Option `%(config)s` was reset to its default value `%(default)s`.\n"
@@ -1492,28 +1455,28 @@ msgstr ""
 "Para guardar el cambio use `config save %(section)s %(option)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:6596
+#: musicbot/bot.py:6584
 msgid "Disabled"
 msgstr "Deshabilitado"
 
 #. Used by: _D
-#: musicbot/bot.py:6596
+#: musicbot/bot.py:6584
 msgid "Enabled"
 msgstr "Activado"
 
 #. Used by: _D
-#: musicbot/bot.py:6599
+#: musicbot/bot.py:6587
 #, python-format
 msgid "%(time)s days"
 msgstr "%(time)s días"
 
 #. Used by: _D
-#: musicbot/bot.py:6605 musicbot/bot.py:6608
+#: musicbot/bot.py:6593 musicbot/bot.py:6596
 msgid "Unlimited"
 msgstr "Ilimitado"
 
 #. Used by: _D
-#: musicbot/bot.py:6613
+#: musicbot/bot.py:6601
 #, python-format
 msgid ""
 "**Video Cache:** *%(state)s*\n"
@@ -1529,12 +1492,12 @@ msgstr ""
 "**Cacheo ahora:  %(used)s en archivos %(files)s."
 
 #. Used by: _D
-#: musicbot/bot.py:6635
+#: musicbot/bot.py:6623
 msgid "No cache found to clear."
 msgstr "Caché no encontrado para borrar."
 
 #. Used by: _Dd
-#: musicbot/bot.py:6781
+#: musicbot/bot.py:6769
 msgid ""
 "Display information about the current player queue.\n"
 "Optional page number shows later entries in the queue.\n"
@@ -1543,12 +1506,12 @@ msgstr ""
 "Número de página opcional muestra las entradas posteriores en la cola.\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6801
+#: musicbot/bot.py:6789
 msgid "Queue page argument must be a whole number."
 msgstr "El argumento de página de cola debe ser un número entero."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6688
+#: musicbot/bot.py:6676
 #, python-format
 msgid ""
 "Requested page number is out of bounds.\n"
@@ -1558,12 +1521,12 @@ msgstr ""
 "Hay **%(total)s** páginas."
 
 #. Used by: _D
-#: musicbot/bot.py:6700
+#: musicbot/bot.py:6688
 msgid "(unknown duration)"
 msgstr "(duración desconocida)"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6880
+#: musicbot/bot.py:6868
 msgid ""
 "Search for and remove bot messages and commands from the calling text channel.\n"
 "Optionally supply a number of messages to search through, 50 by default 500 max.\n"
@@ -1574,40 +1537,40 @@ msgstr ""
 "Este comando puede ser lento si se dan rangos más grandes.\n"
 
 #. Used by: _D
-#: musicbot/bot.py:6904
+#: musicbot/bot.py:6892
 msgid "Invalid parameter. Please provide a number of messages to search."
 msgstr ""
 "Parámetro no válido. Por favor, proporcione un número de mensajes a buscar."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6939
+#: musicbot/bot.py:6927
 msgid "Cannot use purge on private DM channel."
 msgstr "No se puede utilizar la purga en el canal DM privado."
 
 #. Used by: _D
-#: musicbot/bot.py:6946
+#: musicbot/bot.py:6934
 #, python-format
 msgid "Cleaned up %(number)s message(s)."
 msgstr "Se han limpiado %(number)s mensaje(s)."
 
 #. Used by: _D
-#: musicbot/bot.py:6950
+#: musicbot/bot.py:6938
 msgid "Bot does not have permission to manage messages."
 msgstr "El bot no tiene permiso para administrar mensajes."
 
 #. Used by: _Dd
-#: musicbot/bot.py:6955
+#: musicbot/bot.py:6943
 msgid "Dump the individual URLs of a playlist to a file."
 msgstr ""
 "Volcar las URLs individuales de una lista de reproducción a un archivo."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6971
+#: musicbot/bot.py:6959
 msgid "The given URL was not a valid URL."
 msgstr "La URL dada no era una URL válida."
 
 #. Used by: CommandError
-#: musicbot/bot.py:6981
+#: musicbot/bot.py:6969
 #, python-format
 msgid ""
 "Could not extract info from input url\n"
@@ -1617,18 +1580,18 @@ msgstr ""
 "%(raw_error)s\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6986
+#: musicbot/bot.py:6974
 msgid "This does not seem to be a playlist."
 msgstr "Esto no parece ser una lista de reproducción."
 
 #. Used by: _D
-#: musicbot/bot.py:7006
+#: musicbot/bot.py:6994
 #, python-format
 msgid "Here is the playlist dump for:  %(url)s"
 msgstr "Aquí está el volcado de la lista de reproducción para:  %(url)s"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7016
+#: musicbot/bot.py:7004
 msgid ""
 "Display your Discord User ID, or the ID of a mentioned user.\n"
 "This command is deprecated in favor of Developer Mode in Discord clients.\n"
@@ -1637,19 +1600,19 @@ msgstr ""
 "Este comando está en desuso y se ha sustituido por el modo de desarrollador en los clientes de Discord.\n"
 
 #. Used by: _D
-#: musicbot/bot.py:7031
+#: musicbot/bot.py:7019
 #, python-format
 msgid "Your user ID is `%(id)s`"
 msgstr "Tu ID de usuario es `%(id)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:7036
+#: musicbot/bot.py:7024
 #, python-format
 msgid "The user ID for `%(username)s` is `%(id)s`"
 msgstr "El ID de usuario para `%(username)s` es `%(id)s`"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7043
+#: musicbot/bot.py:7031
 msgid ""
 "List the Discord IDs for the selected category.\n"
 "Returns all ID data by default, but one or more categories may be selected.\n"
@@ -1660,25 +1623,25 @@ msgstr ""
 "Este comando está obsoleto a favor de usar el modo desarrollador en los clientes de Discord.\n"
 
 #. Used by: _D
-#: musicbot/bot.py:7065
+#: musicbot/bot.py:7053
 #, python-format
 msgid "Valid categories: %(cats)s"
 msgstr "Categorías válidas: %(cats)s"
 
 #. Used by: _D
-#: musicbot/bot.py:7112
+#: musicbot/bot.py:7100
 msgid "Here are the IDs you requested:"
 msgstr "Aquí están los IDs que ha solicitado:"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7119
+#: musicbot/bot.py:7107
 msgid ""
 "Get a list of your permissions, or the permissions of the mentioned user."
 msgstr ""
 "Obtenga una lista de sus permisos, o los permisos del usuario mencionado."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7149
+#: musicbot/bot.py:7137
 msgid ""
 "Invalid user ID or server nickname, please double-check the ID and try "
 "again."
@@ -1687,12 +1650,12 @@ msgstr ""
 "inténtelo de nuevo."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7156
+#: musicbot/bot.py:7144
 msgid "Could not determine the discord User.  Try again."
 msgstr "No se pudo determinar el usuario de discord. Inténtalo de nuevo."
 
 #. Used by: _D
-#: musicbot/bot.py:7163
+#: musicbot/bot.py:7151
 #, python-format
 msgid ""
 "Your command permissions in %(server)s are:\n"
@@ -1706,7 +1669,7 @@ msgstr ""
 "```"
 
 #. Used by: _D
-#: musicbot/bot.py:7172
+#: musicbot/bot.py:7160
 #, python-format
 msgid ""
 "The command permissions for %(username)s in %(server)s are:\n"
@@ -1720,57 +1683,52 @@ msgstr ""
 "```"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7188
+#: musicbot/bot.py:7176
 msgid "    Show loaded groups and list permission options.\n"
 msgstr "    Mostrar grupos cargados y listar las opciones de permisos.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7191
+#: musicbot/bot.py:7179
 msgid "    Reloads permissions from the permissions.ini file.\n"
 msgstr "    Recarga los permisos del archivo permissions.ini.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7194
+#: musicbot/bot.py:7182
 msgid "    Add new group with defaults.\n"
 msgstr "    Añadir un nuevo grupo por defecto.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7197
+#: musicbot/bot.py:7185
 msgid "    Remove existing group.\n"
 msgstr "    Eliminar grupo existente.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7200
+#: musicbot/bot.py:7188
 msgid "    Show help text for the permission option.\n"
 msgstr "    Mostrar texto de ayuda para la opción de permisos.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7203
+#: musicbot/bot.py:7191
 msgid "    Show permission value for given group and permission.\n"
 msgstr "    Mostrar el valor del permiso para un grupo y permiso dado.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7206
+#: musicbot/bot.py:7194
 msgid "    Save permissions group to file.\n"
 msgstr "    Guardar grupo de permisos en el archivo.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7209
-msgid "    Set permission value for the group.\n"
-msgstr "    Establecer el valor del permiso para el grupo.\n"
-
-#. Used by: _Dd
-#: musicbot/bot.py:7212
+#: musicbot/bot.py:7200
 msgid "Manage permissions.ini configuration from within discord."
 msgstr "Administrar la configuración permissions.ini desde discord."
 
 #. Used by: _D
-#: musicbot/bot.py:7252
+#: musicbot/bot.py:7240
 msgid "Permissions reloaded from file successfully!"
 msgstr "¡Permisos recargados desde el archivo con éxito!"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7256
+#: musicbot/bot.py:7244
 #, python-format
 msgid ""
 "Unable to reload Permissions due to an error:\n"
@@ -1780,7 +1738,7 @@ msgstr ""
 "%(raw_error)s"
 
 #. Used by: _D
-#: musicbot/bot.py:7276
+#: musicbot/bot.py:7264
 #, python-format
 msgid ""
 "## Available Groups:\n"
@@ -1794,23 +1752,18 @@ msgstr ""
 "%(options)s\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7293
+#: musicbot/bot.py:7280
 msgid "You must provide a group or option name for this command."
 msgstr "Debe proporcionar un nombre de grupo o opción para este comando."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7297
-msgid "You must provide a group, option, and value to set for this command."
-msgstr "Debe proporcionar un grupo, opción y valor para este comando."
-
-#. Used by: CommandError
-#: musicbot/bot.py:7311
+#: musicbot/bot.py:7294
 #, python-format
 msgid "The %(option)s sub-command requires a group and permission name."
 msgstr "El subcomando %(option)s requiere un grupo y un nombre de permiso."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7321
+#: musicbot/bot.py:7304
 #, python-format
 msgid ""
 "The group `%(group)s` is not available.\n"
@@ -1820,25 +1773,25 @@ msgstr ""
 "Los grupos disponibles son:  %(sections)s"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7332
+#: musicbot/bot.py:7315
 #, python-format
 msgid "The permission `%(option)s` is not available."
 msgstr "El permiso `%(option)s` no está disponible."
 
 #. Used by: _D
-#: musicbot/bot.py:7340
+#: musicbot/bot.py:7323
 msgid "This permission can only be set by editing the permissions file."
 msgstr ""
 "Este permiso sólo se puede establecer editando el archivo de permisos."
 
 #. Used by: _D
-#: musicbot/bot.py:7349
+#: musicbot/bot.py:7332
 #, python-format
 msgid "By default this permission is set to: `%(value)s`"
 msgstr "Por defecto este permiso está establecido en: `%(value)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:7354
+#: musicbot/bot.py:7337
 #, python-format
 msgid ""
 "**Permission:** `%(option)s`\n"
@@ -1852,13 +1805,13 @@ msgstr ""
 "%(default)s"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7368
+#: musicbot/bot.py:7351
 #, python-format
 msgid "Cannot add group `%(group)s` it already exists."
 msgstr "No se puede agregar el grupo `%(group)s` que ya existe."
 
 #. Used by: _D
-#: musicbot/bot.py:7376
+#: musicbot/bot.py:7359
 #, python-format
 msgid ""
 "Successfully added new group:  `%(group)s`\n"
@@ -1870,12 +1823,12 @@ msgstr ""
 "Asegúrate de guardar el nuevo grupo con: `setperms save %(group)s`"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7386
+#: musicbot/bot.py:7369
 msgid "Cannot remove built-in group."
 msgstr "No se puede eliminar el grupo integrado."
 
 #. Used by: _D
-#: musicbot/bot.py:7393
+#: musicbot/bot.py:7376
 #, python-format
 msgid ""
 "Successfully removed group:  `%(group)s`\n"
@@ -1885,24 +1838,24 @@ msgstr ""
 "Asegúrese de guardar este cambio con: `setperms save %(group)s`"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7404 musicbot/bot.py:7444
+#: musicbot/bot.py:7387 musicbot/bot.py:7427
 msgid "The owner group is not editable."
 msgstr "El grupo propietario no es editable."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7412
+#: musicbot/bot.py:7395
 #, python-format
 msgid "Failed to save the group:  `%(group)s`"
 msgstr "Error al guardar el grupo: `%(group)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:7416
+#: musicbot/bot.py:7399
 #, python-format
 msgid "Successfully saved the group:  `%(group)s`"
 msgstr "Se ha guardado correctamente el grupo: `%(group)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:7428
+#: musicbot/bot.py:7411
 #, python-format
 msgid ""
 "**Permission:** `%(permission)s`\n"
@@ -1914,13 +1867,13 @@ msgstr ""
 "Valor del archivo INI: `%(ini)s`"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7460
+#: musicbot/bot.py:7438
 #, python-format
 msgid "Permission `%(option)s` was not updated!"
 msgstr "¡El permiso `%(option)s` no fue actualizado!"
 
 #. Used by: _D
-#: musicbot/bot.py:7465
+#: musicbot/bot.py:7443
 #, python-format
 msgid ""
 "Permission `%(permission)s` was updated for this session.\n"
@@ -1930,7 +1883,7 @@ msgstr ""
 "Para guardar el cambio use `setperms save %(section)s %(option)s`"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7482
+#: musicbot/bot.py:7460
 msgid ""
 "Change the bot's username on discord.\n"
 "Note: The API may limit name changes to twice per hour."
@@ -1939,7 +1892,7 @@ msgstr ""
 "Nota: La API puede limitar los cambios de nombre a dos veces por hora."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7501
+#: musicbot/bot.py:7479
 msgid ""
 "Failed to change username. Did you change names too many times?\n"
 "Remember name changes are limited to twice per hour.\n"
@@ -1948,7 +1901,7 @@ msgstr ""
 "Recuerda que los cambios de nombre están limitados a dos veces por hora.\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7507
+#: musicbot/bot.py:7485
 #, python-format
 msgid ""
 "Failed to change username due to error:  \n"
@@ -1958,23 +1911,23 @@ msgstr ""
 "%(raw_error)s"
 
 #. Used by: _D
-#: musicbot/bot.py:7512
+#: musicbot/bot.py:7490
 #, python-format
 msgid "Set the bot's username to `%(name)s`"
 msgstr "Establezca el nombre de usuario del bot a `%(name)s`"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7515
+#: musicbot/bot.py:7493
 msgid "Change the DJ-Roomba's nickname."
 msgstr "Cambiar el apodo de DJ-Roomba."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7529
+#: musicbot/bot.py:7507
 msgid "Unable to change nickname: no permission."
 msgstr "No se puede cambiar el apodo: no hay permiso."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7537
+#: musicbot/bot.py:7515
 #, python-format
 msgid ""
 "Failed to set nickname due to error:  \n"
@@ -1984,23 +1937,23 @@ msgstr ""
 "%(raw_error)s"
 
 #. Used by: _D
-#: musicbot/bot.py:7542
+#: musicbot/bot.py:7520
 #, python-format
 msgid "Set the bot's nickname to `%(nick)s`"
 msgstr "Establecer el apodo del bot a `%(nick)s`"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7549
+#: musicbot/bot.py:7527
 msgid "    Set a per-server command prefix."
 msgstr "    Establecer un prefijo de comando por servidor."
 
 #. Used by: _Dd
-#: musicbot/bot.py:7551
+#: musicbot/bot.py:7529
 msgid "    Clear the per-server command prefix."
 msgstr "    Borrar el prefijo de comando por servidor."
 
 #. Used by: _Dd
-#: musicbot/bot.py:7555
+#: musicbot/bot.py:7533
 msgid ""
 "Override the default command prefix in the server.\n"
 "The option EnablePrefixPerGuild must be enabled first."
@@ -2009,24 +1962,24 @@ msgstr ""
 "La opción EnablePrefixPerGuild debe estar habilitada primero."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7577
+#: musicbot/bot.py:7555
 msgid "Custom emoji must be from this server to use as a prefix."
 msgstr ""
 "Los emoji personalizados deben ser de este servidor para usar como prefijo."
 
 #. Used by: _D
-#: musicbot/bot.py:7583
+#: musicbot/bot.py:7561
 msgid "Server command prefix is cleared."
 msgstr "Se ha borrado el prefijo del comando del servidor."
 
 #. Used by: _D
-#: musicbot/bot.py:7588
+#: musicbot/bot.py:7566
 #, python-format
 msgid "Server command prefix is now:  %(prefix)s"
 msgstr "El prefijo del comando del servidor es ahora:  %(prefix)s"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7594
+#: musicbot/bot.py:7572
 msgid ""
 "Prefix per server is not enabled!\n"
 "Use the config command to update the prefix instead."
@@ -2035,41 +1988,41 @@ msgstr ""
 "Utilice el comando de configuración para actualizar el prefijo en su lugar."
 
 #. Used by: _Dd
-#: musicbot/bot.py:7602
+#: musicbot/bot.py:7580
 msgid "    Show language codes available to use.\n"
 msgstr "    Mostrar códigos de idioma disponibles para usar.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7605
+#: musicbot/bot.py:7583
 msgid "    Set the desired language for this server.\n"
 msgstr "    Establezca el idioma deseado para este servidor.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7608
+#: musicbot/bot.py:7586
 msgid "    Reset the server language to bot's default language.\n"
 msgstr ""
 "    Restablecer el idioma del servidor al idioma predeterminado del bot.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7611
+#: musicbot/bot.py:7589
 msgid "Manage the language used for messages in the calling server."
 msgstr ""
 "Administrar el idioma utilizado para los mensajes en el servidor de "
 "llamadas."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7624
+#: musicbot/bot.py:7602
 msgid "This command can only be used in guilds."
 msgstr "Este comando sólo puede ser usado en gremios."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7629
+#: musicbot/bot.py:7607
 msgid "Invalid sub-command given. Use the help command for more information."
 msgstr ""
 "Sub-comando inválido. Utilice el comando de ayuda para más información."
 
 #. Used by: _D
-#: musicbot/bot.py:7640
+#: musicbot/bot.py:7618
 #, python-format
 msgid ""
 "**Current Language:** `%(locale)s`\n"
@@ -2083,25 +2036,25 @@ msgstr ""
 "%(languages)s```"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7653
+#: musicbot/bot.py:7631
 #, python-format
 msgid "Cannot set language to `%(locale)s` it is not available."
 msgstr "No se puede establecer el idioma a `%(locale)s` no está disponible."
 
 #. Used by: _D
-#: musicbot/bot.py:7659
+#: musicbot/bot.py:7637
 #, python-format
 msgid "Language for this server now set to: `%(locale)s`"
 msgstr "Idioma para este servidor ahora establecido en: `%(locale)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:7668
+#: musicbot/bot.py:7646
 #, python-format
 msgid "Language for this server has been reset to: `%(locale)s`"
 msgstr "El idioma de este servidor se ha restablecido a: `%(locale)s`"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7680
+#: musicbot/bot.py:7658
 msgid ""
 "Change DJ-Roomba's avatar.\n"
 "Attaching a file and omitting the url parameter also works.\n"
@@ -2110,12 +2063,12 @@ msgstr ""
 "Adjuntar un archivo y omitir el parámetro url también funciona.\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7700
+#: musicbot/bot.py:7678
 msgid "You must provide a URL or attach a file."
 msgstr "Debe proporcionar una URL o adjuntar un archivo."
 
 #. Used by: CommandError
-#: musicbot/bot.py:7710
+#: musicbot/bot.py:7688
 #, python-format
 msgid ""
 "Unable to change avatar due to error:  \n"
@@ -2125,61 +2078,61 @@ msgstr ""
 "%(raw_error)s"
 
 #. Used by: _D
-#: musicbot/bot.py:7714
+#: musicbot/bot.py:7692
 msgid "Changed the bot's avatar."
 msgstr "Se ha cambiado el avatar del bot."
 
 #. Used by: _Dd
-#: musicbot/bot.py:7717
+#: musicbot/bot.py:7695
 msgid "Force DJ-Roomba to disconnect from the discord server."
 msgstr "Forzar a DJ-Roomba a desconectarse del servidor de discord."
 
 #. Used by: _D
-#: musicbot/bot.py:7728
+#: musicbot/bot.py:7706
 #, python-format
 msgid "Disconnected from server `%(guild)s`"
 msgstr "Desconectado del servidor `%(guild)s`"
 
 #. Used by: _D
-#: musicbot/bot.py:7743
+#: musicbot/bot.py:7721
 msgid "Disconnected a playerless voice client? [BUG]"
 msgstr "¿Desconectado un cliente de voz sin jugador? [BUG]"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7747
+#: musicbot/bot.py:7725
 #, python-format
 msgid "Not currently connected to server `%(guild)s`"
 msgstr "Actualmente no conectado al servidor `%(guild)s`"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7755
+#: musicbot/bot.py:7733
 msgid "    Attempt to reload without process restart. The default option.\n"
 msgstr ""
 "    Intento de recargar sin reiniciar el proceso. La opción "
 "predeterminada.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7757
+#: musicbot/bot.py:7735
 msgid ""
 "    Attempt to restart the entire DJ-Roomba process, reloading everything.\n"
 msgstr "    Intentó reiniciar todo el proceso de DJ-Roomba. Recargando todo.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7759
+#: musicbot/bot.py:7737
 msgid "    Full restart, but attempt to update pip packages before restart.\n"
 msgstr ""
 "    Reinicio completo, pero intente actualizar los paquetes pip antes de "
 "reiniciar.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7761
+#: musicbot/bot.py:7739
 msgid "    Full restart, but update DJ-Roomba source code with git first.\n"
 msgstr ""
 "    Reinicio completo, pero actualiza el código fuente de DJ-Roomba con git "
 "primero.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7763
+#: musicbot/bot.py:7741
 msgid ""
 "    Attempt to update all dependency and source code before fully "
 "restarting.\n"
@@ -2188,7 +2141,7 @@ msgstr ""
 "reiniciar por completo.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7767
+#: musicbot/bot.py:7745
 msgid ""
 "Attempts to restart the DJ-Roomba in a number of different ways.\n"
 "With no option supplied, a `soft` restart is implied.\n"
@@ -2201,7 +2154,7 @@ msgstr ""
 "Si tiene un administrador de servicios, le recomendamos que lo utilice en lugar de este comando para reiniciar.\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7788
+#: musicbot/bot.py:7766
 msgid ""
 "Invalid option given, use one of:  soft, full, upgrade, uppip, or upgit"
 msgstr ""
@@ -2209,19 +2162,19 @@ msgstr ""
 "actualizada o actualizada"
 
 #. Used by: _D
-#: musicbot/bot.py:7794
+#: musicbot/bot.py:7772
 #, python-format
 msgid "%(emoji)s Restarting current instance..."
 msgstr "%(emoji)s Reiniciando la instancia actual..."
 
 #. Used by: _D
-#: musicbot/bot.py:7799
+#: musicbot/bot.py:7777
 #, python-format
 msgid "%(emoji)s Restarting bot process..."
 msgstr "%(emoji)s Reiniciando el proceso del bot..."
 
 #. Used by: _D
-#: musicbot/bot.py:7804
+#: musicbot/bot.py:7782
 #, python-format
 msgid ""
 "%(emoji)s Will try to upgrade required pip packages and restart the bot..."
@@ -2230,7 +2183,7 @@ msgstr ""
 "bot..."
 
 #. Used by: _D
-#: musicbot/bot.py:7809
+#: musicbot/bot.py:7787
 #, python-format
 msgid "%(emoji)s Will try to update bot code with git and restart the bot..."
 msgstr ""
@@ -2238,23 +2191,23 @@ msgstr ""
 "bot..."
 
 #. Used by: _D
-#: musicbot/bot.py:7814
+#: musicbot/bot.py:7792
 #, python-format
 msgid "%(emoji)s Will try to upgrade everything and restart the bot..."
 msgstr "%(emoji)s Intentará actualizar todo y reiniciar el bot..."
 
 #. Used by: _Dd
-#: musicbot/bot.py:7848
+#: musicbot/bot.py:7826
 msgid "Disconnect from all voice channels and close the DJ-Roomba process."
 msgstr "Desconecte de todos los canales de voz y cierre el proceso DJ-Roomba."
 
 #. Used by: _Dd
-#: musicbot/bot.py:7874
+#: musicbot/bot.py:7852
 msgid "   Leave the discord server given by name or server ID."
 msgstr "   Deja el servidor de discord dado por nombre o ID del servidor."
 
 #. Used by: _Dd
-#: musicbot/bot.py:7878
+#: musicbot/bot.py:7856
 msgid ""
 "Force DJ-Roomba to leave the given Discord server.\n"
 "Names are case-sensitive, so using an ID number is more reliable.\n"
@@ -2263,7 +2216,7 @@ msgstr ""
 "Los nombres son sensibles a mayúsculas y minúsculas, por lo que usar un número de ID es más fiable.\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7895
+#: musicbot/bot.py:7873
 #, python-format
 msgid "No guild was found with the ID or name `%(input)s`"
 msgstr "No se ha encontrado ningún gremio con el ID o nombre `%(input)s`"
@@ -2275,14 +2228,14 @@ msgid "Unknown"
 msgstr "Desconocido"
 
 #. Used by: _D
-#: musicbot/bot.py:7910
+#: musicbot/bot.py:7888
 #, python-format
 msgid "Left the guild: `%(name)s` (Owner: `%(owner)s`, ID: `%(id)s`)"
 msgstr ""
 "Abandonó el gremio: `%(name)s` (Propietario: `%(owner)s`, ID: `%(id)s`)"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7919
+#: musicbot/bot.py:7897
 msgid ""
 "This command issues a log at level CRITICAL, but does nothing else.\n"
 "Can be used to manually pinpoint events in the DJ-Roomba log file.\n"
@@ -2291,38 +2244,38 @@ msgstr ""
 "Puede utilizarse para identificar manualmente los eventos en el archivo de registro de DJ-Roomba.\n"
 
 #. Used by: _D
-#: musicbot/bot.py:7930
+#: musicbot/bot.py:7908
 #, python-format
 msgid "Logged breakpoint with ID:  %(uuid)s"
 msgstr "Breakpoint registrado con ID:  %(uuid)s"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7937
+#: musicbot/bot.py:7915
 msgid "    View most common types reported by objgraph.\n"
 msgstr "    Ver los tipos más comunes reportados por el objeto.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7940
+#: musicbot/bot.py:7918
 msgid "    View limited objgraph.show_growth() output.\n"
 msgstr "    Ver salida objgraph.show_growth() limitada.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7943
+#: musicbot/bot.py:7921
 msgid "    View most common types of leaking objects.\n"
 msgstr "    Visualiza los tipos más comunes de objetos de fuego.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7946
+#: musicbot/bot.py:7924
 msgid "    View typestats of leaking objects.\n"
 msgstr "    Ver tipografías de objetos que filtran.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7949
+#: musicbot/bot.py:7927
 msgid "    Evaluate the given function and arguments on objgraph.\n"
 msgstr "    Evaluar la función y argumentos dados sobre el objeto.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:7953
+#: musicbot/bot.py:7931
 msgid ""
 "Interact with objgraph, if it is installed, to gain insight into memory usage.\n"
 "You can pass an arbitrary method with arguments (but no spaces!) that is a member of objgraph.\n"
@@ -2333,12 +2286,12 @@ msgstr ""
 "Dado que este método evalúa código arbitrario, se considera peligroso, al igual que el comando de depuración.\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7969
+#: musicbot/bot.py:7947
 msgid "Could not import `objgraph`, is it installed?"
 msgstr "No se pudo importar `objgraph`, ¿está instalado?"
 
 #. Used by: _Dd
-#: musicbot/bot.py:8007
+#: musicbot/bot.py:7985
 msgid ""
 "This command will execute arbitrary python code in the command scope.\n"
 "First eval() is attempted, if exceptions are thrown exec() is tried next.\n"
@@ -2363,7 +2316,7 @@ msgstr ""
 "El peligro de este comando no se puede subestimar. ¡No lo use ni le dé acceso si no comprende los riesgos!\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8060
+#: musicbot/bot.py:8038
 #, python-format
 msgid ""
 "Failed to execute debug code:\n"
@@ -2379,7 +2332,7 @@ msgstr ""
 "%(ex_text)s```"
 
 #. Used by: _Dd
-#: musicbot/bot.py:8078
+#: musicbot/bot.py:8056
 msgid ""
 "Create 'markdown' for options, permissions, or commands from the code.\n"
 "The output is used to update GitHub Pages and is thus unsuitable for normal reference use."
@@ -2388,23 +2341,23 @@ msgstr ""
 "La salida se utiliza para actualizar las páginas de GitHub y por lo tanto no es adecuada para uso de referencia normal."
 
 #. Used by: CommandError
-#: musicbot/bot.py:8095
+#: musicbot/bot.py:8073
 #, python-format
 msgid "Sub-command must be one of: %(options)s"
 msgstr "El subcomando debe ser uno de: %(options)s"
 
 #. Used by: _Dd
-#: musicbot/bot.py:8145
+#: musicbot/bot.py:8123
 msgid "Makes default INI files."
 msgstr "Crea archivos INI por defecto."
 
 #. Used by: _D
-#: musicbot/bot.py:8149
+#: musicbot/bot.py:8127
 msgid "Saved the requested INI file to disk. Go check it"
 msgstr "Guardado el archivo INI solicitado en el disco. Compruébalo"
 
 #. Used by: _Dd
-#: musicbot/bot.py:8154
+#: musicbot/bot.py:8132
 msgid ""
 "Display the current bot version and check for updates to DJ-Roomba or "
 "dependencies.\n"
@@ -2413,50 +2366,50 @@ msgstr ""
 "DJ-Roomba o dependencias.\n"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8179
+#: musicbot/bot.py:8157
 msgid "Could not locate git executable."
 msgstr "No se pudo encontrar el ejecutable de git."
 
 #. Used by: _D
-#: musicbot/bot.py:8186
+#: musicbot/bot.py:8164
 #, python-format
 msgid "No updates in branch `%(branch)s` remote."
 msgstr "No hay actualizaciones en la rama `%(branch)s` remoto."
 
 #. Used by: _D
-#: musicbot/bot.py:8191
+#: musicbot/bot.py:8169
 #, python-format
 msgid "New commits are available in `%(branch)s` branch remote."
 msgstr "Nuevos commits están disponibles en `%(branch)srama remota."
 
 #. Used by: _D
-#: musicbot/bot.py:8198 musicbot/bot.py:8242
+#: musicbot/bot.py:8176 musicbot/bot.py:8220
 msgid "Error while checking, see logs for details."
 msgstr "Error al comprobar, vea los registros para más detalles."
 
 #. Used by: _D
-#: musicbot/bot.py:8232
+#: musicbot/bot.py:8210
 #, python-format
 msgid "Update for `%(name)s` to version: `%(version)s`\n"
 msgstr "Actualizar para `%(name)s` a la versión: `%(version)s`\n"
 
 #. Used by: _D
-#: musicbot/bot.py:8238
+#: musicbot/bot.py:8216
 msgid "No updates for dependencies found."
 msgstr "No se encontraron actualizaciones para dependencias."
 
 #. Used by: _D
-#: musicbot/bot.py:8245
+#: musicbot/bot.py:8223
 msgid "There are updates for DJ-Roomba available for download."
 msgstr "Hay actualizaciones para DJ-Roomba disponibles para su descarga."
 
 #. Used by: _D
-#: musicbot/bot.py:8249
+#: musicbot/bot.py:8227
 msgid "DJ-Roomba is totally up-to-date!"
 msgstr "DJ-Roomba es totalmente fecha!"
 
 #. Used by: _D
-#: musicbot/bot.py:8253
+#: musicbot/bot.py:8231
 #, python-format
 msgid ""
 "%(status)s\n"
@@ -2476,20 +2429,20 @@ msgstr ""
 "%(pip_status)s"
 
 #. Used by: _Dd
-#: musicbot/bot.py:8267
+#: musicbot/bot.py:8245
 msgid "Displays the DJ-Roomba uptime, or time since last start / restart."
 msgstr ""
 "Muestra el tiempo de actividad de DJ-Roomba, o la hora desde el último "
 "inicio / reinicio."
 
 #. Used by: _D
-#: musicbot/bot.py:8282
+#: musicbot/bot.py:8260
 #, python-format
 msgid "%(name)s has been online for `%(time)s`"
 msgstr "%(name)s ha estado en línea para `%(time)s`"
 
 #. Used by: _Dd
-#: musicbot/bot.py:8289
+#: musicbot/bot.py:8267
 msgid ""
 "Display latency information for Discord API and all connected voice clients."
 msgstr ""
@@ -2497,12 +2450,12 @@ msgstr ""
 "de voz conectados."
 
 #. Used by: _D
-#: musicbot/bot.py:8319
+#: musicbot/bot.py:8297
 msgid "No voice clients connected.\n"
 msgstr "No hay clientes de voz conectados.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:8337
+#: musicbot/bot.py:8315
 msgid "Display API latency and Voice latency if DJ-Roomba is connected."
 msgstr ""
 "Mostrar latencia de la API y latencia de voz si DJ-Roomba está conectado."
@@ -2510,34 +2463,34 @@ msgstr ""
 #. TRANSLATORS: short for automatic, displayed when voice region is not
 #. selected.
 #. Used by: _D
-#: musicbot/bot.py:8354
+#: musicbot/bot.py:8332
 msgid "auto"
 msgstr "auto"
 
 #. Used by: _D
-#: musicbot/bot.py:8361
+#: musicbot/bot.py:8339
 #, python-format
 msgid "**API Latency:** `%(delay).0f ms`%(voice)s"
 msgstr "**Latencia API:** `%(delay).0f ms`%(voice)s"
 
 #. Used by: _Dd
-#: musicbot/bot.py:8366
+#: musicbot/bot.py:8344
 msgid "Display DJ-Roomba version number in the chat."
 msgstr "Mostrar el número de versión de DJ-Roomba en el chat."
 
 #. Used by: _Dd
-#: musicbot/bot.py:8386
+#: musicbot/bot.py:8364
 msgid "    Update the cookies.txt file using a cookies.txt attachment."
 msgstr ""
 "    Actualice el archivo cookies.txt usando un archivo adjunto cookies.txt."
 
 #. Used by: _Dd
-#: musicbot/bot.py:8389
+#: musicbot/bot.py:8367
 msgid "    Enable or disable cookies.txt file without deleting it."
 msgstr "    Activar o desactivar el archivo cookies.txt sin borrarlo."
 
 #. Used by: _Dd
-#: musicbot/bot.py:8393
+#: musicbot/bot.py:8371
 msgid ""
 "Allows management of the cookies feature in yt-dlp.\n"
 "When updating cookies, you must upload a file named cookies.txt\n"
@@ -2562,30 +2515,30 @@ msgstr ""
 "  función si no entiendes cómo evitarlos."
 
 #. Used by: CommandError
-#: musicbot/bot.py:8414
+#: musicbot/bot.py:8392
 msgid "Cookies already enabled."
 msgstr "Las cookies ya están habilitadas."
 
 #. Used by: CommandError
-#: musicbot/bot.py:8421
+#: musicbot/bot.py:8399
 msgid "Cookies must be uploaded to be enabled. (Missing cookies file.)"
 msgstr ""
 "Las cookies deben ser subidas para estar habilitadas. (Falta archivo de "
 "cookies)"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8434
+#: musicbot/bot.py:8412
 #, python-format
 msgid "Could not enable cookies due to error:  %(raw_error)s"
 msgstr "No se pudo habilitar las cookies debido a un error:  %(raw_error)s"
 
 #. Used by: _D
-#: musicbot/bot.py:8437
+#: musicbot/bot.py:8415
 msgid "Cookies have been enabled."
 msgstr "Las cookies han sido habilitadas."
 
 #. Used by: CommandError
-#: musicbot/bot.py:8448
+#: musicbot/bot.py:8426
 #, python-format
 msgid ""
 "Could not rename cookies file due to error:  %(raw_error)s\n"
@@ -2595,12 +2548,12 @@ msgstr ""
 "Cookies temporalmente deshabilitadas y serán reactivadas en el siguiente reinicio."
 
 #. Used by: _D
-#: musicbot/bot.py:8452
+#: musicbot/bot.py:8430
 msgid "Cookies have been disabled."
 msgstr "Las cookies han sido desactivadas."
 
 #. Used by: CommandError
-#: musicbot/bot.py:8457
+#: musicbot/bot.py:8435
 msgid ""
 "No attached uploads were found, try again while uploading a cookie file."
 msgstr ""
@@ -2608,52 +2561,52 @@ msgstr ""
 "archivo de cookies."
 
 #. Used by: CommandError
-#: musicbot/bot.py:8475
+#: musicbot/bot.py:8453
 #, python-format
 msgid "Error downloading the cookies file from discord:  %(raw_error)s"
 msgstr ""
 "Error al descargar el archivo de cookies desde discord:  %(raw_error)s"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8480
+#: musicbot/bot.py:8458
 #, python-format
 msgid "Could not save cookies to disk:  %(raw_error)s"
 msgstr "No se han podido guardar las cookies en el disco:  %(raw_error)s"
 
 #. Used by: _D
-#: musicbot/bot.py:8487
+#: musicbot/bot.py:8465
 msgid "Cookies uploaded and enabled."
 msgstr "Cookies subidas y habilitadas."
 
 #. Used by: _D
-#: musicbot/bot.py:8597
+#: musicbot/bot.py:8575
 msgid "You cannot use this bot in private messages."
 msgstr "No puedes usar este bot en mensajes privados."
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:8658
+#: musicbot/bot.py:8636
 #, python-format
 msgid "This command is not allowed for your permissions group:  %(group)s"
 msgstr "Este comando no está permitido para el grupo de permisos:  %(group)s"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8693
+#: musicbot/bot.py:8671
 msgid "This command requires you to be in a Voice channel."
 msgstr "Este comando requiere que estés en un canal de Voice."
 
 #. Used by: _D
-#: musicbot/bot.py:8788
+#: musicbot/bot.py:8766
 #, python-format
 msgid "**Command:** %(name)s"
 msgstr "**Comando:** %(name)s"
 
 #. Used by: _D
-#: musicbot/bot.py:8842
+#: musicbot/bot.py:8820
 msgid "Exception Error"
 msgstr "Error de excepción"
 
 #. Used by: _D
-#: musicbot/bot.py:8891
+#: musicbot/bot.py:8869
 #, python-format
 msgid ""
 "**Example with prefix:**\n"
@@ -2663,17 +2616,17 @@ msgstr ""
 "%(prefix)s`%(command)s ...`\n"
 
 #. Used by: _D
-#: musicbot/bot.py:8895
+#: musicbot/bot.py:8873
 msgid "No description given.\n"
 msgstr "No se ha dado descripción.\n"
 
 #. Used by: _D
-#: musicbot/bot.py:8898
+#: musicbot/bot.py:8876
 msgid "No usage given."
 msgstr "No se ha dado el uso."
 
 #. Used by: _D
-#: musicbot/bot.py:8932
+#: musicbot/bot.py:8910
 #, python-format
 msgid ""
 "**Example usage:**\n"
@@ -2687,13 +2640,13 @@ msgstr ""
 "%(desc)s"
 
 #. Used by: _D
-#: musicbot/bot.py:8985
+#: musicbot/bot.py:8963
 #, python-format
 msgid "Leaving voice channel %(channel)s due to inactivity."
 msgstr "Dejando el canal de voz %(channel)s debido a la inactividad."
 
 #. Used by: _D
-#: musicbot/bot.py:9284
+#: musicbot/bot.py:9262
 #, python-format
 msgid "Left `%(guild)s` due to bot owner not being found in it."
 msgstr ""
@@ -2777,7 +2730,7 @@ msgstr ""
 "Todos los bots se ignoran de forma predeterminada."
 
 #. Used by: _Dd
-#: musicbot/config.py:252
+#: musicbot/config.py:240
 msgid ""
 "Command prefix is how all DJ-Roomba commands must be started in Discord messages.\n"
 "E.g., if you set this to * the play command is trigger by *play ..."
@@ -2786,7 +2739,7 @@ msgstr ""
 "Por ejemplo, si lo configuras en *, el comando de reproducción se activa con *play..."
 
 #. Used by: _Dd
-#: musicbot/config.py:264
+#: musicbot/config.py:252
 msgid ""
 "Enable using commands with @[YourBotNameHere]\n"
 "The CommandPrefix is still available, but can be replaced with @ mention."
@@ -2795,7 +2748,7 @@ msgstr ""
 "El prefijo de comandos todavía está disponible, pero puede reemplazarse con la mención @ ."
 
 #. Used by: _Dd
-#: musicbot/config.py:275
+#: musicbot/config.py:263
 msgid ""
 "ID numbers for text channels that DJ-Roomba should exclusively use for commands.\n"
 "This can contain IDs for channels in multiple servers.\n"
@@ -2808,7 +2761,7 @@ msgstr ""
 "Si no se configura esta opción, se usarán todos los canales."
 
 #. Used by: _Dd
-#: musicbot/config.py:289
+#: musicbot/config.py:277
 msgid ""
 "Allow responses in all channels while no specific channel is set for a server.\n"
 "Only used when BindToChannels is missing an ID for a server."
@@ -2817,7 +2770,7 @@ msgstr ""
 "solo se usa cuando BindToChannels no tiene un ID para un servidor."
 
 #. Used by: _Dd
-#: musicbot/config.py:766
+#: musicbot/config.py:754
 msgid ""
 "A list of Voice Channel IDs that DJ-Roomba should automatically join on start up.\n"
 "Use spaces to separate multiple IDs."
@@ -2826,7 +2779,7 @@ msgstr ""
 "Use espacios para separar múltiples IDs."
 
 #. Used by: _Dd
-#: musicbot/config.py:326
+#: musicbot/config.py:314
 msgid ""
 "DJ-Roomba will try to send Now Playing notices directly to the member who "
 "requested the song instead of posting in a server channel."
@@ -2836,14 +2789,14 @@ msgstr ""
 "servidor."
 
 #. Used by: _Dd
-#: musicbot/config.py:336
+#: musicbot/config.py:324
 msgid "Disable now playing messages for songs played via auto playlist."
 msgstr ""
 "Desactivar ahora los mensajes de las canciones reproducidas a través de la "
 "lista de reproducción automática."
 
 #. Used by: _Dd
-#: musicbot/config.py:346
+#: musicbot/config.py:334
 msgid ""
 "Forces DJ-Roomba to use a specific channel to send now playing messages.\n"
 "Only one text channel ID can be used per server."
@@ -2852,13 +2805,13 @@ msgstr ""
 "Solo se puede usar un ID de canal de texto por servidor."
 
 #. Used by: _Dd
-#: musicbot/config.py:356
+#: musicbot/config.py:344
 msgid "DJ-Roomba will automatically delete Now Playing messages."
 msgstr ""
 "DJ-Roomba eliminará automáticamente los mensajes que se están reproduciendo."
 
 #. Used by: _Dd
-#: musicbot/config.py:487
+#: musicbot/config.py:475
 msgid ""
 "Sets the default volume level DJ-Roomba will play songs at.\n"
 "You can use any value from 0 to 1, or 0% to 100% volume."
@@ -2867,7 +2820,7 @@ msgstr ""
 "Puede utilizar cualquier valor de 0 a 1, o de 0 a 100% de volumen."
 
 #. Used by: _Dd
-#: musicbot/config.py:498
+#: musicbot/config.py:486
 msgid ""
 "Sets the default speed DJ-Roomba will play songs at.\n"
 "Must be a value from 0.5 to 100.0 for ffmpeg to use it.\n"
@@ -2880,7 +2833,7 @@ msgstr ""
 "Nota: Los medios transmitidos no admiten ajustes de velocidad."
 
 #. Used by: _Dd
-#: musicbot/config.py:512
+#: musicbot/config.py:500
 msgid ""
 "Number of channel member votes required to skip a song.\n"
 "Acts as a minimum when SkipRatio would require more votes."
@@ -2889,7 +2842,7 @@ msgstr ""
 "actúa como mínimo cuando SkipRatio requeriría más votos."
 
 #. Used by: _Dd
-#: musicbot/config.py:524
+#: musicbot/config.py:512
 msgid ""
 "This percent of listeners in voice must vote for skip.\n"
 "If SkipsRequired is lower than the computed value, it will be used instead.\n"
@@ -2900,7 +2853,7 @@ msgstr ""
 "Puede configurarlo de 0 a 1, o de 0 % a 100 %."
 
 #. Used by: _Dd
-#: musicbot/config.py:777
+#: musicbot/config.py:765
 msgid "Allow DJ-Roomba to keep downloaded media, or delete it right away."
 msgstr ""
 "Permitir a DJ-Roomba mantener los medios descargados o eliminarlos de "
@@ -2908,7 +2861,7 @@ msgstr ""
 
 #. TRANSLATORS: SaveVideos is not translated.
 #. Used by: _Dd
-#: musicbot/config.py:788
+#: musicbot/config.py:776
 msgid ""
 "If SaveVideos is enabled, set a limit on how much storage space should be "
 "used."
@@ -2918,7 +2871,7 @@ msgstr ""
 
 #. TRANSLATORS: SaveVideos should not be translated.
 #. Used by: _Dd
-#: musicbot/config.py:799
+#: musicbot/config.py:787
 msgid ""
 "If SaveVideos is enabled, set a limit on how long files should be kept."
 msgstr ""
@@ -2927,7 +2880,7 @@ msgstr ""
 
 #. TRANSLATORS: SaveVideos should not be translated.
 #. Used by: _Dd
-#: musicbot/config.py:810
+#: musicbot/config.py:798
 msgid ""
 "If SaveVideos is enabled, never purge auto playlist songs from the cache "
 "regardless of limits."
@@ -2936,12 +2889,12 @@ msgstr ""
 "reproducción automática de la caché, independientemente de los límites."
 
 #. Used by: _Dd
-#: musicbot/config.py:365
+#: musicbot/config.py:353
 msgid "Mention the user who added the song when it is played."
 msgstr "Mencionar al usuario que agregó la canción cuando se reproduce."
 
 #. Used by: _Dd
-#: musicbot/config.py:820
+#: musicbot/config.py:808
 msgid ""
 "Automatically join the owner if they are in an accessible voice channel when"
 " bot starts."
@@ -2950,7 +2903,7 @@ msgstr ""
 "cuando el bot se inicia."
 
 #. Used by: _Dd
-#: musicbot/config.py:684
+#: musicbot/config.py:672
 msgid ""
 "Enable DJ-Roomba to automatically play music from the auto playlist when the"
 " queue is empty."
@@ -2959,14 +2912,14 @@ msgstr ""
 "reproducción automática cuando la cola está vacía."
 
 #. Used by: _Dd
-#: musicbot/config.py:693
+#: musicbot/config.py:681
 msgid "Shuffles the auto playlist tracks before playing them."
 msgstr ""
 "Mezclar las pistas de lista de reproducción automática antes de "
 "reproducirlas."
 
 #. Used by: _Dd
-#: musicbot/config.py:702
+#: musicbot/config.py:690
 msgid ""
 "Enable automatic skip of auto playlist songs when a user plays a new song.\n"
 "This only applies to the current playing song if it was added by the auto playlist."
@@ -2975,7 +2928,7 @@ msgstr ""
 "Esto solo se aplica a la canción que se está reproduciendo actualmente si fue agregada por la lista de reproducción automática."
 
 #. Used by: _Dd
-#: musicbot/config.py:713
+#: musicbot/config.py:701
 msgid ""
 "Remove songs from the auto playlist if they are found in the song block "
 "list."
@@ -2984,7 +2937,7 @@ msgstr ""
 " la lista de bloques de canciones."
 
 #. Used by: _Dd
-#: musicbot/config.py:376
+#: musicbot/config.py:364
 msgid ""
 "Allow DJ-Roomba to automatically delete messages it sends, after a delay.\n"
 "Delay period is controlled by DeleteDelayShort and DeleteDelayLong."
@@ -2993,12 +2946,12 @@ msgstr ""
 "El período de retraso es controlado por DeleteDelayShort y DeleteDelayLong."
 
 #. Used by: _Dd
-#: musicbot/config.py:386
+#: musicbot/config.py:374
 msgid "Auto delete valid commands after a delay."
 msgstr "Auto eliminar comandos válidos después de un retraso."
 
 #. Used by: _Dd
-#: musicbot/config.py:395
+#: musicbot/config.py:383
 msgid ""
 "Sets the short period of seconds before deleting messages.\n"
 "This period is used by messages that require no further interaction."
@@ -3007,7 +2960,7 @@ msgstr ""
 "Este período es utilizado por mensajes que no requieren más interacción."
 
 #. Used by: _Dd
-#: musicbot/config.py:406
+#: musicbot/config.py:394
 msgid ""
 "Sets the long delay period before deleting messages.\n"
 "This period is used by interactive or long-winded messages, like search and help."
@@ -3016,7 +2969,7 @@ msgstr ""
 "Este período es utilizado por mensajes interactivos o de largo viento, como búsqueda y ayuda."
 
 #. Used by: _Dd
-#: musicbot/config.py:566
+#: musicbot/config.py:554
 msgid ""
 "Allow DJ-Roomba to save the song queue, so queued songs will survive "
 "restarts."
@@ -3025,7 +2978,7 @@ msgstr ""
 "cola sobrevivirán a los reinicios."
 
 #. Used by: _Dd
-#: musicbot/config.py:576
+#: musicbot/config.py:564
 msgid ""
 "Enable DJ-Roomba to download the next song in the queue while a song is playing.\n"
 "Currently this option does not apply to auto playlist or songs added to an empty queue."
@@ -3034,7 +2987,7 @@ msgstr ""
 "Actualmente esta opción no se aplica a la lista de reproducción automática o a las canciones añadidas a una cola vacía."
 
 #. Used by: _Dd
-#: musicbot/config.py:829
+#: musicbot/config.py:817
 msgid ""
 "Specify a custom message to use as the bot's status. If left empty, the bot\n"
 "will display dynamic info about music currently being played in its status instead.\n"
@@ -3063,7 +3016,7 @@ msgstr ""
 "  {p0_url} = La URL de la pista que se está reproduciendo actualmente."
 
 #. Used by: _Dd
-#: musicbot/config.py:871
+#: musicbot/config.py:859
 msgid "If enabled, status messages will report info on paused players."
 msgstr ""
 "Si está activado, los mensajes de estado informarán sobre los jugadores en "
@@ -3072,7 +3025,7 @@ msgstr ""
 #. TRANSLATORS: [Server ID] is a descriptive placeholder and may be
 #. translated.
 #. Used by: _Dd
-#: musicbot/config.py:882
+#: musicbot/config.py:870
 msgid ""
 "If enabled, DJ-Roomba will save the track title to:  data/[Server "
 "ID]/current.txt"
@@ -3081,13 +3034,13 @@ msgstr ""
 "servidor]/current.txt"
 
 #. Used by: _Dd
-#: musicbot/config.py:536
+#: musicbot/config.py:524
 msgid "Allow the member who requested the song to skip it, bypassing votes."
 msgstr ""
 "Permitir que el miembro que solicitó la canción se salte, evitando votos."
 
 #. Used by: _Dd
-#: musicbot/config.py:587
+#: musicbot/config.py:575
 msgid ""
 "Tries to use ffmpeg to get volume normalizing options for use in playback.\n"
 "This option can cause delay between playing songs, as the whole track must be processed."
@@ -3096,12 +3049,12 @@ msgstr ""
 "Esta opción puede causar demoras entre la reproducción de canciones, ya que se debe procesar toda la pista."
 
 #. Used by: _Dd
-#: musicbot/config.py:416
+#: musicbot/config.py:404
 msgid "Allow DJ-Roomba to format its messages as embeds."
 msgstr "Permitir a DJ-Roomba formatear sus mensajes como incrustados."
 
 #. Used by: _Dd
-#: musicbot/config.py:465
+#: musicbot/config.py:453
 msgid ""
 "The number of entries to show per-page when using q command to list the "
 "queue."
@@ -3110,7 +3063,7 @@ msgstr ""
 "para listar la cola."
 
 #. Used by: _Dd
-#: musicbot/config.py:752
+#: musicbot/config.py:740
 msgid ""
 "Enable DJ-Roomba to automatically remove unplayable entries from the auto "
 "playlist."
@@ -3119,7 +3072,7 @@ msgstr ""
 "reproducibles de la lista de reproducción automática."
 
 #. Used by: _Dd
-#: musicbot/config.py:891
+#: musicbot/config.py:879
 msgid "Display DJ-Roomba config settings in the logs at startup."
 msgstr ""
 "Mostrar los ajustes de configuración de DJ-Roomba en los registros al "
@@ -3127,7 +3080,7 @@ msgstr ""
 
 #. TRANSLATORS: InstaSkip should not be translated.
 #. Used by: _Dd
-#: musicbot/config.py:547
+#: musicbot/config.py:535
 msgid ""
 "Enable users with the InstaSkip permission to bypass skip voting and force "
 "skips."
@@ -3136,7 +3089,7 @@ msgstr ""
 "saltado y saltar la fuerza."
 
 #. Used by: _Dd
-#: musicbot/config.py:900
+#: musicbot/config.py:888
 msgid ""
 "If enabled, DJ-Roomba will leave servers if the owner is not in their member"
 " list."
@@ -3145,7 +3098,7 @@ msgstr ""
 "en su lista de miembros."
 
 #. Used by: _Dd
-#: musicbot/config.py:300
+#: musicbot/config.py:288
 msgid ""
 "If enabled, DJ-Roomba will allow commands to have multiple names using data "
 "in:  config/aliases.json"
@@ -3154,7 +3107,7 @@ msgstr ""
 " usando datos en: config/aliases.json"
 
 #. Used by: _Dd
-#: musicbot/config.py:425
+#: musicbot/config.py:413
 msgid ""
 "Replace DJ-Roomba name/version in embed footer with custom text.\n"
 "Only applied when UseEmbeds is enabled and it is not blank."
@@ -3163,19 +3116,19 @@ msgstr ""
 "Sólo se aplica cuando el uso de Embeds está habilitado y no está en blanco."
 
 #. Used by: _Dd
-#: musicbot/config.py:436
+#: musicbot/config.py:424
 msgid "Completely remove the footer from embeds."
 msgstr "Elimina completamente el pie de página de las incrustaciones."
 
 #. Used by: _Dd
-#: musicbot/config.py:910
+#: musicbot/config.py:898
 msgid ""
 "DJ-Roomba will automatically deafen itself when entering a voice channel."
 msgstr ""
 "DJ-Roomba automáticamente se ensordece cuando entra en un canal de voz."
 
 #. Used by: _Dd
-#: musicbot/config.py:921
+#: musicbot/config.py:909
 msgid ""
 "If enabled, DJ-Roomba will leave a voice channel when no users are listening,\n"
 "after waiting for a period set in LeaveInactiveVCTimeOut option.\n"
@@ -3186,7 +3139,7 @@ msgstr ""
 "Los oyentes son miembros del canal, excluidos los bots, que no están sordos."
 
 #. Used by: _Dd
-#: musicbot/config.py:933
+#: musicbot/config.py:921
 msgid ""
 "Set a period of time to wait before leaving an inactive voice channel.\n"
 "You can set this to a number of seconds or phrase like:  4 hours"
@@ -3195,7 +3148,7 @@ msgstr ""
 "Puede configurarlo en una cantidad de segundos o una frase como: 4 horas"
 
 #. Used by: _Dd
-#: musicbot/config.py:944
+#: musicbot/config.py:932
 msgid ""
 "If enabled, DJ-Roomba will leave the channel immediately when the song queue"
 " is empty."
@@ -3204,7 +3157,7 @@ msgstr ""
 " canciones esté vacía."
 
 #. Used by: _Dd
-#: musicbot/config.py:954
+#: musicbot/config.py:942
 msgid ""
 "When paused or no longer playing, wait for this amount of time then leave voice.\n"
 "You can set this to a number of seconds of phrase like:  15 minutes\n"
@@ -3215,7 +3168,7 @@ msgstr ""
 "Configúrelo en 0 para desactivar la salida de esta manera."
 
 #. Used by: _Dd
-#: musicbot/config.py:445
+#: musicbot/config.py:433
 msgid ""
 "If enabled, users must indicate search result choices by sending a message "
 "instead of using reactions."
@@ -3224,7 +3177,7 @@ msgstr ""
 "un mensaje en lugar de usar reacciones."
 
 #. Used by: _Dd
-#: musicbot/config.py:455
+#: musicbot/config.py:443
 msgid ""
 "Sets the default number of search results to fetch when using the search "
 "command without a specific number."
@@ -3234,7 +3187,7 @@ msgstr ""
 
 #. TRANSLATORS: setprefix should not be translated.
 #. Used by: _Dd
-#: musicbot/config.py:312
+#: musicbot/config.py:300
 msgid ""
 "Allow DJ-Roomba to save a per-server command prefix, and enables the "
 "setprefix command."
@@ -3243,7 +3196,7 @@ msgstr ""
 "el comando setprefix."
 
 #. Used by: _Dd
-#: musicbot/config.py:598
+#: musicbot/config.py:586
 msgid ""
 "If enabled and multiple members are adding songs, DJ-Roomba will organize "
 "playback for one song per member."
@@ -3252,7 +3205,7 @@ msgstr ""
 "organizará la reproducción de una canción por miembro."
 
 #. Used by: _Dd
-#: musicbot/config.py:966
+#: musicbot/config.py:954
 msgid ""
 "Allow DJ-Roomba to use timed pings to detect network outage and availability.\n"
 "This may be useful if you keep the bot joined to a channel or playing music 24/7.\n"
@@ -3265,7 +3218,7 @@ msgstr ""
 "De forma predeterminada, esta opción está deshabilitada."
 
 #. Used by: _Dd
-#: musicbot/config.py:725
+#: musicbot/config.py:713
 #, python-format
 msgid ""
 "Enable saving all songs played by DJ-Roomba to a global playlist file:  %(filename)s\n"
@@ -3277,7 +3230,7 @@ msgstr ""
 #. TRANSLATORS:  [Server ID] is a descriptive placeholder, and can be
 #. translated.
 #. Used by: _Dd
-#: musicbot/config.py:738
+#: musicbot/config.py:726
 #, python-format
 msgid ""
 "Enable saving songs played per-server to a playlist file:  "
@@ -3287,7 +3240,7 @@ msgstr ""
 " de reproducción:  %(basename)s[Server ID]%(ext)s"
 
 #. Used by: _Dd
-#: musicbot/config.py:609
+#: musicbot/config.py:597
 msgid ""
 "Enable playback of local media files using the play command.\n"
 "When enabled, users can use:  `play file://path/to/file.ext`\n"
@@ -3298,14 +3251,14 @@ msgstr ""
 "para reproducir archivos desde la ruta local MediaFileDirectory."
 
 #. Used by: _Dd
-#: musicbot/config.py:634
+#: musicbot/config.py:622
 msgid "Allow DJ-Roomba to automatically unpause when play commands are used."
 msgstr ""
 "Permitir a DJ-Roomba reanudar automáticamente cuando se utilizan comandos de"
 " reproducción."
 
 #. Used by: _Dd
-#: musicbot/config.py:988
+#: musicbot/config.py:976
 msgid ""
 "Experimental, HTTP/HTTPS proxy settings to use with ytdlp media downloader.\n"
 "The value set here is passed to `ytdlp --proxy` and aiohttp header checking.\n"
@@ -3316,7 +3269,7 @@ msgstr ""
 "Deje en blanco para deshabilitarlo."
 
 #. Used by: _Dd
-#: musicbot/config.py:999
+#: musicbot/config.py:987
 msgid ""
 "Experimental option to set a static User-Agent header in yt-dlp.\n"
 "It is not typically recommended by yt-dlp to change the UA string.\n"
@@ -3333,14 +3286,14 @@ msgstr ""
 "Déjelo en blanco para utilizar cadenas de agente de usuario predeterminadas y generadas dinámicamente."
 
 #. Used by: _Dd
-#: musicbot/config.py:1055
+#: musicbot/config.py:1043
 msgid "Toggle the user block list feature, without emptying the block list."
 msgstr ""
 "Cambiar la función de lista de bloques de usuario, sin vaciar la lista de "
 "bloques."
 
 #. Used by: _Dd
-#: musicbot/config.py:1079
+#: musicbot/config.py:1067
 msgid ""
 "An optional file path to a text file listing Discord User IDs, one per line."
 msgstr ""
@@ -3348,14 +3301,14 @@ msgstr ""
 "Discord, uno por línea."
 
 #. Used by: _Dd
-#: musicbot/config.py:1065
+#: musicbot/config.py:1053
 msgid "Enable the song block list feature, without emptying the block list."
 msgstr ""
 "Activar la función de lista de bloques de canciones, sin vaciar la lista de "
 "bloques."
 
 #. Used by: _Dd
-#: musicbot/config.py:1091
+#: musicbot/config.py:1079
 msgid ""
 "An optional file path to a text file that lists URLs, words, or phrases one per line.\n"
 "Any song title or URL that contains any line in the list will be blocked."
@@ -3364,7 +3317,7 @@ msgstr ""
 "Cualquier título o URL de la canción que contenga cualquier línea de la lista será bloqueada."
 
 #. Used by: _Dd
-#: musicbot/config.py:1104
+#: musicbot/config.py:1092
 msgid ""
 "An optional path to a directory containing auto playlist files.\n"
 "Each file should contain a list of playable URLs or terms, one track per line."
@@ -3373,7 +3326,7 @@ msgstr ""
 "Cada archivo debe contener una lista de términos o URL reproducibles, una pista por línea."
 
 #. Used by: _Dd
-#: musicbot/config.py:1117
+#: musicbot/config.py:1105
 #, python-format
 msgid ""
 "An optional directory path where playable media files can be stored.\n"
@@ -3387,7 +3340,7 @@ msgstr ""
 "Mapas a:  %(path)s/some/folder/name/file.ext"
 
 #. Used by: _Dd
-#: musicbot/config.py:1150
+#: musicbot/config.py:1138
 #, python-format
 msgid ""
 "Configure automatic log file rotation at restart, and limit the number of files kept.\n"
@@ -3399,7 +3352,7 @@ msgstr ""
 "Establezca en 0 para deshabilitarla. La cantidad máxima permitida es %(max)s."
 
 #. Used by: _Dd
-#: musicbot/config.py:1163
+#: musicbot/config.py:1151
 msgid ""
 "Configure the log file date format used when LogsMaxKept is enabled.\n"
 "If left blank, a warning is logged and the default will be used instead.\n"
@@ -3412,7 +3365,7 @@ msgstr ""
 "    https://docs.python.org/3/library/datetime.html#strftime-strptime-behavior"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1221
+#: musicbot/config.py:1209
 #, python-format
 msgid ""
 "Error while reading config.\n"
@@ -3442,7 +3395,7 @@ msgstr ""
 "  Use las opciones de ejemplo como plantilla o cópielas del repositorio."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1259
+#: musicbot/config.py:1247
 msgid ""
 "Error while validating config options.\n"
 "\n"
@@ -3461,7 +3414,7 @@ msgstr ""
 "  Asegúrese de que la ruta que ha configurado es una ruta a una carpeta / directorio."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1280
+#: musicbot/config.py:1268
 #, python-format
 msgid ""
 "Error while validating config options.\n"
@@ -3483,7 +3436,7 @@ msgstr ""
 "  Verifique nuevamente que la configuración sea una ruta de directorio válida y accesible."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1319
+#: musicbot/config.py:1307
 #, python-format
 msgid ""
 "Error while reading config options.\n"
@@ -3503,7 +3456,7 @@ msgstr ""
 "  Establecer la opción de configuración del token o establecer la variable de entorno %(env_var)s con un token de aplicación."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1397
+#: musicbot/config.py:1385
 msgid ""
 "Error while fetching 'OwnerID' automatically.\n"
 "\n"
@@ -3524,7 +3477,7 @@ msgstr ""
 "  Establezca manualmente la opción de configuración 'OwnerID' o vuelva a intentarlo más tarde."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1415
+#: musicbot/config.py:1403
 msgid ""
 "Error validating config options.\n"
 "\n"
@@ -3543,7 +3496,7 @@ msgstr ""
 "  No utilice el Bot o el ID de la aplicación en el campo OwnerID."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1474
+#: musicbot/config.py:1462
 #, python-format
 msgid ""
 "Error locating config.\n"
@@ -3565,7 +3518,7 @@ msgstr ""
 "  Verifique que la carpeta y los archivos de configuración existan y que DJ-Roomba pueda leerlos."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2320
+#: musicbot/config.py:2298
 #, python-format
 msgid ""
 "Error loading config.\n"
@@ -3589,7 +3542,7 @@ msgstr ""
 "  Copie el archivo de ejemplo del repositorio si todo lo demás falla."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2426
+#: musicbot/config.py:2404
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -3609,7 +3562,7 @@ msgstr ""
 "  Establece %(option)s a un ID numérico o establézcalo a `auto` o `0` para vincular al propietario automático."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2462
+#: musicbot/config.py:2440
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -3629,7 +3582,7 @@ msgstr ""
 "  Comprueba la configuración de ruta y asegúrate de que el archivo existe y es accesible a DJ-Roomba."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2492
+#: musicbot/config.py:2470
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -3940,17 +3893,17 @@ msgid "The playlist `%(playlist)s` has been cleared."
 msgstr "Se ha borrado la lista de reproducción `%(playlist)s`."
 
 #. Used by: _Dd
-#: musicbot/bot.py:6135
+#: musicbot/bot.py:6123
 msgid "    Remove an alias with the given name.\n"
 msgstr "    Eliminar un alias con el nombre dado.\n"
 
 #. Used by: _Dd
-#: musicbot/bot.py:6138
+#: musicbot/bot.py:6126
 msgid "    Reload or save aliases from/to the config file.\n"
 msgstr "    Recargar o guardar alias desde/hacia el archivo de configuración.\n"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1184
+#: musicbot/config.py:1172
 #, python-format
 msgid ""
 "Error creating default config options file.\n"
@@ -3994,7 +3947,7 @@ msgstr ""
 "  Asegúrese de que DJ-Roomba pueda leer y escribir en sus archivos de configuración.\n"
 
 #. Used by: _D
-#: musicbot/bot.py:7903
+#: musicbot/bot.py:7881
 msgid "Unknown Owner"
 msgstr ""
 
@@ -4048,7 +4001,7 @@ msgid "%(title)s%(content)s%(url)s%(fields)s%(image)s"
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8314
+#: musicbot/bot.py:8292
 #, python-format
 msgid ""
 "- `%(delay).0f ms` (`%(avg).0f ms` Avg.) in region: `%(region)s` using "
@@ -4056,7 +4009,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8328
+#: musicbot/bot.py:8306
 #, python-format
 msgid ""
 "**API Latency:** `%(delay).0f ms`\n"
@@ -4066,7 +4019,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8356
+#: musicbot/bot.py:8334
 #, python-format
 msgid ""
 "\n"
@@ -4074,7 +4027,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:644
+#: musicbot/config.py:632
 msgid ""
 "May reduce CPU usage by avoiding PCM-to-Opus encoding in python.\n"
 "When enabled, volume is controlled via FFmpeg filter instead of python.\n"
@@ -4082,7 +4035,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:656
+#: musicbot/config.py:644
 msgid ""
 "Similar to UseOpusAudio, but reduces CPU usage even more where possible.\n"
 "If the media is already Opus encoded (like YouTube) no re-encoding is done.\n"
@@ -4141,7 +4094,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:6304
+#: musicbot/bot.py:6292
 #, python-format
 msgid ""
 "**Missing Options:**\n"
@@ -4150,12 +4103,12 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:474
+#: musicbot/config.py:462
 msgid "Command responses will also mention or notify the user."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:1014
+#: musicbot/config.py:1002
 msgid ""
 "Force yt-dlp to bind to a specific IP address or IP version on your system.\n"
 "To force any available IPv4, set this to:  0.0.0.0\n"
@@ -4200,22 +4153,22 @@ msgid "Search returned no results with %(extractor)s for:  %(url)s"
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/bot.py:5652
+#: musicbot/bot.py:5640
 msgid "    Remove a song at the end of the queue or at [POSITION].\n"
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/bot.py:5654
+#: musicbot/bot.py:5642
 msgid "    Remove songs from position FROM to position TO.\n"
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/bot.py:5655
+#: musicbot/bot.py:5643
 msgid "    Remove songs added by the mentioned user.\n"
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/bot.py:5658
+#: musicbot/bot.py:5646
 msgid ""
 "Remove a song from the queue at POSITION specified.\n"
 "Remove multiple songs from the queue from position FROM to position TO specified.\n"
@@ -4226,14 +4179,14 @@ msgid ""
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5723
+#: musicbot/bot.py:5711
 msgid ""
 "You do not have the permission to remove all the songs in the given range "
 "from the queue.\n"
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:1027
+#: musicbot/config.py:1015
 msgid ""
 "The number of threads used to download a (one) track.\n"
 "Higher number is faster at the cost of CPU and network load.\n"
@@ -4337,7 +4290,7 @@ msgid "You must be in a voice channel to stop the queue session."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3207 musicbot/bot.py:5537
+#: musicbot/bot.py:3207 musicbot/bot.py:5525
 msgid "I'm not playing anything right now."
 msgstr ""
 
@@ -4448,7 +4401,7 @@ msgid "There are no songs queued. Queue something with `%(prefix)splay`."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:4546 musicbot/bot.py:5695
+#: musicbot/bot.py:4546 musicbot/bot.py:5683
 msgid "Song positions must be whole numbers."
 msgstr ""
 
@@ -4518,7 +4471,7 @@ msgstr ""
 
 #. Used by: _D
 #. Used by: CommandError
-#: musicbot/bot.py:5361 musicbot/bot.py:5389 musicbot/bot.py:6677
+#: musicbot/bot.py:5361 musicbot/bot.py:5389 musicbot/bot.py:6665
 #, python-format
 msgid "There are no songs queued! Queue something with `%(prefix)splay`."
 msgstr ""
@@ -4536,93 +4489,93 @@ msgid "Shows a progress bar for the currently playing song."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5509
+#: musicbot/bot.py:5483
 msgid "I can only follow members of this server."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5558
+#: musicbot/bot.py:5546
 msgid "I'm not currently paused."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5596
+#: musicbot/bot.py:5584
 msgid "The queue has been shuffled."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5613
+#: musicbot/bot.py:5601
 #, python-format
 msgid ""
 "There is nothing currently playing. Queue something with `%(prefix)splay`."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5643
+#: musicbot/bot.py:5631
 #, python-format
 msgid "The queue has been cleared. Start a new session with `%(prefix)splay`."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5686
+#: musicbot/bot.py:5674
 msgid "There's nothing in the queue to remove."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5700
+#: musicbot/bot.py:5688
 #, python-format
 msgid "Invalid positions. Use `%(prefix)squeue` to find queue positions."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5731
+#: musicbot/bot.py:5719
 #, python-format
 msgid "Removed songs **%(from)s** through **%(to)s** from the queue."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5751
+#: musicbot/bot.py:5739
 #, python-format
 msgid "Removed **%(number)s** song(s) added by **%(user)s** from the queue."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5769 musicbot/bot.py:5775
+#: musicbot/bot.py:5757 musicbot/bot.py:5763
 #, python-format
 msgid "Invalid entry number. Use `%(prefix)squeue` to find queue positions."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5787
+#: musicbot/bot.py:5775
 #, python-format
 msgid "Removed **%(track)s** added by **%(user)s** from the queue."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5792
+#: musicbot/bot.py:5780
 #, python-format
 msgid "Removed **%(track)s** from the queue."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5827
+#: musicbot/bot.py:5815
 msgid "I'm not playing anything to skip."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5835
+#: musicbot/bot.py:5823
 #, python-format
 msgid "**%(track)s** is still downloading, please wait."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5889
+#: musicbot/bot.py:5877
 #, python-format
 msgid "Force skipped **%(track)s**."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5947
+#: musicbot/bot.py:5935
 #, python-format
 msgid ""
 "Your skip for **%(track)s** was acknowledged.\n"
@@ -4630,7 +4583,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5964
+#: musicbot/bot.py:5952
 #, python-format
 msgid ""
 "Your skip for **%(track)s** was acknowledged.\n"
@@ -4638,54 +4591,54 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:5994
+#: musicbot/bot.py:5982
 #, python-format
 msgid "Current volume: **%(volume)s%%**"
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6172
+#: musicbot/bot.py:6160
 msgid "The aliases file could not be read. See the log for details."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6193
+#: musicbot/bot.py:6181
 #, python-format
 msgid "The command `%(command)s` does not exist."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6198
+#: musicbot/bot.py:6186
 #, python-format
 msgid "`%(alias)s` is a command, so it cannot be an alias."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:6437 musicbot/bot.py:6480
+#: musicbot/bot.py:6425 musicbot/bot.py:6468
 msgid "(empty)"
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/bot.py:6580
+#: musicbot/bot.py:6568
 msgid ""
 "Display information about cache storage or clear cache according to "
 "configured limits."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6592
+#: musicbot/bot.py:6580
 msgid "Invalid option specified, use: info or clear"
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6639
+#: musicbot/bot.py:6627
 msgid ""
 "There is no storage limit, so no files are deleted.\n"
 "Set `StorageLimitBytes` or `StorageLimitDays` in the config first."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:6644
+#: musicbot/bot.py:6632
 #, python-format
 msgid ""
 "Deleted **%(number)s** of **%(total)s** cached file(s).\n"
@@ -4693,7 +4646,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:6709
+#: musicbot/bot.py:6697
 #, python-format
 msgid ""
 "Currently playing: **%(title)s** added by **%(user)s**. `(%(progress)s / %(total)s)`\n"
@@ -4701,13 +4654,13 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:6743
+#: musicbot/bot.py:6731
 #, python-format
 msgid "%(index)s -- **%(title)s** added by **%(user)s**\n"
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:6765
+#: musicbot/bot.py:6753
 #, python-format
 msgid ""
 "\n"
@@ -4715,27 +4668,27 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:6769
+#: musicbot/bot.py:6757
 msgid "The queue is empty."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:6773
+#: musicbot/bot.py:6761
 msgid "Queue"
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6836
+#: musicbot/bot.py:6824
 msgid "I couldn't get a reference to the queue message. Please try again."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8247
+#: musicbot/bot.py:8225
 msgid "Could not check for all updates."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8374
+#: musicbot/bot.py:8352
 #, python-format
 msgid ""
 "https://github.com/Jimgersnap/DJ-Roomba\n"
@@ -4743,26 +4696,19 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8847
+#: musicbot/bot.py:8825
 msgid "Something went wrong. The bot's log has the details."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:237
-msgid ""
-"Load the app's team members as dev users automatically.\n"
-"Warning: dev-only commands can allow arbitrary remote code execution."
-msgstr ""
-
-#. Used by: _Dd
-#: musicbot/config.py:622
+#: musicbot/config.py:610
 msgid ""
 "Allow links to devices in the same network as DJ-Roomba, such as a home media server.\n"
 "When enabled, everyone who can use the play command can reach those devices."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:668
+#: musicbot/config.py:656
 msgid ""
 "This option sets the default search service used by DJ-Roomba through ytdlp.\n"
 "Read ytdlp's list of supported sites to find supported prefixes you can use here.\n"
@@ -4770,21 +4716,21 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:850
+#: musicbot/config.py:838
 msgid ""
 "If enabled, the bot's activity status will update to show the current song title.\n"
 "When multiple servers are playing, shows 'Jamming in X servers' instead."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:860
+#: musicbot/config.py:848
 msgid ""
 "Set the bot's online status.\n"
 "Options: online, idle (or away), dnd, offline"
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:1041
+#: musicbot/config.py:1029
 msgid ""
 "The number of threads DJ-Roomba may use for yt-dlp calls.\n"
 "Most useful for multi-server bot's with high traffic.\n"
@@ -4793,14 +4739,14 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:1137
+#: musicbot/config.py:1125
 msgid ""
 "An optional directory path where DJ-Roomba will store long and short-term cache for playback.\n"
 "Files are stored in a sub-directory named 'audio_cache', which DJ-Roomba may delete at any time."
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2091
+#: musicbot/config.py:2077
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -4880,6 +4826,75 @@ msgid ""
 "When enabled, a sub-command in CommandWhitelist is allowed even if its "
 "command is in CommandBlacklist.\n"
 msgstr ""
+
+#. Used by: _Dd
+#: musicbot/bot.py:4336
+msgid ""
+"Restarts the current song at the given time.\n"
+"If time starts with + or - seek will be relative to current playback time.\n"
+"Time can be given in seconds, like 90 or 90.5, or in minutes and seconds, like 1:30.\n"
+"Due to codec specifics in ffmpeg, this may not be accurate.\n"
+msgstr ""
+
+#. Used by: _Dd
+#: musicbot/bot.py:4518
+msgid ""
+"Move a song to another position in the queue.\n"
+"Use the queue command to find track position numbers.\n"
+msgstr ""
+
+#. Used by: PermissionsError
+#: musicbot/bot.py:5744 musicbot/bot.py:5785
+msgid ""
+"You do not have the permission to remove that entry from the queue.\n"
+"You must be the one who queued it or have the Remove permission."
+msgstr ""
+
+#. Used by: _Dd
+#: musicbot/bot.py:7197
+msgid ""
+"    Set permission value for the group. Without VALUE, use the default.\n"
+msgstr ""
+
+#~ msgid ""
+#~ "Restarts the current song at the given time.\n"
+#~ "If time starts with + or - seek will be relative to current playback time.\n"
+#~ "Time should be given in seconds, fractional seconds are accepted.\n"
+#~ "Due to codec specifics in ffmpeg, this may not be accurate.\n"
+#~ msgstr ""
+#~ "Reinicia la canción actual en el momento dado.\n"
+#~ "Si el tiempo comienza con + o - la búsqueda será relativa a la hora de reproducción actual.\n"
+#~ "El tiempo se debe dar en segundos, se aceptan segundos fraccionales.\n"
+#~ "Debido a especificaciones de código en ffmpeg, esto puede no ser preciso.\n"
+
+#~ msgid ""
+#~ "Swap existing songs in the queue using their position numbers.\n"
+#~ "Use the queue command to find track position numbers.\n"
+#~ msgstr ""
+#~ "Intercambia canciones existentes en la cola usando sus números de posición.\n"
+#~ "Usa el comando de cola para encontrar números de posición de la pista.\n"
+
+#, python-format
+#~ msgid "Now following user `%(user)s` between voice channels."
+#~ msgstr "Ahora siguiendo al usuario `%(user)s` entre los canales de voz."
+
+#~ msgid ""
+#~ "You do not have the permission to remove that entry from the queue.\n"
+#~ "You must be the one who queued it or have instant skip permissions."
+#~ msgstr ""
+#~ "No tienes permiso para eliminar esa entrada de la cola. Debes ser tú quien "
+#~ "la puso en cola o tener permisos de omisión instantánea."
+
+#~ msgid "    Set permission value for the group.\n"
+#~ msgstr "    Establecer el valor del permiso para el grupo.\n"
+
+#~ msgid "You must provide a group, option, and value to set for this command."
+#~ msgstr "Debe proporcionar un grupo, opción y valor para este comando."
+
+#~ msgid ""
+#~ "Load the app's team members as dev users automatically.\n"
+#~ "Warning: dev-only commands can allow arbitrary remote code execution."
+#~ msgstr ""
 
 #~ msgid "Deprecated command, use the config command instead."
 #~ msgstr "Comando obsoleto, use el comando config en su lugar."
