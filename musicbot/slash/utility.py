@@ -39,10 +39,16 @@ class NowPlayingView(discord.ui.View):
     def __init__(self, bot: "MusicBot", player: "MusicPlayer") -> None:
         super().__init__(timeout=None)
         self.bot = bot
-        self.player = player
+        self._player = player
         self.message: Optional[discord.Message] = None
         self._refresh_pause_label()
         self._refresh_repeat_label()
+
+    @property
+    def player(self) -> "MusicPlayer":
+        """A reconnect makes a new player, while this message stays."""
+        guild = self._player.voice_client.guild
+        return self.bot.get_player_in(guild) or self._player
 
     @classmethod
     async def replace_last(

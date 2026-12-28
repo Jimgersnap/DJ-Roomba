@@ -523,6 +523,25 @@ class ButtonTest(BotTestCase):
             await self.press(view, view.repeat_btn, self.user)
             self.assertEqual((player.repeatsong, player.loopqueue), (repeats, False))
 
+    async def test_buttons_use_the_current_player(self) -> None:
+        """A reconnect makes a new player and goes on with the same song."""
+        old_player = self.make_player("A")
+        view = NowPlayingView(self.bot, old_player)
+        old_player.kill()
+        player = self.make_player("A")
+        await self.press(view, view.pause_resume_btn, self.user)
+        self.assertTrue(player.is_paused)
+        group = self.bot.permissions.for_user(self.user)
+        group.command_blacklist = {"resume"}
+        await self.press(view, view.pause_resume_btn, self.user)
+        self.assertTrue(player.is_paused)
+        group.command_blacklist = set()
+        await self.press(view, view.repeat_btn, self.user)
+        self.assertTrue(player.repeatsong)
+        player.repeatsong = False
+        await self.press(view, view.skip_btn, self.owner)
+        self.assertIsNone(player.current_entry)
+
     async def test_buttons_check_permissions(self) -> None:
         player = self.make_player("A", "B")
         view = NowPlayingView(self.bot, player)
