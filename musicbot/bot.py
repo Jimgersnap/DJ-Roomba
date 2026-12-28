@@ -1209,93 +1209,68 @@ class MusicBot(discord.Client):
             )
             self.server_data[guild.id].current_playing_url = entry.url
 
-        if entry.channel and entry.author:
-            author_perms = self.permissions.for_user(entry.author)
+        if (
+            entry.channel
+            and entry.author
+            and entry.author not in player.voice_client.channel.members
+            and self.permissions.for_user(entry.author).skip_when_absent
+        ):
+            # a skipped song does not belong in the history.
+            ssd_.current_playing_url = ""
+            player.skip()
+            send_to = entry.author if self.config.dm_nowplaying else entry.channel
+            await self.safe_send_message(
+                send_to,
+                Response(
+                    _D(
+                        "Skipping next song `%(title)s` as requester `%(user)s` is not in voice!",
+                        ssd_,
+                    )
+                    % {"title": _D(entry.title, ssd_), "user": entry.author.name}
+                ),
+            )
+            return
 
-            if (
-                entry.author not in player.voice_client.channel.members
-                and author_perms.skip_when_absent
-            ):
-                newmsg = _D(
-                    "Skipping next song `%(title)s` as requester `%(user)s` is not in voice!",
-                    ssd_,
-                ) % {
-                    "title": _D(entry.title, ssd_),
-                    "user": entry.author.name,
-                }
-
-                # a skipped song does not belong in the history.
-                ssd_.current_playing_url = ""
-                player.skip()
-            elif self.config.now_playing_mentions:
+        if self.config.dm_nowplaying and entry.author:
+            if self.config.now_playing_mentions:
                 newmsg = _D(
                     "%(mention)s - your song `%(title)s` is now playing in %(channel)s!",
                     ssd_,
-                ) % {
-                    "mention": entry.author.mention,
-                    "title": _D(entry.title, ssd_),
-                    "channel": player.voice_client.channel.name,
-                }
+                )
             else:
                 newmsg = _D(
                     "Now playing in %(channel)s: `%(title)s` added by %(author)s!",
                     ssd_,
-                ) % {
-                    "channel": player.voice_client.channel.name,
-                    "title": _D(entry.title, ssd_),
-                    "author": entry.author.name,
-                }
-
-        else:
-            # no author (and channel), it's an auto playlist entry.
-            newmsg = _D(
-                "Now playing automatically added entry `%(title)s` in %(channel)s!",
-                ssd_,
-            ) % {
+                )
+            newmsg %= {
+                "mention": entry.author.mention,
                 "title": _D(entry.title, ssd_),
                 "channel": player.voice_client.channel.name,
+                "author": entry.author.name,
             }
+            await self.safe_send_message(entry.author, Response(newmsg))
+            return
 
         last_np_msg = self.server_data[guild.id].last_np_msg
         np_channel: Optional[MessageableChannel] = None
-        if newmsg:
-            if self.config.dm_nowplaying and entry.author:
-                await self.safe_send_message(entry.author, Response(newmsg))
-                return
+        if self.config.no_nowplaying_auto and entry.from_auto_playlist:
+            return
 
-            if self.config.no_nowplaying_auto and entry.from_auto_playlist:
-                return
+        for channel_id in self.config.nowplaying_channels or self.config.bound_channels:
+            channel = self.get_channel(channel_id)
+            if isinstance(channel, discord.abc.PrivateChannel):
+                continue
+            if (
+                isinstance(channel, discord.abc.Messageable) and channel.guild == guild
+            ):
+                np_channel = channel
+                break
 
-            if self.config.nowplaying_channels:
-                for potential_channel_id in self.config.nowplaying_channels:
-                    potential_channel = self.get_channel(potential_channel_id)
-                    if isinstance(potential_channel, discord.abc.PrivateChannel):
-                        continue
+        if not np_channel and ssd_.last_np_channel:
+            np_channel = ssd_.last_np_channel  # type: ignore[assignment]
 
-                    if not isinstance(potential_channel, discord.abc.Messageable):
-                        continue
-
-                    if potential_channel and potential_channel.guild == guild:
-                        np_channel = potential_channel
-                        break
-            elif self.config.bound_channels:
-                for potential_channel_id in self.config.bound_channels:
-                    potential_channel = self.get_channel(potential_channel_id)
-                    if isinstance(potential_channel, discord.abc.PrivateChannel):
-                        continue
-
-                    if not isinstance(potential_channel, discord.abc.Messageable):
-                        continue
-
-                    if potential_channel and potential_channel.guild == guild:
-                        np_channel = potential_channel
-                        break
-
-            if not np_channel and ssd_.last_np_channel:
-                np_channel = ssd_.last_np_channel  # type: ignore[assignment]
-
-            if not np_channel and entry.channel:
-                np_channel = entry.channel  # type: ignore[assignment]
+        if not np_channel and entry.channel:
+            np_channel = entry.channel  # type: ignore[assignment]
 
         content = self.make_np_message(ssd_, player, entry)
 

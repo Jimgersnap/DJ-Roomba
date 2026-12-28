@@ -1228,6 +1228,39 @@ class AutoPlaylistTest(BotTestCase):
         self.assertEqual(data.current_playing_url, "https://example.com/A")
 
         player.voice_client.channel.members = [self.owner]
-        await self.bot.on_player_play(player, player.current_entry)
-        self.assertIsNone(player.current_entry)
-        self.assertEqual(data.current_playing_url, "")
+        entry = player.current_entry
+        for use_dm in (False, True):
+            self.bot.config.dm_nowplaying = use_dm
+            self.start_playing(player, entry)
+            self.bot.safe_send_message.reset_mock()
+            await self.bot.on_player_play(player, entry)
+            self.assertIsNone(player.current_entry)
+            self.assertEqual(data.current_playing_url, "")
+            # there is one message, which tells why the song does not play.
+            self.bot.safe_send_message.assert_awaited_once()
+            send_to, message = self.bot.safe_send_message.await_args.args
+            self.assertIs(send_to, entry.author if use_dm else entry.channel)
+            self.assertIn("Skipping next song `A`", message.description)
+
+    async def test_now_playing_channel(self) -> None:
+        config = self.bot.config
+        config.auto_playlist = False
+        channels = {
+            number: MagicMock(spec=discord.TextChannel, id=number, guild=guild)
+            for number, guild in ((1, self.guild), (2, self.guild), (3, None))
+        }
+        self.bot.get_channel = channels.get  # type: ignore[method-assign]
+        for np_channels, bound_channels, expected in (
+            ({3, 1}, {2}, channels[1]),
+            (set(), {3, 2}, channels[2]),
+            (set(), set(), None),
+        ):
+            config.nowplaying_channels = np_channels
+            config.bound_channels = bound_channels
+            player = self.make_player("A")
+            entry = player.current_entry
+            self.bot.server_data.clear()
+            self.bot.safe_send_message.reset_mock()
+            await self.bot.on_player_play(player, entry)
+            send_to = self.bot.safe_send_message.await_args.args[0]
+            self.assertIs(send_to, expected or entry.channel)
