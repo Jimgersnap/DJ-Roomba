@@ -1648,6 +1648,22 @@ class AutoPlaylistTest(BotTestCase):
             self.assertIs(send_to, entry.author if use_dm else entry.channel)
             self.assertIn("Skipping next song `A`", message.description)
 
+    async def test_now_playing_mention(self) -> None:
+        bot: Any = self.bot
+        del bot.safe_send_message  # use the real one.
+        self.user.mention = "<@2>"
+        for mention in (True, False):
+            for embeds in (True, False):
+                bot.config.now_playing_mentions = mention
+                bot.config.embeds = embeds
+                bot.server_data.clear()
+                player = self.make_player("A")
+                await bot.on_player_play(player, player.current_entry)
+                send = player.current_entry.channel.send
+                text = send.await_args.args[0] or ""
+                self.assertEqual(text.startswith("<@2>"), mention)
+                self.assertEqual("## A" in text, not embeds)
+
     async def test_now_playing_channel(self) -> None:
         config = self.bot.config
         config.auto_playlist = False

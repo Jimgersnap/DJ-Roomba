@@ -430,6 +430,8 @@ class MusicBotResponse(discord.Embed):
         self.force_embed = force_embed
         self.delete_after = delete_after
         self.files = files if files is not None else []
+        # a mention inside of an embed does not notify the member.
+        self.mention = ""
 
         super().__init__(
             title=title,

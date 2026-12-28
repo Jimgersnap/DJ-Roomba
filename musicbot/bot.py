@@ -1232,8 +1232,6 @@ class MusicBot(discord.Client):
                 value=self._get_progress_text(player, entry),
                 inline=False,
             )
-        elif self.config.now_playing_mentions and entry.author:
-            content.add_field(name="\n", value=entry.author.mention, inline=True)
 
         # For streams, entry.url is the internal manifest URL — use the original input instead.
         display_url = entry.info.input_subject if streaming else entry.url
@@ -1337,6 +1335,8 @@ class MusicBot(discord.Client):
             np_channel = entry.channel  # type: ignore[assignment]
 
         content = self.make_np_message(ssd_, player, entry)
+        if self.config.now_playing_mentions and entry.author:
+            content.mention = entry.author.mention
 
         # send it in specified channel
         if not np_channel:
@@ -1986,10 +1986,11 @@ class MusicBot(discord.Client):
         try:
             if (self.config.embeds and not content.force_text) or content.force_embed:
                 log.debug("sending embed to: %s", dest)
-                msg = await dest.send(embed=content, **send_kws)
+                msg = await dest.send(content.mention or None, embed=content, **send_kws)
             else:
                 log.debug("sending text to: %s", dest)
-                msg = await dest.send(content.to_markdown(), **send_kws)
+                text = f"{content.mention}\n{content.to_markdown()}".lstrip()
+                msg = await dest.send(text, **send_kws)
 
         except discord.Forbidden as e:
             # if `dest` is a user with strict privacy or a bot, direct message can fail.
