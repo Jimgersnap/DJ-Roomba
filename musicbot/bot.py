@@ -1407,6 +1407,15 @@ class MusicBot(discord.Client):
             self.handle_player_inactivity(player), name="MB_HandleInactivePlayer"
         )
 
+    async def _delete_np_message(self, guild: discord.Guild) -> None:
+        """Delete the last now-playing message, if there is one."""
+        ssd = self.server_data[guild.id]
+        msg = ssd.last_np_msg
+        if msg:
+            # forget it first, the next one can be sent while this one is deleted.
+            ssd.last_np_msg = None
+            await self.safe_delete_message(msg)
+
     async def on_player_stop(self, player: MusicPlayer, **_: Any) -> None:
         """
         Event called by MusicPlayer any time the player is stopped.
@@ -1415,11 +1424,7 @@ class MusicBot(discord.Client):
         log.debug("Running on_player_stop")
         self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
         if self.config.delete_nowplaying:
-            guild = player.voice_client.guild
-            last_np_msg = self.server_data[guild.id].last_np_msg
-            if last_np_msg:
-                await self.safe_delete_message(last_np_msg)
-                self.server_data[guild.id].last_np_msg = None
+            await self._delete_np_message(player.voice_client.guild)
         self.create_task(
             self.handle_player_inactivity(player), name="MB_HandleInactivePlayer"
         )
@@ -1458,13 +1463,6 @@ class MusicBot(discord.Client):
 
         if not await self._wait_for_voice(player):
             return
-
-        # delete last_np_msg somewhere if we have cached it
-        if self.config.delete_nowplaying:
-            last_np_msg = self.server_data[guild.id].last_np_msg
-            if last_np_msg:
-                await self.safe_delete_message(last_np_msg)
-                self.server_data[guild.id].last_np_msg = None
 
         if self.config.leave_after_queue_empty and not player.playlist.entries:
             log.info("Player finished and queue is empty, leaving voice channel...")
@@ -5355,14 +5353,10 @@ class MusicBot(discord.Client):
         # TODO: this may still need more tweaks for better i18n support.
         # Something to address the fragmented nature of strings in embeds.
         if player.current_entry:
-            last_np_msg = self.server_data[guild.id].last_np_msg
-            if last_np_msg:
-                await self.safe_delete_message(last_np_msg)
-                self.server_data[guild.id].last_np_msg = None
-
             content = self.make_np_message(
                 ssd_, player, player.current_entry, show_progress=True
             )
+            await self._delete_np_message(guild)
             self.server_data[guild.id].last_np_msg = await self.safe_send_message(
                 channel,
                 content,

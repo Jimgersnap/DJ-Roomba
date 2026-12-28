@@ -477,6 +477,62 @@ class JoinAndLeaveTest(BotTestCase):
         self.assertIs(bot.players[self.guild.id], players[0])
 
 
+class NowPlayingMessageTest(BotTestCase):
+    async def asyncSetUp(self) -> None:
+        await super().asyncSetUp()
+        bot: Any = self.bot
+        del bot.safe_send_message  # use the real one.
+        bot.config.auto_playlist = False
+        bot.config.auto_pause = False
+        self.chat: List[Any] = []
+        self.channel = MagicMock(spec=discord.TextChannel, id=5, guild=self.guild)
+        self.channel.send = self.send
+
+    async def send(self, *_args: Any, embed: Any, **_kwargs: Any) -> Any:
+        """Discord needs some time to send or delete a message."""
+        await asyncio.sleep(0.01)
+        return self.add_message(embed.title)
+
+    def add_message(self, title: str) -> Any:
+        message = MagicMock(spec=discord.Message, channel=self.channel, title=title)
+
+        async def delete() -> None:
+            await asyncio.sleep(0.01)
+            # this fails if it was deleted before.
+            self.chat.remove(message)
+
+        message.delete = AsyncMock(side_effect=delete)
+        self.chat.append(message)
+        return message
+
+    def titles(self) -> List[str]:
+        return [message.title for message in self.chat]
+
+    def join(self) -> Any:
+        player: Any = self.bot._init_player(self.make_player(), guild=self.guild)
+        player.voice_client.disconnect = AsyncMock()
+        self.guild.voice_client = player.voice_client
+        return player
+
+    def start(self, player: Any, title: str) -> None:
+        entry = make_entry(title, self.user)
+        entry.channel = self.channel
+        self.start_playing(player, entry)
+        player.emit("play", player=player, entry=entry)
+
+    async def test_message_is_deleted_once(self) -> None:
+        player = self.join()
+        for title in ("A", "A", "B"):
+            self.start(player, title)
+            await asyncio.sleep(0.05)
+            self.assertEqual(self.titles(), [title])
+            message = self.chat[0]
+            player.skip()
+            await asyncio.sleep(0.05)
+            self.assertEqual(self.titles(), [])
+            message.delete.assert_awaited_once()
+
+
 class RepeatTest(BotTestCase):
     async def test_song_ends(self) -> None:
         for mode, queue in (

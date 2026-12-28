@@ -163,18 +163,11 @@ def register(bot: "MusicBot") -> None:
         if player is None or not player.current_entry:
             raise exceptions.CommandError("Nothing is playing right now.")
 
-        # Delete the existing auto-NP message to avoid redundancy.
-        old_np_msg = bot.server_data[guild.id].last_np_msg
-        if old_np_msg:
-            try:
-                await old_np_msg.delete()
-            except discord.HTTPException:
-                pass
-            bot.server_data[guild.id].last_np_msg = None
-
         embed = bot.make_np_message(
             ctx.ssd, player, player.current_entry, show_progress=True
         )
+        # Delete the existing auto-NP message to avoid redundancy.
+        await bot._delete_np_message(guild)
         view = await NowPlayingView.replace_last(bot, player)
 
         await interaction.response.send_message(embed=embed, view=view)
