@@ -1,8 +1,10 @@
 """The check for new commits, with real git folders."""
 
+import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
@@ -11,6 +13,7 @@ import run
 from update import check_bot_updates, get_bot_branch, update_deno
 
 GIT = shutil.which("git") or ""
+BASH = shutil.which("bash") or ""
 
 
 class DenoTest(unittest.TestCase):
@@ -38,6 +41,26 @@ class DenoTest(unittest.TestCase):
                 update_deno(MagicMock())
             self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
         self.assertEqual(ran, ["exit 0"])
+
+
+@unittest.skipUnless(BASH and sys.platform != "win32", "needs bash")
+class UpdateScriptTest(unittest.TestCase):
+    def test_options_are_passed_on(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp) / "bot"
+            folder.mkdir()
+            shutil.copy(pathlib.Path(run.__file__).with_name("update.sh"), folder)
+            (folder / "update.py").write_text("import sys; print(sys.argv[1:])")
+            python = folder / "python3"
+            python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+            python.chmod(0o755)
+            path = f"{folder}{os.pathsep}{os.environ['PATH']}"
+            output = subprocess.check_output(
+                [BASH, folder / "update.sh", "-y", "--no-pip"],
+                env={**os.environ, "PATH": path},
+                text=True,
+            )
+        self.assertIn("['-y', '--no-pip']", output)
 
 
 class StartCheckTest(unittest.TestCase):

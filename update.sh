@@ -78,7 +78,7 @@ if [[ "$VerGood" == "0" ]]; then
 fi
 
 echo "Using '${Python_Bin}' to update DJ Roomba..."
-$Python_Bin update.py
+$Python_Bin update.py "$@"
 
 # exit using the code that python exited with.
 do_exit $?
