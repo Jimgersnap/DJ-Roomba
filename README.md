@@ -146,7 +146,7 @@ These commands need a permission group that allows them. Commands marked **‡**
 | `setcookies` **†‡** | Update yt-dlp cookies for age-restricted content. |
 | `config` **†‡** | View or edit bot configuration. |
 | `cache` **†‡** | Manage the audio cache. |
-| `resetplaylist` | Reset the auto playlist to defaults. |
+| `resetplaylist` | Start the current auto playlist from the beginning. |
 | `pldump <url>` | Save the individual links of a playlist to a file. |
 | `restart` | Restart the bot process. |
 | `shutdown` | Shut the bot down. |
