@@ -89,10 +89,8 @@ class ServerData:
         Create a server data object and load in the options data.
         """
         self.id = guild_id
-        if isinstance(guild_name, str):
-            self.name = guild_name
-        else:
-            self.name = "[Unknown]"
+        # the name is empty while Discord has a problem with the server.
+        self.name = guild_name or "[Unknown]"
         self.edited = False
         self.path = write_path(DEFAULT_DATA_DIR).joinpath(
             guild_id, DATA_GUILD_FILE_OPTIONS
@@ -245,9 +243,8 @@ class ConfigAssistantTextSystem:
                 if not line:
                     continue
 
-                bits = line.split(": ", maxsplit=1)
-                gid = bits[0]
-                sname = bits[1]
+                gid, _, sname = line.partition(":")
+                sname = sname.strip()
                 names[gid] = sname
                 srvs[gid] = ServerData(gid, sname)
 

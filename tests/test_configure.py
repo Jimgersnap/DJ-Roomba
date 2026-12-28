@@ -121,6 +121,13 @@ class ConfigureTest(unittest.TestCase):
         self.press(*SERVERS, *change_prefix)
         self.assertEqual(file.read_text(encoding="utf8"), '{"command_prefix": "?"}')
 
+    def test_server_without_a_name(self) -> None:
+        self.root.joinpath("data").mkdir()
+        self.root.joinpath("data/server_names.txt").write_text("77: \n78: Mine: 2\n")
+        shown = self.press(*SERVERS)
+        self.assertIn("[Unknown]", shown)
+        self.assertIn("Mine: 2", shown)
+
     def test_enter_keeps_the_value(self) -> None:
         file = self.config / "options.ini"
         text = file.read_text(encoding="utf8").replace("ClientID =", "ClientID = abc")
