@@ -372,6 +372,31 @@ class JoinAndLeaveTest(BotTestCase):
         self.assertTrue(player.is_paused)
         self.assertEqual(self.guild.change_voice_state.await_count, 2)
 
+    async def test_player_timer_uses_the_current_channel(self) -> None:
+        """The bot stays in auto-join channels, also if it moved there later."""
+        bot: Any = self.bot
+        bot.config.auto_pause = False
+        bot.config.leave_player_inactive_for = 0.05
+        bot.disconnect_voice_client = AsyncMock()
+        player = self.make_followed_player()
+        player.on("pause", bot.on_player_pause)
+        voice, me = player.voice_client, self.guild.me
+        here = voice.channel
+        there = MagicMock(
+            spec=discord.VoiceChannel, id=51, members=[], guild=self.guild
+        )
+        bot.config.autojoin_channels = {there.id}
+        player.pause()
+        await asyncio.sleep(0.01)
+        voice.channel = there
+        await self.voice_update(me, here, there)
+        await asyncio.sleep(0.1)
+        bot.disconnect_voice_client.assert_not_awaited()
+        voice.channel = here
+        await self.voice_update(me, there, here)
+        await asyncio.sleep(0.1)
+        bot.disconnect_voice_client.assert_awaited_once()
+
     async def test_leave_timer(self) -> None:
         """The timer runs only while nobody listens in the channel of the bot."""
         bot: Any = self.bot

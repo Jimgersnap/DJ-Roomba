@@ -3068,10 +3068,14 @@ class MusicBot(discord.Client):
             # Re-fetch the current player — the original reference may be stale
             # if cmd_reconnect replaced it with a new player object.
             current_player = self.get_player_in(guild)
+            # the bot may have moved while the timer was running.
+            if current_player and current_player.voice_client.channel:
+                channel = current_player.voice_client.channel
             if (
                 current_player
                 and not current_player.is_playing
                 and current_player.voice_client.is_connected()
+                and channel.id not in self.config.autojoin_channels
             ):
                 log.info(
                     "Player activity timer for %s has expired. Disconnecting.",
@@ -9056,6 +9060,16 @@ class MusicBot(discord.Client):
             if not after.channel and before.channel and not self.network_outage:
                 if await self._handle_api_disconnect(before):
                     return
+
+            # an idle player gets no timer in an auto-join channel, so start it
+            # when the bot leaves that channel. this does nothing if it runs.
+            if before.channel and after.channel and before.channel != after.channel:
+                player = self.get_player_in(guild)
+                if player:
+                    self.create_task(
+                        self.handle_player_inactivity(player),
+                        name="MB_HandleInactivePlayer",
+                    )
 
             # if the bot was moved to a stage channel, request speaker.
             # similarly, make the bot request speaker when suppressed.
