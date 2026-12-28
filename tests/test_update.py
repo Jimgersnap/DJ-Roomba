@@ -65,6 +65,17 @@ class UpdateScriptTest(unittest.TestCase):
 
 @unittest.skipUnless(BASH and sys.platform != "win32", "needs bash")
 class InstallScriptTest(unittest.TestCase):
+    def test_mac_gets_the_setup_steps(self) -> None:
+        result = subprocess.run(
+            [BASH, pathlib.Path(run.__file__).with_name("install.sh"), "--list"],
+            env={**os.environ, "OSTYPE": "darwin24"},
+            stdout=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("DJ-Roomba#setup", result.stdout)
+
     def test_bot_is_cloned_into_the_venv(self) -> None:
         script = pathlib.Path(run.__file__).with_name("install.sh").read_text("utf8")
         start = script.index("function pull_musicbot_git()")

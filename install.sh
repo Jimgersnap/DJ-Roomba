@@ -15,6 +15,12 @@ if [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] ; then
     exit 2
 fi
 
+if [[ "$OSTYPE" == "darwin"* ]] ; then
+    echo "install.sh is not for macOS.  Follow these setup steps instead:"
+    echo "  https://github.com/Jimgersnap/DJ-Roomba#setup"
+    exit 2
+fi
+
 
 #-----------------------------------------------Configs-----------------------------------------------#
 MusicBotGitURL="https://github.com/Jimgersnap/DJ-Roomba.git"
@@ -1189,47 +1195,15 @@ case $DISTRO_NAME in
     esac
     ;;
 
-# Legacy installer, needs testing.
-*"Darwin"*)
-    if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
-        if ! command -v brew > /dev/null ; then
-            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-            # brew is not in PATH yet:  /opt/homebrew is for Apple silicon, /usr/local for Intel.
-            eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
-        fi
-        brew update
-        xcode-select --install
-        brew install python
-        brew install git
-        brew install ffmpeg
-        brew install opus
-        brew install libffi
-        brew install libsodium
-        brew install curl
-        brew install jq
-        brew install deno
-    fi
-
-    if [ "$INSTALL_BOT_BITS" == "1" ] ; then
-        pull_musicbot_git
-    fi
-    ;;
-
 *)
     echo "Unsupported OS, you will have to install the bot manually."
     exit 1
     ;;
 esac
 
-if ! [[ $DISTRO_NAME == *"Darwin"* ]]; then
-    if [ "$INSTALL_BOT_BITS" == "1" ] ; then
-        configure_bot
-        setup_as_service
-    fi
-else
-    echo "The bot has been successfully installed to your user directory"
-    echo "You can configure the bot by navigating to the config folder, and modifying the contents of the options.ini and permissions.ini files"
-    echo "Once configured, you can start the bot by running the run.sh file"
+if [ "$INSTALL_BOT_BITS" == "1" ] ; then
+    configure_bot
+    setup_as_service
 fi
 
 if [ "$InstalledViaVenv" == "1" ] ; then
