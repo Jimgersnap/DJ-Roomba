@@ -1118,6 +1118,28 @@ class CacheFolderTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual([f.name for f in folder.iterdir()], ["photo.jpg"])
 
 
+class OldCacheTest(BotTestCase):
+    async def test_songs_of_an_older_version_are_reported(self) -> None:
+        config = self.bot.config
+        folder = pathlib.Path("old_cache").absolute()
+        folder.mkdir()
+        self.addCleanup(shutil.rmtree, folder)
+        config.audio_cache_path = folder / "audio_cache"
+        (folder / "my-own-photo.jpg").touch()
+        with patch("musicbot.config.log.warning") as warning:
+            config.run_checks()
+            warning.assert_not_called()
+
+            for qhash in ("", "f678e410"):
+                song = dict(make_info("My song").data, ext="webm", qhash=qhash)
+                name = self.bot.downloader.ytdl.prepare_filename(song)
+                (folder / pathlib.Path(name).name).touch()
+            config.run_checks()
+        warning.assert_called_once()
+        self.assertEqual(warning.call_args.args[1]["count"], 2)
+        self.assertEqual(len(list(folder.glob("*.*"))), 3, "nothing is deleted")
+
+
 class CacheMapTest(BotTestCase):
     async def test_broken_file(self) -> None:
         cache, config = self.bot.filecache, self.bot.config

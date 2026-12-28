@@ -1290,6 +1290,22 @@ class Config:
                 ) from e
 
         log.info("Audio Cache will be stored in:  %s", self.audio_cache_path)
+        # Older versions did not use a sub-directory.
+        # The names end with a hash, or with "NA" for songs from YouTube.
+        old_dir = self.audio_cache_path.parent
+        endings = ("NA", "[0-9a-f]" * 8)
+        old_files = [f for end in endings for f in old_dir.glob(f"*-*-{end}.*")]
+        if old_files:
+            log.warning(
+                "Found %(count)s file(s) of an older version in:  %(path)s\n"
+                "DJ-Roomba does not use these songs anymore. You can delete them.\n"
+                "The first one is:  %(name)s",
+                {
+                    "count": len(old_files),
+                    "path": old_dir,
+                    "name": old_files[0].name,
+                },
+            )
 
         if not self._login_token:
             # Attempt to fallback to an environment variable.
