@@ -34,6 +34,9 @@ function AskInput {
         return $defval
     }
     $userInput = Read-Host "$prompt"
+    if ("$userInput".Trim() -eq "") {
+        return $defval
+    }
     return $userInput
 }
 

@@ -137,10 +137,15 @@ function ask_input() {
     local prompt="$1"
     local varname="$2"
     local defval="$3"
+    # set to 1 if just pressing Enter is not enough.
+    local required="${4:-0}"
     if [ "$AUTO_INSTALL" == "1" ] ; then
         eval "$varname=\"$defval\""
     else
         read -rp "$prompt" "${varname?}"
+        if [ "${!varname}" == "" ] && [ "$required" == "0" ] ; then
+            eval "$varname=\"$defval\""
+        fi
     fi
 }
 
@@ -882,7 +887,7 @@ if [ "$(id -u)" -eq "0" ] && [ "$INSTALL_BOT_BITS" == "1" ] ;  then
     echo "        Running MuiscBot as root is not recommended. You have been warned."
     echo ""
     iunderstand="i understand"
-    ask_input "Type 'I understand' (without quotes) to continue installing:" iunderstand "i understand"
+    ask_input "Type 'I understand' (without quotes) to continue installing:" iunderstand "i understand" 1
     if [[ "${iunderstand,,}" != "i understand" ]] ; then
         echo ""
         exit_err "Try again with --sys-only or change to a non-root user and use --no-sys and/or --no-sudo"

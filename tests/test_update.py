@@ -110,6 +110,20 @@ class InstallScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Could not download", result.stdout)
 
+    def test_enter_chooses_the_default(self) -> None:
+        text = pathlib.Path(run.__file__).with_name("install.sh").read_text("utf8")
+        function = text[text.index("function ask_input()") :].split("\n}\n")[0]
+        for typed, options, expected in (
+            ("", "y", "y"),
+            ("no", "y", "no"),
+            ("", "y 1", ""),
+        ):
+            code = f'{function}\n}}\nask_input "?" answer {options}; echo "=$answer"'
+            output = subprocess.check_output(
+                [BASH, "-c", code], input=f"{typed}\n", text=True
+            )
+            self.assertEqual(output.strip(), f"={expected}")
+
     def test_missing_packages_stop_the_install(self) -> None:
         for python, pip, expected in (
             ("true", "true", "went on"),
