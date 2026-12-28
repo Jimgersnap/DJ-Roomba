@@ -20,6 +20,8 @@ param (
 # Where to put MusicBot by default.  Updated by repo detection.
 # prolly should be param, but someone who cares about windows can code for it.
 $Install_Dir = (Get-Location).Path + '\DJ-Roomba\'
+# PowerShell hides the text of Write-Information by default.
+$InformationPreference = 'Continue'
 
 # --------------------------------------------------Functions----------------------------------------------------------
 
