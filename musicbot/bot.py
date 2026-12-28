@@ -4458,18 +4458,7 @@ class MusicBot(discord.Client):
                 },
             )
 
-        entry = player.current_entry
-        entry.set_start_time(f_seek_time)
-        player.playlist.insert_entry_at_index(0, entry)
-
-        # handle history playlist updates.
-        if (
-            self.config.enable_queue_history_global
-            or self.config.enable_queue_history_guilds
-        ):
-            self.server_data[guild.id].current_playing_url = ""
-
-        player.skip()
+        player.restart_song(f_seek_time)
 
         return Response(
             _D(
@@ -6048,20 +6037,8 @@ class MusicBot(discord.Client):
                 and player.current_entry
                 and player.is_playing
             ):
-                # Set current playback progress and restart playback.
-                entry = player.current_entry
-                if isinstance(entry, (URLPlaylistEntry, LocalFilePlaylistEntry)):
-                    entry.set_start_time(player.progress)
-                player.playlist.insert_entry_at_index(0, entry)
-
-                # handle history playlist updates.
-                if ssd_ and (
-                    self.config.enable_queue_history_global
-                    or self.config.enable_queue_history_guilds
-                ):
-                    ssd_.current_playing_url = ""
-
-                player.skip()
+                # a paused song gets the new volume in player.resume().
+                player.restart_song()
 
             return Response(
                 _D("Updated volume from **%(old)d** to **%(new)d**", ssd_)
@@ -6129,20 +6106,8 @@ class MusicBot(discord.Client):
                 "The speed you provided is invalid. Use a number between 0.5 and 100.",
             ) from e
 
-        # Set current playback progress and speed then restart playback.
-        entry = player.current_entry
-        entry.set_start_time(player.progress)
-        entry.set_playback_speed(speed)
-        player.playlist.insert_entry_at_index(0, entry)
-
-        # handle history playlist updates.
-        if (
-            self.config.enable_queue_history_global
-            or self.config.enable_queue_history_guilds
-        ):
-            self.server_data[guild.id].current_playing_url = ""
-
-        player.skip()
+        player.current_entry.set_playback_speed(speed)
+        player.restart_song()
 
         return Response(
             _D("Setting playback speed to `%(speed).3f` for current track.", ssd_)
@@ -9339,20 +9304,7 @@ class MusicBot(discord.Client):
                 # if we have a player playing we should update bitrate.
                 player = self.get_player_in(after.guild)
                 if player and player.is_playing and player.current_entry:
-                    # Set current playback progress and restart playback.
-                    entry = player.current_entry
-                    if isinstance(entry, (URLPlaylistEntry, LocalFilePlaylistEntry)):
-                        entry.set_start_time(player.progress)
-                    player.playlist.insert_entry_at_index(0, entry)
-
-                    # handle history playlist updates.
-                    if (
-                        self.config.enable_queue_history_global
-                        or self.config.enable_queue_history_guilds
-                    ):
-                        self.server_data[after.guild.id].current_playing_url = ""
-
-                    player.skip()
+                    player.restart_song()
 
             if before.user_limit != after.user_limit:
                 changes += f" user-limit = {after.user_limit}"

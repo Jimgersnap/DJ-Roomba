@@ -669,6 +669,20 @@ class RepeatTest(BotTestCase):
                 self.assertEqual(player.current_entry.title, "A")
                 self.assertEqual(self.queue_of(player), ["B"])
 
+    async def test_volume_change_in_a_pause(self) -> None:
+        for volume, queue in (("80", ["A", "B"]), ("+0", ["B"])):
+            with self.subTest(volume=volume):
+                player = self.make_player("A", "B")
+                player.pause()
+                await self.bot.cmd_volume(None, player, volume)
+                self.assertTrue(player.is_paused)
+                self.assertEqual(self.queue_of(player), ["B"])
+                await self.bot.cmd_resume(None, player)
+                self.assertEqual(self.queue_of(player), queue)
+                if volume == "80":
+                    entry: Any = player.playlist.entries[0]
+                    self.assertEqual(entry.start_time, 5.0)
+
     async def test_stop_clears_everything(self) -> None:
         for mode in ("repeatsong", "loopqueue"):
             with self.subTest(mode=mode):

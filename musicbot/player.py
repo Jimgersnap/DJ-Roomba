@@ -136,6 +136,7 @@ class MusicPlayer(EventEmitter, Serializable):
         self.waits_for_voice: bool = False
 
         self._volume = bot.config.default_volume
+        self._song_volume = self._volume  # the volume that FFmpeg uses now.
         self._play_lock = asyncio.Lock()
         self._current_player: Optional[VoiceClient] = None
         self._current_entry: Optional[EntryTypes] = None
@@ -189,6 +190,21 @@ class MusicPlayer(EventEmitter, Serializable):
         )
         self._kill_current_player()
 
+    def restart_song(self, start_time: Optional[float] = None) -> None:
+        """
+        Start the current song again with the settings of now.
+        It continues where it is, unless `start_time` is given.
+        """
+        entry = self._current_entry
+        if entry is None:
+            return
+        if isinstance(entry, (URLPlaylistEntry, LocalFilePlaylistEntry)):
+            entry.set_start_time(self.progress if start_time is None else start_time)
+        self.playlist.insert_entry_at_index(0, entry)
+        # it has not ended, so it does not belong in the history yet.
+        self.bot.server_data[self.voice_client.guild.id].current_playing_url = ""
+        self.skip()
+
     def stop(self) -> None:
         """
         Immediately halt playback, killing current player source, setting
@@ -219,6 +235,9 @@ class MusicPlayer(EventEmitter, Serializable):
         # a later pause by a user must not end when listeners return.
         self.paused_auto = False
         if self.is_paused and self._current_player:
+            if self.bot.config.use_opus_audio and self._volume != self._song_volume:
+                self.restart_song()
+                return
             self._current_player.resume()
             self.state = MusicPlayerState.PLAYING
             self.emit("resume", player=self, entry=self.current_entry)
@@ -442,6 +461,7 @@ class MusicPlayer(EventEmitter, Serializable):
         """Create the FFmpeg process for `entry` and start to play it."""
         # In-case there was a player, kill it. RIP.
         self._kill_current_player()
+        self._song_volume = self._volume
 
         boptions = "-nostdin"
         aoptions = "-vn -sn -dn"  # "-b:a 192k"
