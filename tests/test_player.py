@@ -312,6 +312,21 @@ class JoinAndLeaveTest(BotTestCase):
         await asyncio.gather(*tasks)
         self.assertIs((await join).voice_client, voice)
 
+    async def test_summon_to_a_forbidden_channel(self) -> None:
+        """Discord ignores this move, so the bot must check it."""
+        self.make_player("A")
+        self.guild.change_voice_state = AsyncMock()
+        permissions = self.user.voice.channel.permissions_for.return_value
+        for connect, speak in ((False, True), (True, False)):
+            permissions.connect, permissions.speak = connect, speak
+            with self.assertRaises(exceptions.PermissionsError):
+                await self.bot.cmd_summon(None, self.guild, self.user, None)
+        self.guild.change_voice_state.assert_not_awaited()
+
+        permissions.speak = True
+        await self.bot.cmd_summon(None, self.guild, self.user, None)
+        self.guild.change_voice_state.assert_awaited_once()
+
     async def test_play_and_summon_use_one_player(self) -> None:
         bot: Any = self.bot
         voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)

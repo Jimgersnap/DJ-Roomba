@@ -766,21 +766,13 @@ class MusicBot(discord.Client):
             self.cached_app_info.id, permissions=permissions, guild=guild
         )
 
-    async def get_voice_client(self, channel: VoiceableChannel) -> discord.VoiceClient:
+    def _check_voice_permissions(self, channel: VoiceableChannel) -> None:
         """
-        Use the given `channel` either return an existing VoiceClient or
-        create a new VoiceClient by connecting to the `channel` object.
-
-        :raises: TypeError
-            If `channel` is not a discord.VoiceChannel or discord.StageChannel
+        Check if DJ-Roomba may join and speak in the `channel`.
 
         :raises: musicbot.exceptions.PermissionsError
-            If DJ-Roomba does not have permissions required to join or speak in the `channel`.
+            If a permission is missing.
         """
-        if not isinstance(channel, (discord.VoiceChannel, discord.StageChannel)):
-            raise TypeError("[BUG] Channel passed must be a voice channel")
-
-        # Check if MusicBot has required permissions to join in channel.
         chperms = channel.permissions_for(channel.guild.me)
         if not chperms.connect:
             log.error(
@@ -800,6 +792,22 @@ class MusicBot(discord.Client):
                 "DJ-Roomba does not have permission to Speak in channel:  `%(name)s`",
                 fmt_args={"name": channel.name},
             )
+
+    async def get_voice_client(self, channel: VoiceableChannel) -> discord.VoiceClient:
+        """
+        Use the given `channel` either return an existing VoiceClient or
+        create a new VoiceClient by connecting to the `channel` object.
+
+        :raises: TypeError
+            If `channel` is not a discord.VoiceChannel or discord.StageChannel
+
+        :raises: musicbot.exceptions.PermissionsError
+            If DJ-Roomba does not have permissions required to join or speak in the `channel`.
+        """
+        if not isinstance(channel, (discord.VoiceChannel, discord.StageChannel)):
+            raise TypeError("[BUG] Channel passed must be a voice channel")
+
+        self._check_voice_permissions(channel)
 
         # check for and return bots VoiceClient if we already have one.
         vc = channel.guild.voice_client
@@ -5406,6 +5414,8 @@ class MusicBot(discord.Client):
                 # nor respect flags set in initial connect call.
                 # TODO: keep tabs on how this changes in later versions of d.py.
                 # await player.voice_client.move_to(author.voice.channel)
+                # Discord does not tell us when it refuses to move the bot.
+                self._check_voice_permissions(author.voice.channel)
                 await guild.change_voice_state(
                     channel=author.voice.channel,
                     self_deaf=self.config.self_deafen,
