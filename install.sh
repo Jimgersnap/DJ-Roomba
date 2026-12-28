@@ -32,7 +32,7 @@ ServiceName="musicbot"
 
 #----------------------------------------------Constants----------------------------------------------#
 # Suported versions of python using only major.minor format
-PySupported=("3.13" "3.12" "3.11" "3.10")
+PySupported=("3.15" "3.14" "3.13" "3.12" "3.11" "3.10")
 PyBin="python3"
 # Path updated by find_python
 PyBinPath="$(command -v "$PyBin")"

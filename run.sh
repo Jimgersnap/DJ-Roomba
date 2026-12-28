@@ -29,7 +29,7 @@ if [ -f "../bin/activate" ] ; then
 fi
 
 # Supported versions of python using only major.minor format
-PySupported=("3.13" "3.12" "3.11" "3.10")
+PySupported=("3.15" "3.14" "3.13" "3.12" "3.11" "3.10")
 
 # compile a list of bin names to try for.
 PyBins=("python3")  # We hope that python3 maps to a good version.
