@@ -209,7 +209,7 @@ class MusicBot(discord.Client):
         self.init_ok: bool = False
         self.logout_called: bool = False
         self.cached_app_info: Optional[discord.AppInfo] = None
-        self.last_status: Optional[discord.BaseActivity] = None
+        self.last_status: Optional[Tuple[discord.Status, Optional[str]]] = None
         self.players: Dict[int, MusicPlayer] = {}
         self.task_pool: Set[asyncio.Task[Any]] = set()
 
@@ -883,7 +883,7 @@ class MusicBot(discord.Client):
                     if self.config.debug_mode:
                         log.warning("The disconnect failed or was cancelled.")
 
-        await self.update_now_playing_status()
+        self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
 
     async def _close_player(self, guild: discord.Guild) -> None:
         """Save the queue, then leave voice and remove the MusicPlayer."""
@@ -1136,7 +1136,7 @@ class MusicBot(discord.Client):
         ssd_ = self.server_data[player.voice_client.channel.guild.id]
         await self._handle_guild_auto_pause(player)
         await self.reset_player_inactivity(player)
-        await self.update_now_playing_status()
+        self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
         # manage the cache since we may have downloaded something.
         if isinstance(entry, URLPlaylistEntry):
             self.filecache.handle_new_cache_entry(entry)
@@ -1332,7 +1332,7 @@ class MusicBot(discord.Client):
         """
         log.debug("Running on_player_resume")
         await self.reset_player_inactivity(player)
-        await self.update_now_playing_status()
+        self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
 
     async def on_player_pause(
         self,
@@ -1344,7 +1344,7 @@ class MusicBot(discord.Client):
         Event called by MusicPlayer when the player enters paused state.
         """
         log.debug("Running on_player_pause")
-        await self.update_now_playing_status()
+        self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
 
         # save current entry progress, if it played "enough" to merit saving.
         if player.session_progress > 1:
@@ -1360,7 +1360,7 @@ class MusicBot(discord.Client):
         Typically after queue is empty or an error stopped playback.
         """
         log.debug("Running on_player_stop")
-        await self.update_now_playing_status()
+        self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
         if self.config.delete_nowplaying:
             guild = player.voice_client.guild
             last_np_msg = self.server_data[guild.id].last_np_msg
@@ -1727,7 +1727,6 @@ class MusicBot(discord.Client):
     async def update_now_playing_status(self, set_offline: bool = False) -> None:
         """Inspects available players and ultimately fire change_presence()"""
         activity = None  # type: Optional[discord.BaseActivity]
-        status = discord.Status.online  # type: discord.Status
         # NOTE:  Bots can only set: name, type, state, and url fields of activity.
         # Even though Custom type is available, we cannot use emoji field with bots.
         # So Custom Activity is effectively useless at time of writing.
@@ -1745,14 +1744,40 @@ class MusicBot(discord.Client):
             await self.change_presence(
                 status=discord.Status.invisible, activity=activity
             )
-            self.last_status = activity
             return
 
-        # We ignore player related status when logout is called.
-        if self.logout_called:
-            log.debug("Logout under way, ignoring status update event.")
-            return
+        async with self.aiolocks[_func_()]:
+            # We ignore player related status when logout is called.
+            if self.logout_called:
+                log.debug("Logout under way, ignoring status update event.")
+                return
 
+            # get the text here, as it may change while waiting for the lock.
+            text = self._get_status_text()
+            status = lookup_status(self.config.status)
+            if text:
+                activity = discord.Activity(
+                    type=discord.ActivityType.playing, name=text
+                )
+
+            if (status, text) != self.last_status:
+                log.noise(  # type: ignore[attr-defined]
+                    "Update bot status:  %(status)s -- %(activity)r",
+                    {"status": status, "activity": activity},
+                )
+                await self.change_presence(status=status, activity=activity)
+                self.last_status = (status, text)
+                # Discord docs say Game status can only be updated 5 times in 20 seconds.
+                # This sleep should maintain the above lock for long enough to space
+                # out the status updates in multi-guild setups.
+                # If not, we should use the lock to ignore further updates.
+                try:
+                    await asyncio.sleep(4)
+                except asyncio.CancelledError:
+                    pass
+
+    def _get_status_text(self) -> Optional[str]:
+        """Get the text for the bot status, from the players or StatusMessage."""
         playing = sum(1 for p in self.players.values() if p.is_playing)
         if self.config.status_include_paused:
             paused = sum(1 for p in self.players.values() if p.is_paused)
@@ -1779,7 +1804,6 @@ class MusicBot(discord.Client):
                 msg = msg.replace("{p0_url}", "")
             return msg
 
-        status = lookup_status(self.config.status)
         text = None  # type: Optional[str]
 
         if self.config.activity_status:
@@ -1809,27 +1833,7 @@ class MusicBot(discord.Client):
         if text is None and self.config.status_message:
             text = format_status_msg(None)
 
-        if text:
-            activity = discord.Activity(type=discord.ActivityType.playing, name=text)
-        else:
-            activity = None
-
-        async with self.aiolocks[_func_()]:
-            if activity != self.last_status:
-                log.noise(  # type: ignore[attr-defined]
-                    "Update bot status:  %(status)s -- %(activity)r",
-                    {"status": status, "activity": activity},
-                )
-                await self.change_presence(status=status, activity=activity)
-                self.last_status = activity
-                # Discord docs say Game status can only be updated 5 times in 20 seconds.
-                # This sleep should maintain the above lock for long enough to space
-                # out the status updates in multi-guild setups.
-                # If not, we should use the lock to ignore further updates.
-                try:
-                    await asyncio.sleep(4)
-                except asyncio.CancelledError:
-                    pass
+        return text
 
     async def serialize_queue(self, guild: discord.Guild) -> None:
         """
@@ -2646,7 +2650,7 @@ class MusicBot(discord.Client):
         """
         A collection of calls scheduled for execution by _on_ready_once
         """
-        await self.update_now_playing_status()
+        self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
         await self._auto_join_channels()
 
     async def _on_ready_sanity_checks(self) -> None:

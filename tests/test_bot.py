@@ -420,6 +420,36 @@ class GuildTest(BotTestCase):
         self.assertFalse(bot.config.data_path.joinpath(str(self.guild.id)).exists())
 
 
+class StatusTest(BotTestCase):
+    async def asyncSetUp(self) -> None:
+        await super().asyncSetUp()
+        del self.bot.update_now_playing_status  # use the real one.
+        self.bot.change_presence = AsyncMock()  # type: ignore[method-assign]
+        self.shown: Any = self.bot.change_presence
+
+    async def test_songs_do_not_wait_for_the_status(self) -> None:
+        wait = asyncio.Event()
+        real_sleep = asyncio.sleep
+
+        async def sleep(_seconds: float) -> None:
+            await wait.wait()
+
+        with patch("asyncio.sleep", sleep):
+            player = self.make_player()
+            # the status is not changed again before the wait is over.
+            for title in "ABC":
+                self.start_playing(player, make_entry(title, self.user))
+                event = self.bot.on_player_play(player, player.current_entry)
+                await asyncio.wait_for(event, timeout=1)
+                await real_sleep(0.01)
+            self.assertEqual(self.bot.safe_send_message.await_count, 3)
+            self.shown.assert_awaited_once()
+            wait.set()
+            await real_sleep(0.01)
+        names = [c.kwargs["activity"].name for c in self.shown.await_args_list]
+        self.assertEqual(names, ["A", "C"])
+
+
 class LeaveServerTest(BotTestCase):
     async def test_name_or_id(self) -> None:
         guilds = []
