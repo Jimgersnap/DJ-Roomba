@@ -960,6 +960,34 @@ class CacheCommandTest(BotTestCase):
         self.assertEqual(len(cache.get_files()), 1)
 
 
+class CacheFolderTest(unittest.IsolatedAsyncioTestCase):
+    async def test_other_files_are_not_deleted(self) -> None:
+        options = pathlib.Path("config/options.ini")
+        old_text = options.read_text(encoding="utf8")
+        self.addCleanup(options.write_text, old_text, encoding="utf8")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp).resolve() / "My Music"
+            folder.mkdir()
+            (folder / "photo.jpg").write_bytes(bytes(1000))
+            for name in ("", "audio_cache"):  # the second is what the bot saves.
+                text = re.sub(
+                    "AudioCachePath =.*",
+                    lambda _, path=folder / name: f"AudioCachePath = {path}",
+                    old_text,
+                )
+                options.write_text(text, encoding="utf8")
+                bot = MusicBot()
+                cache = bot.filecache
+                self.assertEqual(cache.cache_path, folder / "audio_cache")
+                self.assertEqual(bot.downloader.download_folder, cache.cache_path)
+                (cache.cache_path / "song.opus").write_bytes(bytes(1000))
+                bot.config.storage_limit_bytes = 1
+                for bot.config.save_videos in (True, False):
+                    cache.delete_old_audiocache(remove_dir=True)
+                self.assertFalse(cache.cache_path.exists())
+                self.assertEqual([f.name for f in folder.iterdir()], ["photo.jpg"])
+
+
 class CacheMapTest(BotTestCase):
     async def test_broken_file(self) -> None:
         cache, config = self.bot.filecache, self.bot.config

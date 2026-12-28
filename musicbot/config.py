@@ -1134,7 +1134,8 @@ class Config:
             default=ConfigDefaults.audio_cache_path,
             getter="getpathlike",
             comment=_Dd(
-                "An optional directory path where DJ-Roomba will store long and short-term cache for playback."
+                "An optional directory path where DJ-Roomba will store long and short-term cache for playback.\n"
+                "Files are stored in a sub-directory named 'audio_cache', which DJ-Roomba may delete at any time."
             ),
             default_is_empty=True,
         )
@@ -1200,6 +1201,10 @@ class Config:
             f"_{self.cookies_path.name}"
         )
         self.audio_cache_path = self.audio_cache_path.absolute()
+        # The bot deletes files in this folder, so it must not have any other files.
+        cache_name = pathlib.Path(DEFAULT_AUDIO_CACHE_DIR).name
+        if self.audio_cache_path.name != cache_name:
+            self.audio_cache_path = self.audio_cache_path.joinpath(cache_name)
 
         # Validate the config settings match destination values.
         self.register.validate_register_destinations()
