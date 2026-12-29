@@ -27,6 +27,7 @@ from musicbot.entry import (
     StreamPlaylistEntry,
     URLPlaylistEntry,
 )
+from musicbot.filecache import AudioFileCache
 from musicbot.player import (
     MusicPlayer,
     MusicPlayerState,
@@ -1179,6 +1180,8 @@ class EqualizerTest(BotTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.bot.config.use_experimental_equalization = True
+        self.bot.filecache.volumes_file.parent.mkdir(exist_ok=True)
+        self.addCleanup(self.bot.filecache.volumes_file.unlink, missing_ok=True)
 
     def make_song(self) -> LocalFilePlaylistEntry:
         info = make_info("A", __expected_filename=__file__)
@@ -1193,6 +1196,7 @@ class EqualizerTest(BotTestCase):
             ("-70.0", "-inf", ""),
         ):
             output = FFMPEG_VOLUME % (loudness, peak)
+            self.bot.filecache.volumes.clear()
             with (
                 self.subTest(loudness=loudness, peak=peak),
                 patch("musicbot.entry.run_command", return_value=output.encode()),
@@ -1200,6 +1204,41 @@ class EqualizerTest(BotTestCase):
                 song = self.make_song()
                 await song.get_ready_future()
                 self.assertEqual(song.aoptions, expected)
+
+    async def test_volume_is_measured_once(self) -> None:
+        path = pathlib.Path("song.opus").absolute()
+        path.write_text("song", encoding="utf8")
+        self.addCleanup(path.unlink, missing_ok=True)
+        output = (FFMPEG_VOLUME % ("-15.4", "-2.5")).encode()
+        for change, runs in (
+            (lambda: None, 1),
+            (lambda: None, 0),
+            (lambda: path.write_text("another song", encoding="utf8"), 1),
+        ):
+            change()
+            self.bot.filecache = AudioFileCache(self.bot)  # as after a restart.
+            with patch("musicbot.entry.run_command", return_value=output) as run:
+                info = make_info("A", __expected_filename=str(path))
+                song = LocalFilePlaylistEntry(self.make_player().playlist, info)
+                await song.get_ready_future()
+            self.assertEqual(run.call_count, runs)
+            self.assertEqual(song.aoptions, "-af volume@equalizer=-8.60dB")
+
+        path.unlink()
+        self.bot.filecache.save_volume(__file__, -15.4, -2.5)
+        self.assertEqual(list(self.bot.filecache.volumes), [os.path.abspath(__file__)])
+
+    async def test_unsaved_volume_is_used(self) -> None:
+        output = (FFMPEG_VOLUME % ("-15.4", "-2.5")).encode()
+        song = self.make_song()
+        with (
+            patch("musicbot.entry.run_command", return_value=output),
+            patch("musicbot.filecache.write_file", side_effect=OSError("disk full")),
+            patch("musicbot.filecache.log.exception") as log,
+        ):
+            await song.get_ready_future()
+        log.assert_called_once()
+        self.assertEqual(song.aoptions, "-af volume@equalizer=-8.60dB")
 
     async def test_song_plays_if_the_volume_is_unknown(self) -> None:
         song = self.make_song()

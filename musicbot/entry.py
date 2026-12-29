@@ -470,7 +470,12 @@ class FilePlaylistEntry(BasePlaylistEntry):
 
     async def _equalize(self) -> None:
         """Make this song play about as loud as all others."""
-        loudness, peak = await self._measure_volume()
+        cache = self.playlist.bot.filecache
+        volume = cache.get_volume(self.filename)
+        if not volume:
+            volume = await self._measure_volume()
+            cache.save_volume(self.filename, *volume)
+        loudness, peak = volume
         if loudness <= SILENCE_LUFS:
             return
         gain = min(TARGET_LUFS - loudness, MAX_PEAK_DB - peak)

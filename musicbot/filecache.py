@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional, Set, Tuple
 from weakref import WeakValueDictionary
 
 from . import write_path
-from .constants import DATA_FILE_CACHEMAP, DEFAULT_DATA_DIR
+from .constants import DATA_FILE_CACHEMAP, DATA_FILE_VOLUMES, DEFAULT_DATA_DIR
 from .utils import format_size_from_bytes, write_file
 
 if TYPE_CHECKING:
@@ -49,6 +49,16 @@ class AudioFileCache:
         if self.config.auto_playlist:
             self.load_autoplay_cachemap()
 
+        # Stores file size, loudness and peak of songs by the path of their file.
+        self.volumes_file = write_path(DEFAULT_DATA_DIR).joinpath(DATA_FILE_VOLUMES)
+        self.volumes: Dict[str, List[float]] = {}
+        try:
+            self.volumes = json.loads(self.volumes_file.read_text(encoding="utf8"))
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError):  # not JSON, or not UTF-8.
+            log.exception("Failed to load the volumes of songs.")
+
     @property
     def config(self) -> "Config":
         """The current config. The config command can replace it at any time."""
@@ -84,6 +94,22 @@ class AudioFileCache:
             return str(cache_file_path)
 
         return ""
+
+    def get_volume(self, filename: str) -> Optional[Tuple[float, float]]:
+        """Returns the saved loudness and peak of a file, unless the file changed."""
+        path = os.path.abspath(filename)
+        size, loudness, peak = self.volumes.get(path, (None, 0, 0))
+        return (loudness, peak) if size == os.path.getsize(path) else None
+
+    def save_volume(self, filename: str, loudness: float, peak: float) -> None:
+        """Remember the volume of a file, and forget files that were deleted."""
+        path = os.path.abspath(filename)
+        self.volumes = {p: v for p, v in self.volumes.items() if os.path.isfile(p)}
+        self.volumes[path] = [os.path.getsize(path), loudness, peak]
+        try:
+            write_file(self.volumes_file, json.dumps(self.volumes))
+        except OSError:
+            log.exception("Failed to save the volumes of songs.")
 
     def ensure_cache_dir_exists(self) -> None:
         """Check for and create the cache directory path or raise an error"""
