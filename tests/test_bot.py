@@ -1012,7 +1012,9 @@ class NowPlayingTest(BotTestCase):
 
 
 class SearchTest(BotTestCase):
-    async def search(self, results: int, answer: Any = None) -> Any:
+    async def search(
+        self, results: int, answer: Any = None, words: str = "20 song"
+    ) -> Any:
         songs = [make_info(f"{i:02}" + "A" * 98).data for i in range(results)]
         info = make_info("list", _type="playlist", entries=songs)
         self.bot.downloader.extract_info = AsyncMock(  # type: ignore[method-assign]
@@ -1034,7 +1036,7 @@ class SearchTest(BotTestCase):
             self.guild,
             self.owner,
             permissions,
-            ["20", "song"],
+            words.split(),
         )
 
     async def test_list_fits_into_a_message(self) -> None:
@@ -1056,6 +1058,17 @@ class SearchTest(BotTestCase):
         bot.cmd_play.assert_not_called()
         await self.search(3, MagicMock(spec=discord.Message, content="02"))
         self.assertIn("01AAA", bot.cmd_play.call_args.args[-1])
+
+    async def test_service_in_capital_letters(self) -> None:
+        self.bot.config.searchlist = True
+        for words, query in (
+            ("yt 2 My Song", "ytsearch2:My Song"),
+            ("YT 2 My Song", "ytsearch2:My Song"),
+            ("SoundCloud 2 My Song", "scsearch2:My Song"),
+        ):
+            await self.search(2, words=words)
+            search: Any = self.bot.downloader.extract_info
+            self.assertEqual(search.await_args.args[0], query)
 
     async def test_no_results(self) -> None:
         for self.bot.config.searchlist in (True, False):

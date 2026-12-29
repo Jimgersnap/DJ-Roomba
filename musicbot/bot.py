@@ -5167,8 +5167,8 @@ class MusicBot(discord.Client):
         service_keys = [*services.keys(), *list(set(services.values()))]
 
         # handle optional [SERVICE] arg
-        if leftover_args[0] in service_keys:
-            service = leftover_args.pop(0)
+        if leftover_args[0].lower() in service_keys:
+            service = leftover_args.pop(0).lower()
             argcheck()
 
         # handle optional [RESULTS]
