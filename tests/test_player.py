@@ -1245,6 +1245,13 @@ class WaitingTimeTest(BotTestCase):
             wait = await player.playlist.estimate_time_until(position, player)
             self.assertEqual(wait.total_seconds(), seconds)
 
+    async def test_wrong_speed_is_refused(self) -> None:
+        player = self.make_player("A")
+        for speed in ("0.4", "101", "inf", "nan", "fast"):
+            with self.assertRaises(exceptions.CommandError):
+                await self.bot.cmd_speed(None, self.guild, player, speed)
+        self.assertIsNotNone(player.current_entry)
+
 
 class QueuePageTest(BotTestCase):
     async def pages(self, page: str, songs: int, *reactions: str) -> List[str]:

@@ -6082,7 +6082,7 @@ class MusicBot(discord.Client):
 
         try:
             speed = float(new_speed)
-            if speed < 0.5 or speed > 100.0:
+            if not 0.5 <= speed <= 100.0:
                 raise ValueError("Value out of range.")
         except (ValueError, TypeError) as e:
             raise exceptions.CommandError(
