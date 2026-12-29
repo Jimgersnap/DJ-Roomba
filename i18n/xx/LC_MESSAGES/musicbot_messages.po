@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-375-gaeea98b\n"
+"Project-Id-Version: v2.1.0-387-gdce6ff8\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-05-02 07:00-0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -2658,7 +2658,7 @@ msgstr ""
 ".toB ruoy rof nekot noitacitnehtua tob drocsiD"
 
 #. Used by: _Dd
-#: musicbot/config.py:214
+#: musicbot/config.py:213
 msgid ""
 "Provide a Discord User ID number to set the owner of this bot.\n"
 "The word 'auto' or number 0 will set the owner based on App information.\n"
@@ -2669,7 +2669,7 @@ msgstr ""
 ".tob siht fo renwo eht tes ot rebmun DI resU drocsiD a edivorP"
 
 #. Used by: _Dd
-#: musicbot/config.py:227
+#: musicbot/config.py:226
 msgid ""
 "A list of Discord User IDs who can use the dev-only commands.\n"
 "Warning: dev-only commands can allow arbitrary remote code execution.\n"
@@ -2682,7 +2682,7 @@ msgstr ""
 ".sdnammoc ylno-ved eht esu nac ohw sDI resU drocsiD fo tsil A"
 
 #. Used by: _Dd
-#: musicbot/config.py:271
+#: musicbot/config.py:270
 msgid ""
 "Enable using commands with @[YourBotNameHere]\n"
 "The CommandPrefix is still available, but can be replaced with @ mention."
@@ -2691,7 +2691,7 @@ msgstr ""
 "]ereHemaNtoBruoY[@ htiw sdnammoc gnisu elbanE"
 
 #. Used by: _Dd
-#: musicbot/config.py:296
+#: musicbot/config.py:295
 msgid ""
 "Allow responses in all channels while no specific channel is set for a server.\n"
 "Only used when BindToChannels is missing an ID for a server."
@@ -2700,22 +2700,22 @@ msgstr ""
 ".revres a rof tes si lennahc cificeps on elihw slennahc lla ni sesnopser wollA"
 
 #. Used by: _Dd
-#: musicbot/config.py:343
+#: musicbot/config.py:342
 msgid "Disable now playing messages for songs played via auto playlist."
 msgstr ".tsilyalp otua aiv deyalp sgnos rof segassem gniyalp won elbasiD"
 
 #. Used by: _Dd
-#: musicbot/config.py:372
+#: musicbot/config.py:371
 msgid "Mention the user who added the song when it is played."
 msgstr ".deyalp si ti nehw gnos eht dedda ohw resu eht noitneM"
 
 #. Used by: _Dd
-#: musicbot/config.py:393
+#: musicbot/config.py:392
 msgid "Auto delete valid commands after a delay."
 msgstr ".yaled a retfa sdnammoc dilav eteled otuA"
 
 #. Used by: _Dd
-#: musicbot/config.py:402
+#: musicbot/config.py:401
 msgid ""
 "Sets the short period of seconds before deleting messages.\n"
 "This period is used by messages that require no further interaction."
@@ -2724,7 +2724,7 @@ msgstr ""
 ".segassem gniteled erofeb sdnoces fo doirep trohs eht steS"
 
 #. Used by: _Dd
-#: musicbot/config.py:413
+#: musicbot/config.py:412
 msgid ""
 "Sets the long delay period before deleting messages.\n"
 "This period is used by interactive or long-winded messages, like search and help."
@@ -2733,12 +2733,12 @@ msgstr ""
 ".segassem gniteled erofeb doirep yaled gnol eht steS"
 
 #. Used by: _Dd
-#: musicbot/config.py:446
+#: musicbot/config.py:445
 msgid "Completely remove the footer from embeds."
 msgstr ".sdebme morf retoof eht evomer yletelpmoC"
 
 #. Used by: _Dd
-#: musicbot/config.py:455
+#: musicbot/config.py:454
 msgid ""
 "If enabled, users must indicate search result choices by sending a message "
 "instead of using reactions."
@@ -2747,7 +2747,7 @@ msgstr ""
 "etacidni tsum sresu ,delbane fI"
 
 #. Used by: _Dd
-#: musicbot/config.py:465
+#: musicbot/config.py:464
 msgid ""
 "Sets the default number of search results to fetch when using the search "
 "command without a specific number."
@@ -2756,7 +2756,7 @@ msgstr ""
 "hcraes fo rebmun tluafed eht steS"
 
 #. Used by: _Dd
-#: musicbot/config.py:475
+#: musicbot/config.py:474
 msgid ""
 "The number of entries to show per-page when using q command to list the "
 "queue."
@@ -2765,12 +2765,12 @@ msgstr ""
 "ehT"
 
 #. Used by: _Dd
-#: musicbot/config.py:484
+#: musicbot/config.py:483
 msgid "Command responses will also mention or notify the user."
 msgstr ".resu eht yfiton ro noitnem osla lliw sesnopser dnammoC"
 
 #. Used by: _Dd
-#: musicbot/config.py:522
+#: musicbot/config.py:521
 msgid ""
 "Number of channel member votes required to skip a song.\n"
 "Acts as a minimum when SkipRatio would require more votes."
@@ -2779,7 +2779,7 @@ msgstr ""
 ".gnos a piks ot deriuqer setov rebmem lennahc fo rebmuN"
 
 #. Used by: _Dd
-#: musicbot/config.py:534
+#: musicbot/config.py:533
 msgid ""
 "This percent of listeners in voice must vote for skip.\n"
 "If SkipsRequired is lower than the computed value, it will be used instead.\n"
@@ -2790,13 +2790,13 @@ msgstr ""
 ".piks rof etov tsum eciov ni srenetsil fo tnecrep sihT"
 
 #. Used by: _Dd
-#: musicbot/config.py:546
+#: musicbot/config.py:545
 msgid "Allow the member who requested the song to skip it, bypassing votes."
 msgstr ".setov gnissapyb ,ti piks ot gnos eht detseuqer ohw rebmem eht wollA"
 
 #. TRANSLATORS: InstaSkip should not be translated.
 #. Used by: _Dd
-#: musicbot/config.py:557
+#: musicbot/config.py:556
 msgid ""
 "Enable users with the InstaSkip permission to bypass skip voting and force "
 "skips."
@@ -2805,7 +2805,7 @@ msgstr ""
 "elbanE"
 
 #. Used by: _Dd
-#: musicbot/config.py:597
+#: musicbot/config.py:596
 msgid ""
 "Tries to use ffmpeg to get volume normalizing options for use in playback.\n"
 "This option can cause delay between playing songs, as the whole track must be processed."
@@ -2814,7 +2814,7 @@ msgstr ""
 ".kcabyalp ni esu rof snoitpo gnizilamron emulov teg ot gepmff esu ot seirT"
 
 #. Used by: _Dd
-#: musicbot/config.py:619
+#: musicbot/config.py:618
 msgid ""
 "Enable playback of local media files using the play command.\n"
 "When enabled, users can use:  `play file://path/to/file.ext`\n"
@@ -2825,7 +2825,7 @@ msgstr ""
 ".dnammoc yalp eht gnisu selif aidem lacol fo kcabyalp elbanE"
 
 #. Used by: _Dd
-#: musicbot/config.py:654
+#: musicbot/config.py:653
 msgid ""
 "May reduce CPU usage by avoiding PCM-to-Opus encoding in python.\n"
 "When enabled, volume is controlled via FFmpeg filter instead of python.\n"
@@ -2836,7 +2836,7 @@ msgstr ""
 ".nohtyp ni gnidocne supO-ot-MCP gnidiova yb egasu UPC ecuder yaM"
 
 #. Used by: _Dd
-#: musicbot/config.py:666
+#: musicbot/config.py:665
 msgid ""
 "Similar to UseOpusAudio, but reduces CPU usage even more where possible.\n"
 "If the media is already Opus encoded (like YouTube) no re-encoding is done.\n"
@@ -2847,12 +2847,12 @@ msgstr ""
 ".elbissop erehw erom neve egasu UPC secuder tub ,oiduAsupOesU ot ralimiS"
 
 #. Used by: _Dd
-#: musicbot/config.py:703
+#: musicbot/config.py:702
 msgid "Shuffles the auto playlist tracks before playing them."
 msgstr ".meht gniyalp erofeb skcart tsilyalp otua eht selffuhS"
 
 #. Used by: _Dd
-#: musicbot/config.py:712
+#: musicbot/config.py:711
 msgid ""
 "Enable automatic skip of auto playlist songs when a user plays a new song.\n"
 "This only applies to the current playing song if it was added by the auto playlist."
@@ -2861,7 +2861,7 @@ msgstr ""
 ".gnos wen a syalp resu a nehw sgnos tsilyalp otua fo piks citamotua elbanE"
 
 #. Used by: _Dd
-#: musicbot/config.py:723
+#: musicbot/config.py:722
 msgid ""
 "Remove songs from the auto playlist if they are found in the song block "
 "list."
@@ -2872,7 +2872,7 @@ msgstr ""
 #. TRANSLATORS:  [Server ID] is a descriptive placeholder, and can be
 #. translated.
 #. Used by: _Dd
-#: musicbot/config.py:748
+#: musicbot/config.py:747
 #, python-format
 msgid ""
 "Enable saving songs played per-server to a playlist file:  "
@@ -2883,7 +2883,7 @@ msgstr ""
 
 #. TRANSLATORS: SaveVideos is not translated.
 #. Used by: _Dd
-#: musicbot/config.py:798
+#: musicbot/config.py:797
 msgid ""
 "If SaveVideos is enabled, set a limit on how much storage space should be "
 "used."
@@ -2893,7 +2893,7 @@ msgstr ""
 
 #. TRANSLATORS: SaveVideos should not be translated.
 #. Used by: _Dd
-#: musicbot/config.py:809
+#: musicbot/config.py:808
 msgid ""
 "If SaveVideos is enabled, set a limit on how long files should be kept."
 msgstr ""
@@ -2901,7 +2901,7 @@ msgstr ""
 
 #. TRANSLATORS: SaveVideos should not be translated.
 #. Used by: _Dd
-#: musicbot/config.py:820
+#: musicbot/config.py:819
 msgid ""
 "If SaveVideos is enabled, never purge auto playlist songs from the cache "
 "regardless of limits."
@@ -2910,7 +2910,7 @@ msgstr ""
 ",delbane si soediVevaS fI"
 
 #. Used by: _Dd
-#: musicbot/config.py:830
+#: musicbot/config.py:829
 msgid ""
 "Automatically join the owner if they are in an accessible voice channel when"
 " bot starts."
@@ -2919,7 +2919,7 @@ msgstr ""
 "yllacitamotuA"
 
 #. Used by: _Dd
-#: musicbot/config.py:839
+#: musicbot/config.py:838
 msgid ""
 "Specify a custom message to use as the bot's status. If left empty, the bot\n"
 "will display dynamic info about music currently being played in its status instead.\n"
@@ -2948,12 +2948,12 @@ msgstr ""
 "tob eht ,ytpme tfel fI .sutats s'tob eht sa esu ot egassem motsuc a yficepS"
 
 #. Used by: _Dd
-#: musicbot/config.py:881
+#: musicbot/config.py:880
 msgid "If enabled, status messages will report info on paused players."
 msgstr ".sreyalp desuap no ofni troper lliw segassem sutats ,delbane fI"
 
 #. Used by: _Dd
-#: musicbot/config.py:943
+#: musicbot/config.py:942
 msgid ""
 "Set a period of time to wait before leaving an inactive voice channel.\n"
 "You can set this to a number of seconds or phrase like:  4 hours"
@@ -2962,7 +2962,7 @@ msgstr ""
 ".lennahc eciov evitcani na gnivael erofeb tiaw ot emit fo doirep a teS"
 
 #. Used by: _Dd
-#: musicbot/config.py:964
+#: musicbot/config.py:963
 msgid ""
 "When paused or no longer playing, wait for this amount of time then leave voice.\n"
 "You can set this to a number of seconds of phrase like:  15 minutes\n"
@@ -2973,7 +2973,7 @@ msgstr ""
 ".eciov evael neht emit fo tnuoma siht rof tiaw ,gniyalp regnol on ro desuap nehW"
 
 #. Used by: _Dd
-#: musicbot/config.py:998
+#: musicbot/config.py:997
 msgid ""
 "Experimental, HTTP/HTTPS proxy settings to use with ytdlp media downloader.\n"
 "The value set here is passed to `ytdlp --proxy` and aiohttp header checking.\n"
@@ -2984,7 +2984,7 @@ msgstr ""
 ".redaolnwod aidem pldty htiw esu ot sgnittes yxorp SPTTH/PTTH ,latnemirepxE"
 
 #. Used by: _Dd
-#: musicbot/config.py:1009
+#: musicbot/config.py:1008
 msgid ""
 "Experimental option to set a static User-Agent header in yt-dlp.\n"
 "It is not typically recommended by yt-dlp to change the UA string.\n"
@@ -3001,7 +3001,7 @@ msgstr ""
 ".pld-ty ni redaeh tnegA-resU citats a tes ot noitpo latnemirepxE"
 
 #. Used by: _Dd
-#: musicbot/config.py:1024
+#: musicbot/config.py:1023
 msgid ""
 "Force yt-dlp to bind to a specific IP address or IP version on your system.\n"
 "To force any available IPv4, set this to:  0.0.0.0\n"
@@ -3014,24 +3014,24 @@ msgstr ""
 ".metsys ruoy no noisrev PI ro sserdda PI cificeps a ot dnib ot pld-ty ecroF"
 
 #. Used by: _Dd
-#: musicbot/config.py:1065
+#: musicbot/config.py:1064
 msgid "Toggle the user block list feature, without emptying the block list."
 msgstr ".tsil kcolb eht gniytpme tuohtiw ,erutaef tsil kcolb resu eht elggoT"
 
 #. Used by: _Dd
-#: musicbot/config.py:1075
+#: musicbot/config.py:1074
 msgid "Enable the song block list feature, without emptying the block list."
 msgstr ".tsil kcolb eht gniytpme tuohtiw ,erutaef tsil kcolb gnos eht elbanE"
 
 #. Used by: _Dd
-#: musicbot/config.py:1089
+#: musicbot/config.py:1088
 msgid ""
 "An optional file path to a text file listing Discord User IDs, one per line."
 msgstr ""
 ".enil rep eno ,sDI resU drocsiD gnitsil elif txet a ot htap elif lanoitpo nA"
 
 #. Used by: _Dd
-#: musicbot/config.py:1101
+#: musicbot/config.py:1100
 msgid ""
 "An optional file path to a text file that lists URLs, words, or phrases one per line.\n"
 "Any song title or URL that contains any line in the list will be blocked."
@@ -3040,7 +3040,7 @@ msgstr ""
 ".enil rep eno sesarhp ro ,sdrow ,sLRU stsil taht elif txet a ot htap elif lanoitpo nA"
 
 #. Used by: _Dd
-#: musicbot/config.py:1114
+#: musicbot/config.py:1113
 msgid ""
 "An optional path to a directory containing auto playlist files.\n"
 "Each file should contain a list of playable URLs or terms, one track per line."
@@ -3049,7 +3049,7 @@ msgstr ""
 ".selif tsilyalp otua gniniatnoc yrotcerid a ot htap lanoitpo nA"
 
 #. Used by: _Dd
-#: musicbot/config.py:1127
+#: musicbot/config.py:1126
 #, python-format
 msgid ""
 "An optional directory path where playable media files can be stored.\n"
@@ -3063,7 +3063,7 @@ msgstr ""
 ".derots eb nac selif aidem elbayalp erehw htap yrotcerid lanoitpo nA"
 
 #. Used by: _Dd
-#: musicbot/config.py:1160
+#: musicbot/config.py:1159
 #, python-format
 msgid ""
 "Configure automatic log file rotation at restart, and limit the number of files kept.\n"
@@ -3075,7 +3075,7 @@ msgstr ""
 ".tpek selif fo rebmun eht timil dna ,tratser ta noitator elif gol citamotua erugifnoC"
 
 #. Used by: _Dd
-#: musicbot/config.py:1173
+#: musicbot/config.py:1172
 msgid ""
 "Configure the log file date format used when LogsMaxKept is enabled.\n"
 "If left blank, a warning is logged and the default will be used instead.\n"
@@ -3088,7 +3088,7 @@ msgstr ""
 ".delbane si tpeKxaMsgoL nehw desu tamrof etad elif gol eht erugifnoC"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1231
+#: musicbot/config.py:1230
 #, python-format
 msgid ""
 "Error while reading config.\n"
@@ -3118,7 +3118,7 @@ msgstr ""
 ".gifnoc gnidaer elihw rorrE"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1269
+#: musicbot/config.py:1268
 msgid ""
 "Error while validating config options.\n"
 "\n"
@@ -3137,7 +3137,7 @@ msgstr ""
 ".snoitpo gifnoc gnitadilav elihw rorrE"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1290
+#: musicbot/config.py:1289
 #, python-format
 msgid ""
 "Error while validating config options.\n"
@@ -3159,7 +3159,7 @@ msgstr ""
 ".snoitpo gifnoc gnitadilav elihw rorrE"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1329
+#: musicbot/config.py:1328
 #, python-format
 msgid ""
 "Error while reading config options.\n"
@@ -3179,7 +3179,7 @@ msgstr ""
 ".snoitpo gifnoc gnidaer elihw rorrE"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1423
+#: musicbot/config.py:1422
 msgid ""
 "Error while fetching 'OwnerID' automatically.\n"
 "\n"
@@ -3200,7 +3200,7 @@ msgstr ""
 ".yllacitamotua 'DIrenwO' gnihctef elihw rorrE"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1441
+#: musicbot/config.py:1440
 msgid ""
 "Error validating config options.\n"
 "\n"
@@ -3219,7 +3219,7 @@ msgstr ""
 ".snoitpo gifnoc gnitadilav rorrE"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2476
+#: musicbot/config.py:2475
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -3239,7 +3239,7 @@ msgstr ""
 ".eulav gifnoc gnidaol rorrE"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2542
+#: musicbot/config.py:2541
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -3536,7 +3536,7 @@ msgid "Only dev users can use this command."
 msgstr ".dnammoc siht esu nac sresu ved ylnO"
 
 #. Used by: _Dd
-#: musicbot/config.py:1037
+#: musicbot/config.py:1036
 msgid ""
 "The number of threads used to download a (one) track.\n"
 "Higher number is faster at the cost of CPU and network load.\n"
@@ -4242,22 +4242,14 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:186
-msgid ""
-"Provide your own Spotify Client ID to enable DJ-Roomba to interact with Spotify API.\n"
-"DJ-Roomba will try to use the web player API (guest mode) if nothing is set here.\n"
-"Using your own API credentials grants higher usage limits than guest mode."
-msgstr ""
-
-#. Used by: _Dd
-#: musicbot/config.py:198
+#: musicbot/config.py:197
 msgid ""
 "Provide your Spotify Client Secret to enable DJ-Roomba to interact with Spotify API.\n"
 "This is required if you set the Spotify_ClientID option above."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:243
+#: musicbot/config.py:242
 msgid ""
 "Discord Member IDs for other bots that DJ-Roomba should not ignore.\n"
 "Use spaces to separate multiple IDs.\n"
@@ -4265,14 +4257,14 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:259
+#: musicbot/config.py:258
 msgid ""
 "Command prefix is how all DJ-Roomba commands must be started in Discord messages.\n"
 "E.g., if you set this to * the play command is trigger by *play ..."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:282
+#: musicbot/config.py:281
 msgid ""
 "ID numbers for text channels that DJ-Roomba should exclusively use for commands.\n"
 "This can contain IDs for channels in multiple servers.\n"
@@ -4281,7 +4273,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:307
+#: musicbot/config.py:306
 msgid ""
 "If enabled, DJ-Roomba will allow commands to have multiple names using data "
 "in:  config/aliases.json"
@@ -4289,54 +4281,54 @@ msgstr ""
 
 #. TRANSLATORS: setprefix should not be translated.
 #. Used by: _Dd
-#: musicbot/config.py:319
+#: musicbot/config.py:318
 msgid ""
 "Allow DJ-Roomba to save a per-server command prefix, and enables the "
 "setprefix command."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:333
+#: musicbot/config.py:332
 msgid ""
 "DJ-Roomba will try to send Now Playing notices directly to the member who "
 "requested the song instead of posting in a server channel."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:353
+#: musicbot/config.py:352
 msgid ""
 "Forces DJ-Roomba to use a specific channel to send now playing messages.\n"
 "Only one text channel ID can be used per server."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:363
+#: musicbot/config.py:362
 msgid "DJ-Roomba will automatically delete Now Playing messages."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:383
+#: musicbot/config.py:382
 msgid ""
 "Allow DJ-Roomba to automatically delete messages it sends, after a delay.\n"
 "Delay period is controlled by DeleteDelayShort and DeleteDelayLong."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:435
+#: musicbot/config.py:434
 msgid ""
 "Replace DJ-Roomba name/version in embed footer with custom text.\n"
 "Only applied when UseEmbeds is enabled and it is not blank."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:497
+#: musicbot/config.py:496
 msgid ""
 "Sets the default volume level DJ-Roomba will play songs at.\n"
 "You can use any value from 0 to 1, or 0% to 100% volume."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:508
+#: musicbot/config.py:507
 msgid ""
 "Sets the default speed DJ-Roomba will play songs at.\n"
 "Must be a value from 0.5 to 100.0 for ffmpeg to use it.\n"
@@ -4345,40 +4337,40 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:576
+#: musicbot/config.py:575
 msgid ""
 "Allow DJ-Roomba to save the song queue, so queued songs will survive "
 "restarts."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:586
+#: musicbot/config.py:585
 msgid ""
 "Enable DJ-Roomba to download the next song in the queue while a song is playing.\n"
 "Currently this option does not apply to auto playlist or songs added to an empty queue."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:608
+#: musicbot/config.py:607
 msgid ""
 "If enabled and multiple members are adding songs, DJ-Roomba will organize "
 "playback for one song per member."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:632
+#: musicbot/config.py:631
 msgid ""
 "Allow links to devices in the same network as DJ-Roomba, such as a home media server.\n"
 "When enabled, everyone who can use the play command can reach those devices."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:644
+#: musicbot/config.py:643
 msgid "Allow DJ-Roomba to automatically unpause when play commands are used."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:678
+#: musicbot/config.py:677
 msgid ""
 "This option sets the default search service used by DJ-Roomba through ytdlp.\n"
 "Read ytdlp's list of supported sites to find supported prefixes you can use here.\n"
@@ -4386,40 +4378,40 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:694
+#: musicbot/config.py:693
 msgid ""
 "Enable DJ-Roomba to automatically play music from the auto playlist when the"
 " queue is empty."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:762
+#: musicbot/config.py:761
 msgid ""
 "Enable DJ-Roomba to automatically remove unplayable entries from the auto "
 "playlist."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:776
+#: musicbot/config.py:775
 msgid ""
 "A list of Voice Channel IDs that DJ-Roomba should automatically join on start up.\n"
 "Use spaces to separate multiple IDs."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:787
+#: musicbot/config.py:786
 msgid "Allow DJ-Roomba to keep downloaded media, or delete it right away."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:860
+#: musicbot/config.py:859
 msgid ""
 "If enabled, the bot's activity status will update to show the current song title.\n"
 "When multiple servers are playing, shows 'Jamming in X servers' instead."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:870
+#: musicbot/config.py:869
 msgid ""
 "Set the bot's online status.\n"
 "Options: online, idle (or away), dnd, offline"
@@ -4428,32 +4420,32 @@ msgstr ""
 #. TRANSLATORS: [Server ID] is a descriptive placeholder and may be
 #. translated.
 #. Used by: _Dd
-#: musicbot/config.py:892
+#: musicbot/config.py:891
 msgid ""
 "If enabled, DJ-Roomba will save the track title to:  data/[Server "
 "ID]/current.txt"
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:901
+#: musicbot/config.py:900
 msgid "Display DJ-Roomba config settings in the logs at startup."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:910
+#: musicbot/config.py:909
 msgid ""
 "If enabled, DJ-Roomba will leave servers if the owner is not in their member"
 " list."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:920
+#: musicbot/config.py:919
 msgid ""
 "DJ-Roomba will automatically deafen itself when entering a voice channel."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:931
+#: musicbot/config.py:930
 msgid ""
 "If enabled, DJ-Roomba will leave a voice channel when no users are listening,\n"
 "after waiting for a period set in LeaveInactiveVCTimeOut option.\n"
@@ -4461,14 +4453,14 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:954
+#: musicbot/config.py:953
 msgid ""
 "If enabled, DJ-Roomba will leave the channel immediately when the song queue"
 " is empty."
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:976
+#: musicbot/config.py:975
 msgid ""
 "Allow DJ-Roomba to use timed pings to detect network outage and availability.\n"
 "This may be useful if you keep the bot joined to a channel or playing music 24/7.\n"
@@ -4477,7 +4469,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:1051
+#: musicbot/config.py:1050
 msgid ""
 "The number of threads DJ-Roomba may use for yt-dlp calls.\n"
 "Most useful for multi-server bot's with high traffic.\n"
@@ -4486,14 +4478,14 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:1147
+#: musicbot/config.py:1146
 msgid ""
 "An optional directory path where DJ-Roomba will store long and short-term cache for playback.\n"
 "Files are stored in a sub-directory named 'audio_cache', which DJ-Roomba may delete at any time."
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1194
+#: musicbot/config.py:1193
 #, python-format
 msgid ""
 "Error creating default config options file.\n"
@@ -4507,7 +4499,7 @@ msgid ""
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1500
+#: musicbot/config.py:1499
 #, python-format
 msgid ""
 "Error locating config.\n"
@@ -4521,7 +4513,7 @@ msgid ""
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2131
+#: musicbot/config.py:2130
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -4534,7 +4526,7 @@ msgid ""
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2359
+#: musicbot/config.py:2358
 #, python-format
 msgid ""
 "Error loading config.\n"
@@ -4549,7 +4541,7 @@ msgid ""
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2512
+#: musicbot/config.py:2511
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -4703,7 +4695,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:735
+#: musicbot/config.py:734
 #, python-format
 msgid ""
 "Enable saving songs that users played to a global playlist file:  %(filename)s\n"
@@ -4711,7 +4703,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/config.py:424
+#: musicbot/config.py:423
 msgid ""
 "Allow DJ-Roomba to format its messages as embeds.\n"
 "Slash commands always use embeds."
@@ -4775,7 +4767,7 @@ msgid "This command requires you to be in a server."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/slash/enhancements.py:47
+#: musicbot/slash/enhancements.py:48
 msgid "No URL found in that message."
 msgstr ""
 
@@ -4890,6 +4882,19 @@ msgid ""
 msgstr ""
 ".ydaerla eciov ni t'nsi tob fi ,sdnammoc yalp gnisu nehw lennahc eciov resu "
 "ot nommus otuA"
+
+#. Used by: _Dd
+#: musicbot/config.py:186
+msgid ""
+"Provide your own Spotify Client ID to enable DJ-Roomba to interact with Spotify API.\n"
+"Spotify links only work if this and the Spotify_ClientSecret option are set."
+msgstr ""
+
+#~ msgid ""
+#~ "Provide your own Spotify Client ID to enable DJ-Roomba to interact with Spotify API.\n"
+#~ "DJ-Roomba will try to use the web player API (guest mode) if nothing is set here.\n"
+#~ "Using your own API credentials grants higher usage limits than guest mode."
+#~ msgstr ""
 
 #~ msgid ""
 #~ "Auto summon to user voice channel when using play commands, if bot isn't in voice already.\n"

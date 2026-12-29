@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-375-gaeea98b\n"
+"Project-Id-Version: v2.1.0-387-gdce6ff8\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-11-11 16:38-0800\n"
 "PO-Revision-Date: 2024-11-12 00:41\n"
@@ -2521,7 +2521,7 @@ msgid "Loading config from:  %s"
 msgstr "Chargement de la configuration depuis :  %s"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1231
+#: musicbot/config.py:1230
 #, python-format
 msgid ""
 "Error while reading config.\n"
@@ -2551,7 +2551,7 @@ msgstr ""
 "  Utilisez les options d'exemple comme modèle ou copiez-les à partir du référentiel."
 
 #. Used by: warning
-#: musicbot/config.py:1358
+#: musicbot/config.py:1357
 #, python-format
 msgid ""
 "Cannot store more than %s log files. Option LogsMaxKept will be limited "
@@ -2561,7 +2561,7 @@ msgstr ""
 "sera limitée à la place."
 
 #. Used by: warning
-#: musicbot/config.py:1365
+#: musicbot/config.py:1364
 msgid ""
 "Config option LogsDateFormat is empty and this will break log file rotation."
 " Using default instead."
@@ -2570,7 +2570,7 @@ msgstr ""
 "rotation des fichiers journaux. Utiliser par défaut à la place."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1269
+#: musicbot/config.py:1268
 msgid ""
 "Error while validating config options.\n"
 "\n"
@@ -2589,12 +2589,12 @@ msgstr ""
 "  Assurez-vous que le chemin que vous avez configuré est un chemin vers un dossier / répertoire."
 
 #. Used by: exception
-#: musicbot/config.py:1286
+#: musicbot/config.py:1285
 msgid "An exception was thrown while validating AudioCachePath."
 msgstr "Une exception a été levée lors de la validation de AudioCachePath."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1290
+#: musicbot/config.py:1289
 #, python-format
 msgid ""
 "Error while validating config options.\n"
@@ -2616,13 +2616,13 @@ msgstr ""
 "  Double vérifier que la configuration est valide, chemin d'accès au répertoire."
 
 #. Used by: info
-#: musicbot/config.py:1302
+#: musicbot/config.py:1301
 #, python-format
 msgid "Audio Cache will be stored in:  %s"
 msgstr "Le cache audio sera stocké dans :  %s"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1329
+#: musicbot/config.py:1328
 #, python-format
 msgid ""
 "Error while reading config options.\n"
@@ -2642,7 +2642,7 @@ msgstr ""
 "  Définissez l'option de configuration du jeton ou définissez la variable d'environnement %(env_var)s avec un jeton d'application."
 
 #. Used by: warning
-#: musicbot/config.py:1371
+#: musicbot/config.py:1370
 msgid ""
 "StatusMessage config option is too long, it will be limited to 128 "
 "characters."
@@ -2651,7 +2651,7 @@ msgstr ""
 " 128 caractères."
 
 #. Used by: warning
-#: musicbot/config.py:1398
+#: musicbot/config.py:1397
 #, python-format
 msgid ""
 "The default playback speed must be between 0.5 and 100.0. The option value "
@@ -2661,17 +2661,17 @@ msgstr ""
 "valeur d'option %.3f sera limitée à la place."
 
 #. Used by: debug
-#: musicbot/config.py:1413
+#: musicbot/config.py:1412
 msgid "Validating options with service data..."
 msgstr "Validation des options avec les données du service..."
 
 #. Used by: debug
-#: musicbot/config.py:1419
+#: musicbot/config.py:1418
 msgid "Acquired owner ID via API"
 msgstr "ID de propriétaire acquis via l'API"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1423
+#: musicbot/config.py:1422
 msgid ""
 "Error while fetching 'OwnerID' automatically.\n"
 "\n"
@@ -2692,12 +2692,12 @@ msgstr ""
 "  Définissez manuellement l'option de configuration « OwnerID » ou réessayez plus tard."
 
 #. Used by: critical
-#: musicbot/config.py:1435
+#: musicbot/config.py:1434
 msgid "DJ-Roomba does not have a user instance, cannot proceed."
 msgstr "DJ-Roomba n'a pas d'instance d'utilisateur, impossible de continuer."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1441
+#: musicbot/config.py:1440
 msgid ""
 "Error validating config options.\n"
 "\n"
@@ -2716,14 +2716,14 @@ msgstr ""
 "  N'utilisez pas le Bot ou l'ID de l'application dans le champ 'OwnerID'."
 
 #. Used by: warning
-#: musicbot/config.py:1465
+#: musicbot/config.py:1464
 msgid "Config options file not found. Checking for alternatives..."
 msgstr ""
 "Fichier d'options de configuration introuvable. Vérification des "
 "alternatives..."
 
 #. Used by: warning
-#: musicbot/config.py:1474
+#: musicbot/config.py:1473
 #, python-format
 msgid ""
 "Renaming %(ini_file)s to %(option_file)s, you should probably turn file "
@@ -2733,20 +2733,20 @@ msgstr ""
 "les extensions de fichiers."
 
 #. Used by: warning
-#: musicbot/config.py:1482
+#: musicbot/config.py:1481
 #, python-format
 msgid "Copying existing example options file:  %(example_file)s"
 msgstr "Copie du fichier d'options d'exemple existant :  %(example_file)s"
 
 #. Used by: exception
-#: musicbot/config.py:1496
+#: musicbot/config.py:1495
 msgid "Something went wrong while trying to find a config option file."
 msgstr ""
 "Une erreur s'est produite lors de la recherche d'un fichier d'options de "
 "configuration."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1500
+#: musicbot/config.py:1499
 #, python-format
 msgid ""
 "Error locating config.\n"
@@ -2768,7 +2768,7 @@ msgstr ""
 "  Vérifiez que le dossier de configuration et les fichiers existent et peuvent être lus par DJ-Roomba."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2359
+#: musicbot/config.py:2358
 #, python-format
 msgid ""
 "Error loading config.\n"
@@ -2792,14 +2792,14 @@ msgstr ""
 "  Copiez le fichier d'exemple du dépôt si tout le reste échoue."
 
 #. Used by: critical
-#: musicbot/config.py:1526
+#: musicbot/config.py:1525
 msgid "Dev Bug! Config option has getter that is not available."
 msgstr ""
 "L'option Dev Bug ! L'option de configuration a getter qui n'est pas "
 "disponible."
 
 #. Used by: error
-#: musicbot/config.py:1531
+#: musicbot/config.py:1530
 msgid ""
 "Dev Bug! Config option has invalid type, getter and default must be the same"
 " type."
@@ -2808,12 +2808,12 @@ msgstr ""
 "doit être le même type."
 
 #. Used by: debug
-#: musicbot/config.py:1556
+#: musicbot/config.py:1555
 msgid "Option was missing previously."
 msgstr "L'option était manquante précédemment."
 
 #. Used by: error
-#: musicbot/config.py:1571
+#: musicbot/config.py:1570
 #, python-format
 msgid "Config section not in parsed config! Missing: %s"
 msgstr ""
@@ -2821,19 +2821,19 @@ msgstr ""
 "Manquant : %s"
 
 #. Used by: info
-#: musicbot/config.py:1577
+#: musicbot/config.py:1576
 #, python-format
 msgid "Saved config option: %(config)s  =  %(value)s"
 msgstr "Option de configuration enregistrée : %(config)s  =  %(value)s"
 
 #. Used by: exception
-#: musicbot/config.py:1590
+#: musicbot/config.py:1589
 #, python-format
 msgid "Failed to save config:  %s"
 msgstr "Impossible d'enregistrer la configuration :  %s"
 
 #. Used by: warning
-#: musicbot/config.py:2119
+#: musicbot/config.py:2118
 msgid ""
 "Option names are not unique between INI sections!  Resolver is disabled."
 msgstr ""
@@ -2841,13 +2841,13 @@ msgstr ""
 " est désactivé."
 
 #. Used by: exception
-#: musicbot/config.py:2312 musicbot/permissions.py:945
+#: musicbot/config.py:2311 musicbot/permissions.py:945
 #, python-format
 msgid "Failed to save default INI file at:  %s"
 msgstr "Impossible d'enregistrer le fichier INI par défaut à:  %s"
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2476
+#: musicbot/config.py:2475
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -2867,7 +2867,7 @@ msgstr ""
 "  Définissez %(option)s sur un ID numérique ou mettez-le à `auto` ou `0` pour relier automatiquement le propriétaire."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2512
+#: musicbot/config.py:2511
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -2887,7 +2887,7 @@ msgstr ""
 "  Vérifiez le paramétrage du chemin et assurez-vous que le fichier existe et est accessible à DJ-Roomba."
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2542
+#: musicbot/config.py:2541
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -2907,7 +2907,7 @@ msgstr ""
 "  S'assurer que tous les identifiants sont numériques, et séparés uniquement par des espaces ou des virgules."
 
 #. Used by: warning
-#: musicbot/config.py:2578
+#: musicbot/config.py:2577
 #, python-format
 msgid ""
 "Invalid DebugLevel option \"%(value)s\" given, falling back to level: "
@@ -2917,7 +2917,7 @@ msgstr ""
 " %(fallback)s"
 
 #. Used by: warning
-#: musicbot/config.py:2411
+#: musicbot/config.py:2410
 #, python-format
 msgid ""
 "Option [%(section)s] > %(option)s has invalid config value '%(value)s' using"
@@ -2927,7 +2927,7 @@ msgstr ""
 "'%(value)s' en utilisant la valeur par défaut."
 
 #. Used by: warning
-#: musicbot/config.py:2645
+#: musicbot/config.py:2644
 #, python-format
 msgid ""
 "Option [%(section)s] > %(option)s has a value greater than 100 %% "
@@ -2937,7 +2937,7 @@ msgstr ""
 "(%(value)s) et sera définie à %(fallback)s à la place."
 
 #. Used by: debug
-#: musicbot/config.py:2785
+#: musicbot/config.py:2784
 #, python-format
 msgid ""
 "Renaming INI file entry [%(old_s)s] > %(old_o)s  to  [%(new_s)s] > %(new_o)s"
@@ -2946,50 +2946,50 @@ msgstr ""
 "%(new_o)s"
 
 #. Used by: debug
-#: musicbot/config.py:2856
+#: musicbot/config.py:2855
 msgid "Upgrading config file with renamed options..."
 msgstr "Mise à jour du fichier de configuration avec les options renommées..."
 
 #. Used by: exception
-#: musicbot/config.py:2891
+#: musicbot/config.py:2890
 msgid "Failed to upgrade config.  You'll need to upgrade it manually."
 msgstr ""
 "Échec de la mise à jour de la configuration. Vous devrez la mettre à jour "
 "manuellement."
 
 #. Used by: warning
-#: musicbot/config.py:2931
+#: musicbot/config.py:2930
 #, python-format
 msgid "Block list file not found:  %s"
 msgstr "Fichier de liste de blocage non trouvé :  %s"
 
 #. Used by: error
-#: musicbot/config.py:2944
+#: musicbot/config.py:2943
 #, python-format
 msgid "Could not load block list from file:  %s"
 msgstr "Impossible de charger la liste de blocage du fichier :  %s"
 
 #. Used by: error
-#: musicbot/config.py:2982 musicbot/config.py:3010
+#: musicbot/config.py:2981 musicbot/config.py:3009
 #, python-format
 msgid "Could not update the block list file:  %s"
 msgstr "Impossible de mettre à jour le fichier de la liste de blocage :  %s"
 
 #. Used by: debug
-#: musicbot/config.py:3037
+#: musicbot/config.py:3036
 #, python-format
 msgid "Loaded User Block list with %s entries."
 msgstr "Liste de blocage des utilisateurs chargée avec les entrées %s."
 
 #. Used by: warning
-#: musicbot/config.py:3048
+#: musicbot/config.py:3047
 #, python-format
 msgid "We found a legacy blacklist file, it will be renamed to:  %s"
 msgstr ""
 "Nous avons trouvé un fichier de liste noire hérité, il sera renommé en :  %s"
 
 #. Used by: debug
-#: musicbot/config.py:3095
+#: musicbot/config.py:3094
 #, python-format
 msgid "Loaded a Song Block list with %s entries."
 msgstr "Une liste de blocs de chansons avec des entrées %s a été chargée."
@@ -4581,7 +4581,7 @@ msgid "OS level error while trying to delete queue file: %(path)s"
 msgstr ""
 
 #. Used by: info
-#: musicbot/config.py:1184
+#: musicbot/config.py:1183
 msgid "Generating new config options files..."
 msgstr ""
 
@@ -5313,7 +5313,7 @@ msgid "No permission to clear the reactions of a queue message."
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/config.py:1194
+#: musicbot/config.py:1193
 #, python-format
 msgid ""
 "Error creating default config options file.\n"
@@ -5327,7 +5327,7 @@ msgid ""
 msgstr ""
 
 #. Used by: warning
-#: musicbot/config.py:1310
+#: musicbot/config.py:1309
 #, python-format
 msgid ""
 "Found %(count)s file(s) of an older version in:  %(path)s\n"
@@ -5336,13 +5336,13 @@ msgid ""
 msgstr ""
 
 #. Used by: error
-#: musicbot/config.py:1352
+#: musicbot/config.py:1351
 #, python-format
 msgid "Could not create the MediaFileDirectory:  %s"
 msgstr ""
 
 #. Used by: error
-#: musicbot/config.py:1489
+#: musicbot/config.py:1488
 #, python-format
 msgid ""
 "Could not locate config options or example options files.\n"
@@ -5351,7 +5351,7 @@ msgid ""
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/config.py:2131
+#: musicbot/config.py:2130
 #, python-format
 msgid ""
 "Error loading config value.\n"
@@ -5364,13 +5364,13 @@ msgid ""
 msgstr ""
 
 #. Used by: warning
-#: musicbot/config.py:2438
+#: musicbot/config.py:2437
 #, python-format
 msgid "Option [%(section)s] > %(option)s cannot be negative, using 0 instead."
 msgstr ""
 
 #. Used by: error
-#: musicbot/config.py:2950
+#: musicbot/config.py:2949
 #, python-format
 msgid "Block list was not loaded, save the file as UTF-8:  %s"
 msgstr ""
@@ -5570,16 +5570,6 @@ msgid ""
 "Update your pip packages, and make sure 'yt-dlp[default]' is in your requirements.txt"
 msgstr ""
 
-#. Used by: warning
-#: run.py:541
-msgid ""
-"YouTube support may not work!\n"
-"DJ-Roomba could not find deno or node executables in your environment.\n"
-"Install deno from:  https://github.com/denoland/deno/\n"
-" -OR-\n"
-"Install node (version 25 or newer) via your package manager.\n"
-msgstr ""
-
 #. Used by: _L
 #: run.py:672
 msgid "For more help and support with this bot, see:"
@@ -5729,13 +5719,13 @@ msgid "Put a group name with spaces in quotes."
 msgstr ""
 
 #. Used by: warning
-#: musicbot/config.py:1381
+#: musicbot/config.py:1380
 #, python-format
 msgid "The Status config option is not valid, using the default:  %s"
 msgstr ""
 
 #. Used by: warning
-#: musicbot/config.py:1388
+#: musicbot/config.py:1387
 #, python-format
 msgid ""
 "The DefaultSearchService config option is not valid, using the default:  %s"
@@ -5780,6 +5770,24 @@ msgstr ""
 #: musicbot/bot.py:5895
 msgid "Only users who are listening in my voice channel can vote to skip."
 msgstr ""
+
+#. Used by: warning
+#: run.py:541
+msgid ""
+"YouTube support may not work!\n"
+"DJ-Roomba could not find deno or node executables in your environment.\n"
+"Install deno from:  https://github.com/denoland/deno/\n"
+" -OR-\n"
+"Install node (version 22 or newer) via your package manager.\n"
+msgstr ""
+
+#~ msgid ""
+#~ "YouTube support may not work!\n"
+#~ "DJ-Roomba could not find deno or node executables in your environment.\n"
+#~ "Install deno from:  https://github.com/denoland/deno/\n"
+#~ " -OR-\n"
+#~ "Install node (version 25 or newer) via your package manager.\n"
+#~ msgstr ""
 
 #~ msgid "Disconnect failed or was cancelled?"
 #~ msgstr "La déconnexion a échoué ou a été annulée ?"
