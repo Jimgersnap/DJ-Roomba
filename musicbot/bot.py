@@ -7659,11 +7659,13 @@ class MusicBot(discord.Client):
             )
 
         if subcmd == "set":
-            if lang_code not in available_langs:
+            names = {name.lower(): name for name in available_langs}
+            if lang_code.lower() not in names:
                 raise exceptions.CommandError(
                     "Cannot set language to `%(locale)s` it is not available.",
                     fmt_args={"locale": lang_code},
                 )
+            lang_code = names[lang_code.lower()]
             ssd_.lang_code = lang_code
             await ssd_.save_guild_options_file()
             return Response(

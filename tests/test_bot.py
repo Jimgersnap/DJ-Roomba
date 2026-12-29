@@ -941,7 +941,11 @@ class SettingsTest(BotTestCase):
         with patch.object(ssd, "_guild_id", self.guild.id):
             await ssd.load_guild_options_file()
             with patch("musicbot.bot.DEFAULT_I18N_DIR", "i18n"):
-                for args, code in ((("set", "xx"), "xx"), (("reset",), "")):
+                for args, code in (
+                    (("set", "xx"), "xx"),
+                    (("reset",), ""),
+                    (("set", "XX"), "xx"),
+                ):
                     await self.bot.cmd_language(ssd, *args)
                     ssd.lang_code = "not loaded"
                     await ssd.load_guild_options_file()
