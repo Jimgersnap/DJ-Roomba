@@ -2,6 +2,7 @@ import datetime
 import glob
 import logging
 import os
+import re
 import sys
 from typing import TYPE_CHECKING, Any
 
@@ -386,6 +387,7 @@ def rotate_log_files(max_kept: int = -1, date_fmt: str = "") -> None:
 
     # Format a date that will be used for files rotated now.
     before = datetime.datetime.now().strftime(date_fmt)
+    before = re.sub(r'[<>:"/\\|?*]', "-", before)  # not allowed in file names.
 
     # Rotate musicbot logs
     logfile = write_path(DEFAULT_MUSICBOT_LOG_FILE)
@@ -397,7 +399,7 @@ def rotate_log_files(max_kept: int = -1, date_fmt: str = "") -> None:
             log_i18n.gettext("Moving the log file from this run to:  %(logpath)s")
             % {"logpath": new_name}
         )
-        logfile.rename(new_name)
+        logfile.replace(new_name)
 
     # Clean up old, out-of-limits, musicbot log files
     logstem = glob.escape(logfile.stem)
@@ -416,7 +418,7 @@ def rotate_log_files(max_kept: int = -1, date_fmt: str = "") -> None:
     dlogpath = dlogfile.parent
     if dlogfile.is_file():
         new_name = dlogfile.parent.joinpath(f"{dlogfile.stem}{before}{dlogfile.suffix}")
-        dlogfile.rename(new_name)
+        dlogfile.replace(new_name)
 
     # Clean up old, out-of-limits, discord log files
     logstem = glob.escape(dlogfile.stem)

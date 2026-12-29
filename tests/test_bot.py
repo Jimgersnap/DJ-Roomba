@@ -26,6 +26,7 @@ from yt_dlp.utils import DownloadError, UnsupportedError
 from musicbot import exceptions, write_path
 from musicbot.constants import DEFAULT_LOGS_ROTATE_FORMAT, DISCORD_MSG_CHAR_LIMIT
 from musicbot.constructs import Response
+from musicbot.logs import rotate_log_files
 
 from .helpers import (
     ROOT,
@@ -277,6 +278,17 @@ class LogTest(unittest.TestCase):
             ROOT / "config" / "example_options.ini"
         ).read_text(encoding="utf8"):
             self.assertIn(DEFAULT_LOGS_ROTATE_FORMAT, text)
+
+    def test_date_with_characters_that_a_file_name_cannot_have(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            log = pathlib.Path(folder, "musicbot.log")
+            log.touch()
+            with patch("musicbot.logs.write_path", return_value=log), patch(
+                "builtins.print"
+            ):
+                rotate_log_files(5, ".%Y/%m:%d")
+            (old,) = pathlib.Path(folder).iterdir()
+        self.assertRegex(old.name, r"^musicbot\.\d{4}-\d\d-\d\d\.log$")
 
     def test_logs_use_the_write_folder(self) -> None:
         code = (
