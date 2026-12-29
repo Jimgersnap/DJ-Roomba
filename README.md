@@ -1,36 +1,55 @@
+<p align="center">
+  <img src="docs/images/banner.svg" alt="DJ Roomba, a music bot for Discord that cleans up after itself" width="100%">
+</p>
+
 # DJ Roomba
 
-[![Python version](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://python.org)
+[![Python version](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org)
 [![GitHub license](https://img.shields.io/github/license/Jimgersnap/DJ-Roomba.svg)](LICENSE)
 
-DJ Roomba is a Discord music bot written in [Python](https://www.python.org) 3.11+, using the [discord.py](https://github.com/Rapptz/discord.py) library. It is a fork of [MusicBot](https://github.com/Just-Some-Bots/MusicBot) with additional commands, a cleaner visual style, and auto-deleting responses to keep your channels tidy. It is driven primarily by native Discord **slash commands** (`/play`, `/queue`, `/nowplaying`, and more) with argument hints and interactive buttons, while the classic prefix commands remain available as an alternative. It plays requested songs from YouTube and other supported services (including Spotify), falls back to a configurable auto playlist when the queue is empty, and includes a permission system so owners can restrict commands to specific roles or users.
+DJ Roomba is a Discord music bot that you run yourself. It is written in [Python](https://www.python.org) with [discord.py](https://github.com/Rapptz/discord.py), and is a fork of [MusicBot](https://github.com/Just-Some-Bots/MusicBot).
 
-### Why "DJ-Roomba"?
+- **Plays from many sites:** YouTube, SoundCloud and other sites that [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports, live streams, and Spotify links (see [Spotify](#spotify)).
+- **Slash commands and buttons:** `/play`, `/queue`, `/nowplaying` and more. The classic `!play` style works too.
+- **Keeps channels tidy:** the bot deletes its own messages after a while.
+- **Never silent:** an auto playlist takes over when the queue is empty.
+- **You decide who may do what:** permission groups for roles and users.
 
-DJ Roomba is Tom Haverford's invention from *Parks and Recreation*: a Roomba with an MP3 player strapped to it. As Tom put it: *"Little guy cruises around and plays music."* It first appeared in the Season 2 episode "Sweetums," rolling around his apartment and tearing it up, until Jerry stepped on it.
+<p align="center">
+  <img src="docs/images/now-playing.png" alt="The answers to /play and /nowplaying, with buttons for pause, skip and repeat" width="49%">
+  <img src="docs/images/queue-search.png" alt="The answers to /queue and /search, with page buttons and a menu of results" width="49%">
+</p>
+<p align="center"><sub>Illustration based on the bot's real messages, with made-up songs and users. It is not a screenshot.</sub></p>
 
-The name fits this bot on two levels. Like Tom's Roomba, it quietly cleans up after itself, automatically deleting its own messages so your channels stay uncluttered. And like the DJ part, it's there to keep the music going for everyone in the voice channel. It shows up, does its job, and leaves no mess behind.
+### Why "DJ Roomba"?
 
-<!-- Screenshot placeholder: add a screenshot of DJ Roomba in action once available -->
+In *Parks and Recreation*, Tom Haverford puts an iPod on a Roomba and calls it DJ Roomba. It drives around and plays music, until Jerry steps on it. This bot does the same job: it plays music for everyone in the room and cleans up after itself.
 
 ## Requirements
 
 - [Python](https://www.python.org) 3.11 or higher
-- [FFmpeg](https://ffmpeg.org): must be installed and available on your system PATH
-- [deno](https://deno.com), or [Node.js](https://nodejs.org) 25 or newer: needed to play songs from YouTube
+- [FFmpeg](https://ffmpeg.org), available on your system PATH. On Windows, `update.bat` can download it for you.
+- [Git](https://git-scm.com): needed to install and update the bot
+- [deno](https://deno.com) (recommended), or [Node.js](https://nodejs.org) 22 or newer: needed to play songs from YouTube
 
 ## Setup
 
-1. Create a bot application at the [Discord Developer Portal](https://discord.com/developers/applications) and copy your bot token. On the **Bot** page, turn on **Server Members Intent** and **Message Content Intent**. The bot can't start without them.
-2. Clone this repository:
+1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). On its **Bot** page, copy the bot token, and turn on **Server Members Intent** and **Message Content Intent**. The bot can't start without them.
+2. Invite the bot to your server. Put the **Application ID** from the **General Information** page into this link, and open it in your browser:
+   ```
+   https://discord.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID&scope=bot+applications.commands&permissions=4365610048
+   ```
+3. Clone this repository:
    ```
    git clone https://github.com/Jimgersnap/DJ-Roomba.git
    cd DJ-Roomba
    ```
-3. Install Python dependencies:
+4. Install the Python packages:
    ```
    pip install -r requirements.txt
    ```
+   On Windows, use `py -3 -m pip install -r requirements.txt`.
+
    If this stops with `externally-managed-environment`, give the bot its own Python environment (a "venv"). Run this from the `DJ-Roomba` folder; `run.sh` and `update.sh` find the environment there:
    ```
    cd ..
@@ -39,13 +58,30 @@ The name fits this bot on two levels. Like Tom's Roomba, it quietly cleans up af
    cd DJ-Roomba-venv/DJ-Roomba
    ../bin/pip install -r requirements.txt
    ```
-4. Copy `config/example_options.ini` to `config/options.ini` and paste your bot token in the `Token` field.
-5. Optionally copy `config/example_permissions.ini` to `config/permissions.ini` to customize permissions.
+5. Copy `config/example_options.ini` to `config/options.ini` and paste your bot token in the `Token` field.
 6. Start the bot:
    - Linux/macOS: `./run.sh`
    - Windows: `run.bat`
 
-See [`config/example_options.ini`](./config/example_options.ini) for all available configuration options.
+The Discord account that created the application is the owner of the bot. To choose another one, set `OwnerID`.
+
+## Settings
+
+All settings are in `config/options.ini`. [`config/example_options.ini`](./config/example_options.ini) explains each of them. Edit the file with a text editor, or use the settings tool, which also edits permissions and aliases:
+
+```
+python3 configure.py
+```
+
+If you installed the packages in a venv, use `../bin/python configure.py`. On Windows, use `py -3 configure.py`.
+
+<p align="center">
+  <img src="docs/images/configure.png" alt="The settings tool in a terminal, with the playback options" width="80%">
+</p>
+
+### Spotify
+
+Spotify links need your own keys. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), and set `Spotify_ClientID` and `Spotify_ClientSecret`. The bot reads the names of the songs from Spotify, and plays them from YouTube.
 
 ## Updating
 
@@ -53,25 +89,18 @@ Stop the bot, then run `./update.sh` on Linux/macOS or `update.bat` on Windows. 
 
 **Windows, version 2.1.0 or older:** run `update.bat` twice. The first run removes the FFmpeg programs that came with the bot and then stops with an error. The second run downloads FFmpeg.
 
-**Version 2.1.0 or older:** check `config/permissions.ini` after the update. If `CommandBlacklist` below `[Default]` is empty, everyone can use admin commands like `shutdown`. Replace that line with the one from [`config/example_permissions.ini`](./config/example_permissions.ini). Groups without a `CommandBlacklist` line, like the old `[MusicMaster]`, can no longer use admin commands. If a group may use them, add an empty line `CommandBlacklist =` to it.
+**Version 2.1.0 or older:** check `config/permissions.ini` after the update. If `CommandBlacklist` below `[Default]` is empty, everyone can use admin commands like `shutdown`. Replace that line with the one from [`config/example_permissions.ini`](./config/example_permissions.ini). Groups without a `CommandBlacklist` line, like the old `[MusicMaster]`, can no longer use admin commands. If a group may use them, add an empty line `CommandBlacklist =` to it. Links to devices in your home network are now blocked. To play from a media server at home, set `AllowLocalNetworkLinks` to `yes`.
 
 **Python 3.10 or older:** the bot needs Python 3.11 now. After the update, install a newer Python (Windows: from [python.org](https://www.python.org); Ubuntu 20 and 22, Pop!_OS 22.04: run `./install.sh --sys-only`), and then update the bot once more.
 
-## Tests
-
-```
-python -m unittest discover -t . tests
-```
-
-Run this from the repo folder after you change the bot. It needs no Discord token and no network.
-
 ## Commands
 
-The recommended way to control DJ Roomba is with **slash commands** (`/play`, `/queue`, `/nowplaying`, …). They register automatically when the bot joins a server and provide argument hints, along with interactive buttons for paging through the queue and picking from search results.
+Use **slash commands** like `/play`, or the same commands with a **prefix**, like `!play`. Slash commands appear by themselves when the bot starts or joins a server. The prefix is `!`, and the option `CommandPrefix` changes it. Many prefix commands have short names, like `!p` for `!play` (see [`config/example_aliases.json`](./config/example_aliases.json)).
 
-Every command is also available as a **prefix command** for those who prefer it. DJ Roomba uses `!` as the default prefix (change it with the option `CommandPrefix`), and many prefix commands have aliases (see [`config/example_aliases.json`](./config/example_aliases.json) for the defaults).
+You can also right-click a message with a link, and choose **Apps → Add to Queue**.
 
-> The tables below list each command by name. Most work either way and share the same name: use `/play` or `!play`, and both run the same underlying action. Some exceptions: the queue-management commands use distinct slash names (noted in the table), commands marked **†** are available as prefix commands only, commands marked **‡** can only be used by the owner, and a few slash commands (`/queue`, `/search`, `/nowplaying`) add interactive buttons and menus that the prefix versions present as plain text.
+> **†** Only works with the prefix.\
+> **‡** Only the owner of the bot can use it.
 
 ### Playback
 
@@ -80,16 +109,16 @@ Every command is also available as a **prefix command** for those who prefer it.
 | `play <url or search>` | Add a song to the queue. |
 | `playnow <url or search>` | Play a song immediately, skipping the current track. |
 | `playnext <url or search>` | Add a song to the front of the queue. |
-| `promote <position>` | Move a queued song to the front of the queue. |
+| `promote [position]` | Move a song to the front of the queue. Without a position, it takes the last one. |
 | `stream <url>` | Stream live media directly (no download). |
-| `skip` | Vote to skip the current song, or force-skip if you have permission. |
+| `skip [force]` | Vote to skip the current song. With the permission `InstaSkip`, `force` skips it at once. |
 | `stop` | Stop playback and clear the queue. |
 | `pause` | Pause playback. |
 | `resume` | Resume paused playback. |
-| `seek <time>` | Jump to a position in the current song (e.g. `1:30`). |
-| `repeat [mode]` | Cycle through repeat modes: off, song, or queue. |
-| `speed <0.5–100>` | Change playback speed. |
-| `volume <1–100>` | Set the playback volume. |
+| `seek <time>` | Jump to a position in the current song (like `1:30`), or go forward or back (like `+30` or `-30`). |
+| `repeat [mode]` | Repeat the song or the whole queue, or turn it off. Without a mode, it switches to the next one. |
+| `speed <0.5–100>` | Change the speed of the current song. |
+| `volume [1–100]` | Show or set the volume. |
 | `move <from> <to>` | Move a queued song to a different position. |
 | `shuffleplay <url>` | Add a playlist in random order. The other songs in the queue keep their place. |
 
@@ -97,12 +126,13 @@ Every command is also available as a **prefix command** for those who prefer it.
 
 | Command | Description |
 |---|---|
-| `queue` | Show the current song queue. |
-| `nowplaying` / `np` **†** / `songprogress` **†** | Show the currently playing song with progress. |
+| `queue [page]` | Show the current song queue. |
+| `nowplaying` | Show the current song with its progress and buttons. `np` **†** does the same. |
+| `songprogress` **†** | Show only the progress of the current song. |
 | `search <query>` | Search for a song and pick from results. |
 | `/shufflequeue` (prefix: `shuffle`) | Shuffle the queue. |
 | `/clearqueue` (prefix: `clear`) | Clear the queue. |
-| `/removequeue <position>` (prefix: `remove`) | Remove a song from the queue by position. |
+| `/removequeue <position>` (prefix: `remove`) | Remove a song from the queue. |
 
 ### Bot Control
 
@@ -113,10 +143,10 @@ Every command is also available as a **prefix command** for those who prefer it.
 | `reconnect` | Reconnect the bot to voice, preserving the queue. |
 | `follow [@user]` | Have the bot follow you (or another user) between voice channels. |
 | `karaoke` | Toggle karaoke mode: only members with the `BypassKaraokeMode` permission can add songs. |
-| `autoplaylist` | Manage the auto playlist. |
-| `clean` | Remove DJ Roomba messages from the channel. |
+| `autoplaylist` | Show the auto playlist, or add and remove songs. Changes need a permission group that allows them. |
+| `clean [number]` | Delete messages of the bot, and commands, from the channel. |
 | `botinfo` | Show DJ Roomba version and info. |
-| `perms` | Show your current permissions. |
+| `perms [@user]` | Show your permissions, or those of another member. |
 | `help` **†** | Show command help. |
 
 ### Utility
@@ -124,7 +154,8 @@ Every command is also available as a **prefix command** for those who prefer it.
 | Command | Description |
 |---|---|
 | `uptime` | Show how long the bot has been running. |
-| `latency` / `botlatency` **†‡** | Show response latency. |
+| `latency` | Show how fast Discord answers the bot. |
+| `botlatency` **†‡** | Show this for all voice connections of the bot. |
 | `botversion` | Show the bot version. |
 | `checkupdates` **‡** | Check for bot and dependency updates. |
 | `id [@user or #channel]` | Show the Discord ID of a user or channel. |
@@ -132,38 +163,63 @@ Every command is also available as a **prefix command** for those who prefer it.
 
 ### Admin
 
-These commands need a permission group that allows them. Commands marked **‡** can only be used by the owner.
+These commands need a permission group that allows them, or the owner.
 
 | Command | Description |
 |---|---|
-| `blockuser add <@user>` | Block a user from using the bot. |
-| `blocksong add <url>` | Block a song or URL from being queued. |
-| `setperms` **†‡** | Manage user and role permissions. |
+| `blockuser <add or remove> <@user>` | Block or unblock a user. |
+| `blocksong <add or remove> <url or words>` | Block songs by link, or by words in the title. |
+| `setperms` **†‡** | Manage permission groups. |
 | `setalias add <alias> <command>` **†‡** | Create a command alias. |
 | `setprefix <prefix>` **†** | Change the command prefix for this server. Needs the option `EnablePrefixPerGuild`. |
 | `setname <name>` **‡** | Change the bot's username. |
 | `setnick <nick>` | Change the bot's server nickname. |
 | `setavatar <url>` **‡** | Change the bot's avatar. |
-| `language set <code>` | Set the bot's language. |
+| `language set <code>` | Set the language for this server. |
 | `setcookies` **†‡** | Update yt-dlp cookies for age-restricted content. |
 | `config` **†‡** | View or edit bot configuration. |
 | `cache` **†‡** | Manage the audio cache. |
 | `resetplaylist` | Start the current auto playlist from the beginning. |
 | `pldump <url>` | Save the individual links of a playlist to a file. |
-| `restart` | Restart the bot process. |
+| `restart [mode]` | Restart the bot. The mode `upgrade` also updates it. |
 | `shutdown` | Shut the bot down. |
-
-**†** Available as a prefix command only.
-
-**‡** Can only be used by the owner.
+| `joinserver` **†‡** | Show the link that adds the bot to another server. |
+| `leaveserver <name or ID>` **†** | Make the bot leave a server. |
 
 ## Permissions
 
-Permissions are configured in `config/permissions.ini`. DJ Roomba ships with three example groups:
+The groups are in `config/permissions.ini`. The bot creates this file from [`config/example_permissions.ini`](./config/example_permissions.ini) when it starts for the first time.
 
-- **MusicMaster**: full access to all commands, except the ones that only the owner can use
-- **DJ**: standard DJ controls, blacklisted from admin commands
-- **Limited**: restricted to basic playback and queue viewing
+| Group | Who is in it | What it allows |
+|---|---|---|
+| **Default** | Everyone without another group | Music commands, but no admin commands. Up to 20 songs per user in the queue, each up to 8 minutes long. |
+| **MusicMaster** | Users and roles that you add | All commands except those of the owner, without song limits. |
+| **DJ** | Users and roles that you add | Like MusicMaster, but only the admin commands for the auto playlist. |
+| **Limited** | Users and roles that you add | Only playing, skipping, and looking at the queue. Up to 8 songs per user, each up to 3.5 minutes long. |
+
+Add role IDs to `GrantToRoles`, or user IDs to `UserList`. The command `id` shows the ID of a user.
+
+### Changing the song limits
+
+The limits above are only defaults. The owner of the bot can change them for each group: `MaxSongs` is the number of songs per user, and `MaxSongLength` is the length of a song in seconds. A value of 0 means no limit. A playlist with more songs than `MaxSongs` allows is refused.
+
+- **In Discord:** for example, this allows 30 songs of up to 10 minutes for everyone, and saves it:
+  ```
+  !setperms set Default MaxSongs 30
+  !setperms set Default MaxSongLength 600
+  !setperms save Default
+  ```
+- **On the computer that runs the bot:** edit `config/permissions.ini`, or use the [settings tool](#settings). Then restart the bot, or use `!setperms reload`.
+
+## Contributing
+
+Bug reports and pull requests are welcome. Please read [CONTRIBUTING.md](./.github/CONTRIBUTING.md) first, and open pull requests against the `dev` branch.
+
+Run the tests from the folder of the bot after you change something. They need the installed packages, but no Discord token and no network:
+
+```
+python3 -m unittest discover -t . tests
+```
 
 ## License
 
