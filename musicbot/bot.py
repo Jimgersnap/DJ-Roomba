@@ -7118,12 +7118,15 @@ class MusicBot(discord.Client):
         user_mentions: UserMentions,
         guild: discord.Guild,
         permissions: PermissionGroup,
+        leftover_args: List[str],
         target: str = "",
     ) -> CommandResponse:
         """
         Generate a permission report fit for human consumption, attempt to DM the data.
         """
 
+        # names can have more than one word.
+        target = " ".join([target, *leftover_args])
         user: Optional[MessageAuthor] = None
         if user_mentions:
             user = user_mentions[0]

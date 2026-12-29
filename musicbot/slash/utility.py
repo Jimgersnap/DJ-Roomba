@@ -267,5 +267,6 @@ def register(bot: "MusicBot") -> None:
             user_mentions=[user] if user else [],
             guild=guild,
             permissions=ctx.permissions,
+            leftover_args=[],
         )
         await invoke_response(interaction, response)

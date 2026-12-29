@@ -98,6 +98,12 @@ class OnMessageTest(BotTestCase):
             create = bot.get_player.await_args.kwargs["create"]
             self.assertEqual(create, adds_songs, command)
 
+    async def test_perms_of_a_name_with_spaces(self) -> None:
+        self.guild.get_member_named = {"Big Bob": self.user}.get
+        await self.ran(f"{self.bot.config.command_prefix}perms Big Bob")
+        send: Any = self.bot.safe_send_message
+        self.assertIn("for user2 in", send.await_args.args[1].description)
+
     async def test_playlist_name_with_spaces(self) -> None:
         folder = pathlib.Path("config/playlists")
         folder.mkdir(exist_ok=True)
