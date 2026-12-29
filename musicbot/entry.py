@@ -622,33 +622,11 @@ class URLPlaylistEntry(FilePlaylistEntry):
                 # The same song may be in the queue twice, or in two servers.
                 # Two downloads into one file fail, so wait for the first one.
                 async with self.filecache.get_download_lock(self.expected_filename):
-                    # get an existing cache path if we have one.
-                    file_cache_path = self.filecache.get_if_cached(
-                        self.expected_filename
-                    )
-
-                    # win a cookie if cache worked but extension was different.
-                    if file_cache_path and self.expected_filename != file_cache_path:
-                        log.warning("Download cached with different extension...")
-
-                    # check if cache size matches remote, basic validation.
-                    if file_cache_path:
-                        local_size = os.path.getsize(file_cache_path)
-                        remote_size = int(self.info.http_header("CONTENT-LENGTH", 0))
-
-                        if local_size != remote_size:
-                            log.debug(
-                                "Local size different from remote size. Re-downloading..."
-                            )
-                            await self._really_download()
-                        else:
-                            log.debug(
-                                "Download already cached at:  %s", file_cache_path
-                            )
-                            self.filename = file_cache_path
-                            self._is_downloaded = True
-
-                    # nothing cached, time to download for real.
+                    # yt-dlp never replaces a finished file, so asking it is a waste of time.
+                    self.filename = self.filecache.get_if_cached(self.expected_filename)
+                    if self.filename:
+                        log.debug("Download already cached at:  %s", self.filename)
+                        self._is_downloaded = True
                     else:
                         await self._really_download()
 

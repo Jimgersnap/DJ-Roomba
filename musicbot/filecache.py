@@ -1,5 +1,4 @@
 import asyncio
-import glob
 import json
 import logging
 import os
@@ -68,32 +67,13 @@ class AudioFileCache:
         """Returns the lock to hold while `filename` is downloaded."""
         return self._download_locks.setdefault(filename, asyncio.Lock())
 
-    def get_if_cached(self, filename: str, ignore_ext: bool = True) -> str:
+    def get_if_cached(self, filename: str) -> str:
         """
-        Check for an existing cache file by the given name, and return the matched path.
-        The `filename` will be reduced to its basename and joined with the current cache_path.
-        If `ignore_ext` is set, the filename will be matched without its last suffix / extension.
-        An exact match is preferred, but only the first of many possible matches will be returned.
-
-        :returns: a path string or empty string if not found.
+        Returns the path of `filename` in the cache folder, or an empty string.
+        Only the exact name counts, as unfinished downloads just add an extension.
         """
-        file_path = pathlib.Path(filename)
-        filename = file_path.name
-        cache_file_path = self.cache_path / filename
-
-        if ignore_ext:
-            if cache_file_path.is_file():
-                return str(cache_file_path)
-
-            safe_stem = glob.escape(pathlib.Path(filename).stem)
-            for item in self.cache_path.glob(f"{safe_stem}.*"):
-                if item.is_file():
-                    return str(item)
-
-        elif cache_file_path.is_file():
-            return str(cache_file_path)
-
-        return ""
+        path = self.cache_path / pathlib.Path(filename).name
+        return str(path) if path.is_file() else ""
 
     def get_volume(self, filename: str) -> Optional[Tuple[float, float]]:
         """Returns the saved loudness and peak of a file, unless the file changed."""

@@ -940,7 +940,6 @@ class DownloadTest(BotTestCase):
         file = cache.cache_path / "A.opus"
         self.addCleanup(file.unlink)
         info = make_info("A", __expected_filename=str(file))
-        info["__header_data"] = {"CONTENT-LENGTH": "4"}
         running: List[int] = []
 
         async def extract_info(_url: str, download: bool) -> Any:
@@ -956,6 +955,27 @@ class DownloadTest(BotTestCase):
         self.assertEqual([song.filename for song in songs], [str(file)] * 2)
         self.assertEqual(len(running), 1)
         self.assertEqual(len(cache._download_locks), 0)
+
+    async def test_finished_files_need_no_lookup(self) -> None:
+        file = self.bot.filecache.cache_path / "A.opus"
+        part = file.with_name("A.opus.part")
+        for path in (file, part):
+            self.addCleanup(path.unlink, missing_ok=True)
+        info = make_info("A", __expected_filename=str(file))
+
+        async def extract_info(_url: str, **_kwargs: Any) -> Any:
+            file.write_bytes(b"song")
+            return info
+
+        lookup = AsyncMock(side_effect=extract_info)
+        self.bot.downloader.extract_info = lookup  # type: ignore
+        part.write_bytes(b"so")
+        for lookups in (1, 1):  # only for the unfinished file.
+            song = URLPlaylistEntry(self.make_player().playlist, info)
+            await song.get_ready_future()
+            self.assertEqual(song.filename, str(file))
+            self.assertTrue(song.is_downloaded)
+            self.assertEqual(lookup.call_count, lookups)
 
 
 class PreDownloadTest(BotTestCase):
