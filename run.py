@@ -1237,6 +1237,8 @@ def main() -> None:
                     "  or launch without `--no-install-deps` and DJ-Roomba will try to install them for you."
                     # fmt: on
                 )
+                if os.name == "nt":
+                    bugger_off()  # after a restart, the window closes with the bot.
                 break
 
             if not PIP.works():
@@ -1297,6 +1299,8 @@ def main() -> None:
                 continue
 
             if tried_requirementstxt and retries >= 1:
+                # a new process may help, but it must not install and restart again.
+                sys.argv.append("--no-install-deps")
                 exit_signal = RestartSignal(RestartCode.RESTART_FULL)
                 retries += 1
                 break

@@ -177,6 +177,24 @@ class StartCheckTest(unittest.TestCase):
                 run.bugger_off()
         self.assertEqual(caught.exception.code, 1)
 
+    def test_broken_package_restarts_once(self) -> None:
+        with patch.dict(sys.modules, {"musicbot.bot": None}), patch.multiple(
+            run,
+            setup_loggers=MagicMock(),
+            shutdown_loggers=MagicMock(),
+            rotate_log_files=MagicMock(),
+            sanity_checks=MagicMock(),
+            log=MagicMock(),
+            PIP=MagicMock(**{"run_upgrade_requirements.return_value": 0}),
+        ), patch("run.os.chdir"), patch("time.sleep"), patch("builtins.print"), patch(
+            "run.respawn_bot_process"
+        ) as respawn, patch(
+            "sys.argv", ["run.py"]
+        ):
+            for _start in range(3):
+                run.main()
+            respawn.assert_called_once()
+
     def test_failed_check_is_not_reported_as_up_to_date(self) -> None:
         git, pip = "run.GIT.check_updates", "run.PIP.run_install"
         with patch("run.GIT.works", return_value=True), patch(
