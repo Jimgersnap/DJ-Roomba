@@ -134,15 +134,15 @@ These commands need a permission group that allows them. Commands marked **‡**
 
 | Command | Description |
 |---|---|
-| `blockuser <@user>` | Block a user from using the bot. |
-| `blocksong <url>` | Block a song or URL from being queued. |
+| `blockuser add <@user>` | Block a user from using the bot. |
+| `blocksong add <url>` | Block a song or URL from being queued. |
 | `setperms` **†‡** | Manage user and role permissions. |
 | `setalias add <alias> <command>` **†‡** | Create a command alias. |
 | `setprefix <prefix>` **†** | Change the command prefix for this server. Needs the option `EnablePrefixPerGuild`. |
 | `setname <name>` **‡** | Change the bot's username. |
 | `setnick <nick>` | Change the bot's server nickname. |
 | `setavatar <url>` **‡** | Change the bot's avatar. |
-| `language <code>` | Set the bot's language. |
+| `language set <code>` | Set the bot's language. |
 | `setcookies` **†‡** | Update yt-dlp cookies for age-restricted content. |
 | `config` **†‡** | View or edit bot configuration. |
 | `cache` **†‡** | Manage the audio cache. |
