@@ -2,6 +2,7 @@
 Slash commands — Phase 2: core playback.
 /play  /pause  /resume  /stop  /skip  /volume
 """
+
 from __future__ import annotations
 
 import logging
@@ -78,10 +79,10 @@ def register(bot: "MusicBot") -> None:
         name="skip",
         description="Skip or vote to skip the current song.",
     )
-    @app_commands.describe(force="Force skip without a vote (requires InstaSkip permission).")
-    async def slash_skip(
-        interaction: discord.Interaction, force: bool = False
-    ) -> None:
+    @app_commands.describe(
+        force="Force skip without a vote (requires InstaSkip permission)."
+    )
+    async def slash_skip(interaction: discord.Interaction, force: bool = False) -> None:
         ctx = SlashContext(interaction, bot)
         player = await ctx.get_player()
         response = await bot.cmd_skip(

@@ -377,10 +377,13 @@ class CheckUpdatesTest(BotTestCase):
         pip = MagicMock()
         pip.communicate = AsyncMock(return_value=(b'{"install": []}', b""))
         for error, expected in ((None, True), (RuntimeError("offline"), False)):
-            with patch(
-                "asyncio.create_subprocess_exec", AsyncMock(return_value=pip)
-            ), patch(
-                "musicbot.bot.check_bot_updates", side_effect=error, return_value=None
+            with (
+                patch("asyncio.create_subprocess_exec", AsyncMock(return_value=pip)),
+                patch(
+                    "musicbot.bot.check_bot_updates",
+                    side_effect=error,
+                    return_value=None,
+                ),
             ):
                 response: Any = await self.bot.cmd_checkupdates(None, AsyncMock())
             self.assertEqual("up-to-date" in response.description, expected)
@@ -403,8 +406,9 @@ class LogTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             log = pathlib.Path(folder, "musicbot.log")
             log.touch()
-            with patch("musicbot.logs.write_path", return_value=log), patch(
-                "builtins.print"
+            with (
+                patch("musicbot.logs.write_path", return_value=log),
+                patch("builtins.print"),
             ):
                 rotate_log_files(5, ".%Y/%m:%d")
             (old,) = pathlib.Path(folder).iterdir()
@@ -1110,9 +1114,10 @@ class LoginTest(unittest.IsolatedAsyncioTestCase):
         for use_certifi in (False, True):
             bot = MusicBot(use_certifi=use_certifi)
             context = ssl.create_default_context()
-            with patch("ssl.create_default_context", return_value=context), patch(
-                "discord.Client.login", AsyncMock()
-            ) as login:
+            with (
+                patch("ssl.create_default_context", return_value=context),
+                patch("discord.Client.login", AsyncMock()) as login,
+            ):
                 await bot.login("x.y.z")
             login.assert_awaited_once_with("x.y.z")
             connector: Any = bot.http.connector
@@ -1245,8 +1250,9 @@ class LanguageTest(BotTestCase):
                     self.assertEqual(I18n(auto_install=False).log_langs, langs)
 
     async def test_start_from_another_folder(self) -> None:
-        with patch("musicbot.i18n.subprocess") as subprocess_, patch.object(
-            I18n, "_i18n_compiled", False
+        with (
+            patch("musicbot.i18n.subprocess") as subprocess_,
+            patch.object(I18n, "_i18n_compiled", False),
         ):
             i18n = I18n(auto_install=False)
         lang_tool = subprocess_.check_call.call_args.args[0][1]
@@ -1467,9 +1473,10 @@ class AutoJoinTest(BotTestCase):
             spec=discord.VoiceClient, guild=self.guild, channel=MagicMock()
         )
         bot.get_voice_client = AsyncMock(return_value=voice)
-        with patch.object(MusicBot, "guilds", [self.guild]), patch.object(
-            MusicPlayer, "play"
-        ) as play:
+        with (
+            patch.object(MusicBot, "guilds", [self.guild]),
+            patch.object(MusicPlayer, "play") as play,
+        ):
             self.guild.voice_client = old.voice_client
             await bot._auto_join_channels(from_resume=True)
             self.assertIs(bot.players[self.guild.id], old)
@@ -1820,10 +1827,10 @@ class DownloaderTest(BotTestCase):
         downloader = self.bot.downloader
         cause = UnsupportedError(link)
         error = DownloadError("unsupported", (type(cause), cause, None))
-        with patch.object(
-            downloader.unsafe_ytdl, "extract_info", side_effect=error
-        ), patch.object(downloader, "_check_host", AsyncMock()), patch.object(
-            downloader, "get_url_headers", AsyncMock(return_value={})
+        with (
+            patch.object(downloader.unsafe_ytdl, "extract_info", side_effect=error),
+            patch.object(downloader, "_check_host", AsyncMock()),
+            patch.object(downloader, "get_url_headers", AsyncMock(return_value={})),
         ):
             info = await downloader.extract_info(link, download=False, as_stream=True)
         self.assertEqual((info.url, info.title), (link, link))
@@ -1959,9 +1966,11 @@ class AliasTest(BotTestCase):
         self.assertFalse(aliases.exists("one") or aliases.exists("two"))
 
     async def test_aliases_can_be_turned_on_later(self) -> None:
-        with patch.object(ConfigDefaults, "usealias", False), patch.object(
-            Config, "run_checks"
-        ), patch.object(ExtendedConfigParser, "getboolean", return_value=False):
+        with (
+            patch.object(ConfigDefaults, "usealias", False),
+            patch.object(Config, "run_checks"),
+            patch.object(ExtendedConfigParser, "getboolean", return_value=False),
+        ):
             bot = MusicBot()
         self.assertFalse(bot.config.usealias)
         self.assertEqual(bot.aliases.from_alias("p"), ("play", ""))

@@ -2,6 +2,7 @@
 SlashContext: wraps discord.Interaction to provide the same context
 objects (guild, author, player, permissions) that cmd_ methods use.
 """
+
 from __future__ import annotations
 
 import logging
@@ -80,9 +81,7 @@ class SlashContext:
     def require_guild(self) -> discord.Guild:
         """Return the guild or raise CommandError if not in a server."""
         if not self.guild:
-            raise exceptions.CommandError(
-                "This command can only be used in a server."
-            )
+            raise exceptions.CommandError("This command can only be used in a server.")
         return self.guild
 
     def get_player_in(self) -> Optional["MusicPlayer"]:

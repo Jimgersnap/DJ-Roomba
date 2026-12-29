@@ -2,6 +2,7 @@
 Slash commands — Phase 5: bot control.
 /summon  /disconnect  /reconnect  /follow  /karaoke
 """
+
 from __future__ import annotations
 
 import logging
@@ -35,10 +36,12 @@ def register(bot: "MusicBot") -> None:
         ctx = SlashContext(interaction, bot)
         guild = ctx.require_guild()
 
-        if not isinstance(ctx.author, discord.Member) or not ctx.author.voice or not ctx.author.voice.channel:
-            raise exceptions.CommandError(
-                "You are not connected to a voice channel."
-            )
+        if (
+            not isinstance(ctx.author, discord.Member)
+            or not ctx.author.voice
+            or not ctx.author.voice.channel
+        ):
+            raise exceptions.CommandError("You are not connected to a voice channel.")
 
         # Joining a channel can take longer than Discord waits for an answer.
         await defer(interaction)

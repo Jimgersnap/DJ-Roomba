@@ -4,6 +4,7 @@ Response utilities for slash command interactions.
 Handles the interaction response lifecycle: immediate send, deferred
 followup, ephemeral errors, and optional auto-delete.
 """
+
 from __future__ import annotations
 
 import asyncio

@@ -2,6 +2,7 @@
 Slash commands — Phase 6: utility.
 /np  /botinfo  /botversion  /uptime  /latency  /perms
 """
+
 from __future__ import annotations
 
 import logging
@@ -30,6 +31,7 @@ log = logging.getLogger(__name__)
 # ------------------------------------------------------------------ #
 #  Now Playing view with control buttons                               #
 # ------------------------------------------------------------------ #
+
 
 class NowPlayingView(discord.ui.View):
     """
@@ -153,6 +155,7 @@ class NowPlayingView(discord.ui.View):
 # ------------------------------------------------------------------ #
 #  Registration                                                        #
 # ------------------------------------------------------------------ #
+
 
 def register(bot: "MusicBot") -> None:
     """Register all utility slash commands with the bot's CommandTree."""

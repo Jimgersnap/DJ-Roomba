@@ -899,7 +899,9 @@ def respawn_bot_process() -> None:
             exec_args,
             creationflags=subprocess.CREATE_NEW_CONSOLE,  # type: ignore[attr-defined]
         )
-        print(_L("Opened a new DJ-Roomba instance. This terminal can be safely closed!"))
+        print(
+            _L("Opened a new DJ-Roomba instance. This terminal can be safely closed!")
+        )
         sys.exit(0)
     else:
         # On Unix/Linux/Mac this should immediately replace the current program.

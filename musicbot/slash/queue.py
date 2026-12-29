@@ -2,6 +2,7 @@
 Slash commands — Phase 3: queue management.
 /queue  /clearqueue  /shufflequeue  /removequeue  /promote  /move
 """
+
 from __future__ import annotations
 
 import logging
@@ -13,7 +14,13 @@ from discord import app_commands
 from musicbot import exceptions
 from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import invoke_response, report_error, respond, respond_with_embed, schedule_delete
+from musicbot.slash.responses import (
+    invoke_response,
+    report_error,
+    respond,
+    respond_with_embed,
+    schedule_delete,
+)
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -25,6 +32,7 @@ log = logging.getLogger(__name__)
 # ------------------------------------------------------------------ #
 #  Paginated queue view                                                #
 # ------------------------------------------------------------------ #
+
 
 class QueueView(discord.ui.View):
     """
@@ -102,6 +110,7 @@ class QueueView(discord.ui.View):
 #  Autocomplete helpers                                                #
 # ------------------------------------------------------------------ #
 
+
 async def _queue_position_autocomplete(
     interaction: discord.Interaction,
     current: str,
@@ -129,6 +138,7 @@ async def _queue_position_autocomplete(
 #  Registration                                                        #
 # ------------------------------------------------------------------ #
 
+
 def register(bot: "MusicBot") -> None:
     """Register all queue slash commands with the bot's CommandTree."""
 
@@ -141,9 +151,7 @@ def register(bot: "MusicBot") -> None:
         description="Show the current song queue with page navigation.",
     )
     @app_commands.describe(page="Page number to jump to (default: 1).")
-    async def slash_queue(
-        interaction: discord.Interaction, page: int = 1
-    ) -> None:
+    async def slash_queue(interaction: discord.Interaction, page: int = 1) -> None:
         ctx = SlashContext(interaction, bot)
         ctx.require_guild()
 
@@ -235,9 +243,7 @@ def register(bot: "MusicBot") -> None:
         player = await ctx.get_player()
 
         pos_str = str(position) if position is not None else ""
-        response = await bot.cmd_promote(
-            ssd_=ctx.ssd, player=player, position=pos_str
-        )
+        response = await bot.cmd_promote(ssd_=ctx.ssd, player=player, position=pos_str)
         await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #

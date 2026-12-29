@@ -31,16 +31,15 @@ class DenoTest(unittest.TestCase):
             ran.append(pathlib.Path(command[1]).read_text(encoding="utf8"))
             raise RuntimeError("failed")
 
-        with tempfile.TemporaryDirectory() as folder, patch(
-            "pathlib.Path.cwd", return_value=pathlib.Path(folder)
-        ), patch.dict("os.environ"), patch("sys.platform", "linux"), patch(
-            "shutil.which", lambda name: name if name == "unzip" else None
-        ), patch(
-            "update.yes_or_no_input", return_value=True
-        ), patch(
-            "update.urlopen", return_value=script
-        ), patch(
-            "update.run_or_raise_error", run
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("pathlib.Path.cwd", return_value=pathlib.Path(folder)),
+            patch.dict("os.environ"),
+            patch("sys.platform", "linux"),
+            patch("shutil.which", lambda name: name if name == "unzip" else None),
+            patch("update.yes_or_no_input", return_value=True),
+            patch("update.urlopen", return_value=script),
+            patch("update.run_or_raise_error", run),
         ):
             update_tools(MagicMock())
             self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
@@ -48,24 +47,26 @@ class DenoTest(unittest.TestCase):
 
     def test_failed_upgrade_does_not_stop_the_update(self) -> None:
         failed = subprocess.CalledProcessError(1, "deno")
-        with patch("shutil.which", return_value="deno"), patch(
-            "update.yes_or_no_input", return_value=True
-        ), patch("subprocess.check_call", side_effect=failed) as call, patch(
-            "update.update_ffmpeg"
-        ) as ffmpeg:
+        with (
+            patch("shutil.which", return_value="deno"),
+            patch("update.yes_or_no_input", return_value=True),
+            patch("subprocess.check_call", side_effect=failed) as call,
+            patch("update.update_ffmpeg") as ffmpeg,
+        ):
             update_tools(MagicMock())
         call.assert_called_once_with(["deno", "upgrade"])
         ffmpeg.assert_called_once()
 
     def test_unreachable_ffmpeg_website_does_not_stop_the_update(self) -> None:
         bundled = os.path.join(os.path.abspath("bin"), "ffmpeg.exe")
-        with patch("sys.platform", "win32"), patch(
-            "shutil.which", return_value=bundled
-        ), patch("update.check_ffmpeg_running"), patch("update.update_deno"), patch(
-            "update.get_local_ffmpeg_version", return_value="1"
-        ), patch(
-            "builtins.print"
-        ) as output:
+        with (
+            patch("sys.platform", "win32"),
+            patch("shutil.which", return_value=bundled),
+            patch("update.check_ffmpeg_running"),
+            patch("update.update_deno"),
+            patch("update.get_local_ffmpeg_version", return_value="1"),
+            patch("builtins.print") as output,
+        ):
             for error in (URLError("no internet"), IncompleteRead(b"")):
                 with patch("update.urlopen", side_effect=error):
                     update_tools(MagicMock())
@@ -215,18 +216,22 @@ class StartCheckTest(unittest.TestCase):
         self.assertEqual(caught.exception.code, 1)
 
     def test_broken_package_restarts_once(self) -> None:
-        with patch.dict(sys.modules, {"musicbot.bot": None}), patch.multiple(
-            run,
-            setup_loggers=MagicMock(),
-            shutdown_loggers=MagicMock(),
-            rotate_log_files=MagicMock(),
-            sanity_checks=MagicMock(),
-            log=MagicMock(),
-            PIP=MagicMock(**{"run_upgrade_requirements.return_value": 0}),
-        ), patch("run.os.chdir"), patch("time.sleep"), patch("builtins.print"), patch(
-            "run.respawn_bot_process"
-        ) as respawn, patch(
-            "sys.argv", ["run.py"]
+        with (
+            patch.dict(sys.modules, {"musicbot.bot": None}),
+            patch.multiple(
+                run,
+                setup_loggers=MagicMock(),
+                shutdown_loggers=MagicMock(),
+                rotate_log_files=MagicMock(),
+                sanity_checks=MagicMock(),
+                log=MagicMock(),
+                PIP=MagicMock(**{"run_upgrade_requirements.return_value": 0}),
+            ),
+            patch("run.os.chdir"),
+            patch("time.sleep"),
+            patch("builtins.print"),
+            patch("run.respawn_bot_process") as respawn,
+            patch("sys.argv", ["run.py"]),
         ):
             for _start in range(3):
                 run.main()
@@ -257,9 +262,11 @@ class StartCheckTest(unittest.TestCase):
 
     def test_failed_check_is_not_reported_as_up_to_date(self) -> None:
         git, pip = "run.GIT.check_updates", "run.PIP.run_install"
-        with patch("run.GIT.works", return_value=True), patch(
-            "run.PIP.works", return_value=True
-        ), patch("run.log") as log:
+        with (
+            patch("run.GIT.works", return_value=True),
+            patch("run.PIP.works", return_value=True),
+            patch("run.log") as log,
+        ):
             for commits, report, count in (
                 (("", ""), b'{"install": []}', 2),
                 (None, 1, 0),
@@ -341,9 +348,11 @@ class UpdateCheckTest(unittest.TestCase):
 
 class PythonVersionTest(unittest.TestCase):
     def test_old_python_is_not_searched_for_another(self) -> None:
-        with patch("sys.version_info", (3, 9, 1)), patch(
-            "run.bugger_off", side_effect=SystemExit
-        ), patch("shutil.which", return_value=None) as which:
+        with (
+            patch("sys.version_info", (3, 9, 1)),
+            patch("run.bugger_off", side_effect=SystemExit),
+            patch("shutil.which", return_value=None) as which,
+        ):
             with self.assertRaises(SystemExit):
                 run.req_ensure_py3()
         which.assert_not_called()

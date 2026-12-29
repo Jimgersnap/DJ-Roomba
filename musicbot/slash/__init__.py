@@ -3,6 +3,7 @@ DJ Roomba slash commands package.
 Call setup() once from MusicBot.__init__ to register all commands
 and the global error handler with the bot's CommandTree.
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -49,8 +50,15 @@ class GatedCommandTree(app_commands.CommandTree):
 def setup(bot: "MusicBot") -> None:
     """Register all slash commands and the global error handler."""
     from musicbot.slash import (
-        admin, control, enhancements, playback, playback_options, queue, utility
+        admin,
+        control,
+        enhancements,
+        playback,
+        playback_options,
+        queue,
+        utility,
     )
+
     playback.register(bot)
     playback_options.register(bot)
     queue.register(bot)

@@ -152,8 +152,9 @@ class FailedStartTest(BotTestCase):
             voice.is_connected = MagicMock(side_effect=connection)
             player._current_entry = None
             player.stop()
-            with patch.object(player, "play") as play, patch(
-                "asyncio.sleep", AsyncMock()
+            with (
+                patch.object(player, "play") as play,
+                patch("asyncio.sleep", AsyncMock()),
             ):
                 if is_error:
                     await self.bot.on_player_error(player, entry, Exception("x"))
@@ -291,9 +292,10 @@ class ReconnectTest(BotTestCase):
         voice._connection = MagicMock()
         error = exceptions.CommandError("cannot join")
         bot.get_voice_client = AsyncMock(side_effect=error)
-        with patch("asyncio.sleep", AsyncMock()), patch.object(
-            MusicPlayer, "play"
-        ) as play:
+        with (
+            patch("asyncio.sleep", AsyncMock()),
+            patch.object(MusicPlayer, "play") as play,
+        ):
             with self.assertRaises(exceptions.CommandError):
                 await bot.cmd_reconnect(None, self.guild)
             self.assertEqual(bot.players, {})
@@ -309,9 +311,10 @@ class ReconnectTest(BotTestCase):
         self.assertTrue(new.repeatsong and new.loopqueue and new.karaoke_mode)
 
         new.voice_client.channel = cast.channel
-        with patch("asyncio.sleep", AsyncMock()), patch.object(
-            MusicPlayer, "play"
-        ) as play:
+        with (
+            patch("asyncio.sleep", AsyncMock()),
+            patch.object(MusicPlayer, "play") as play,
+        ):
             await bot.cmd_reconnect(None, self.guild)
             play.assert_called_once()
         self.assertIsNot(bot.players[self.guild.id], new)
@@ -335,9 +338,10 @@ class ReconnectTest(BotTestCase):
                 return_value=MagicMock(spec=discord.VoiceClient, channel=MagicMock())
             )
             bot.handle_player_inactivity.reset_mock()
-            with patch("asyncio.sleep", AsyncMock()), patch.object(
-                MusicPlayer, "play"
-            ) as play:
+            with (
+                patch("asyncio.sleep", AsyncMock()),
+                patch.object(MusicPlayer, "play") as play,
+            ):
                 await bot.cmd_reconnect(None, self.guild)
                 new = bot.players[self.guild.id]
                 self.assertEqual(play.called, plays)
@@ -923,9 +927,10 @@ class PreDownloadTest(BotTestCase):
         )
         reported: List[Any] = []
         self.bot.loop.set_exception_handler(lambda _, info: reported.append(info))
-        with patch("musicbot.playlist.DEFAULT_PRE_DOWNLOAD_DELAY", 0), patch(
-            "musicbot.playlist.log.warning"
-        ) as warning:
+        with (
+            patch("musicbot.playlist.DEFAULT_PRE_DOWNLOAD_DELAY", 0),
+            patch("musicbot.playlist.log.warning") as warning,
+        ):
             await playlist._pre_download_entry_after_next(make_entry("A"))
             await asyncio.sleep(0.01)
             gc.collect()

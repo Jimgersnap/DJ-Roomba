@@ -2,6 +2,7 @@
 Slash commands — Phase 4: playback options.
 /repeat  /seek  /speed  /playnow  /playnext  /shuffleplay  /search
 """
+
 from __future__ import annotations
 
 import logging
@@ -37,6 +38,7 @@ log = logging.getLogger(__name__)
 #  Search results select menu                                          #
 # ------------------------------------------------------------------ #
 
+
 class SearchView(discord.ui.View):
     """
     Presents search results as a Select dropdown.
@@ -69,7 +71,9 @@ class SearchView(discord.ui.View):
             label = f"{i}. {title}"[:100]
             duration = format_song_duration(entry.duration_td)
             options.append(
-                discord.SelectOption(label=label, description=duration, value=str(i - 1))
+                discord.SelectOption(
+                    label=label, description=duration, value=str(i - 1)
+                )
             )
 
         self.result_select.options = options
@@ -124,8 +128,7 @@ class SearchView(discord.ui.View):
         )
 
         result_embed = discord.Embed(
-            description=_D("Added **%(title)s** to the queue.", ssd)
-            % {"title": title},
+            description=_D("Added **%(title)s** to the queue.", ssd) % {"title": title},
             color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
         )
         message = await interaction.edit_original_response(
@@ -139,6 +142,7 @@ class SearchView(discord.ui.View):
 #  Registration                                                        #
 # ------------------------------------------------------------------ #
 
+
 def register(bot: "MusicBot") -> None:
     """Register all playback-options slash commands with the bot's CommandTree."""
 
@@ -151,11 +155,13 @@ def register(bot: "MusicBot") -> None:
         description="Set the repeat mode: off, song, or playlist.",
     )
     @app_commands.describe(mode="What to repeat. Omit to cycle through modes.")
-    @app_commands.choices(mode=[
-        app_commands.Choice(name="Off — stop repeating",         value="off"),
-        app_commands.Choice(name="Song — loop the current song", value="song"),
-        app_commands.Choice(name="Playlist — loop the queue",    value="all"),
-    ])
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name="Off — stop repeating", value="off"),
+            app_commands.Choice(name="Song — loop the current song", value="song"),
+            app_commands.Choice(name="Playlist — loop the queue", value="all"),
+        ]
+    )
     async def slash_repeat(
         interaction: discord.Interaction,
         mode: Optional[app_commands.Choice[str]] = None,

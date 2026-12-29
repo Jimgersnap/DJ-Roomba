@@ -282,7 +282,9 @@ def update_deno(cli_args: argparse.Namespace) -> None:
     print("It is recommended to use the latest version of deno.")
     do_deno = yes_or_no_input("Would you like to run deno upgrade?", cli_args.q_deno)
     if do_deno:
-        run_or_raise_error([str(deno_bin), "upgrade"], "The command `deno upgrade` failed.")
+        run_or_raise_error(
+            [str(deno_bin), "upgrade"], "The command `deno upgrade` failed."
+        )
     else:
         print("Skipped deno upgrade.")
 

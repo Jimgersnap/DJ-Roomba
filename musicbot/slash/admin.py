@@ -4,6 +4,7 @@ Slash commands — Phase 7: admin.
 /checkupdates  /resetplaylist  /setname  /setnick  /setavatar
 /language  /id  /pldump
 """
+
 from __future__ import annotations
 
 import logging
@@ -25,6 +26,7 @@ log = logging.getLogger(__name__)
 # ------------------------------------------------------------------ #
 #  Shutdown confirmation view                                          #
 # ------------------------------------------------------------------ #
+
 
 class ShutdownConfirmView(discord.ui.View):
     """Requires the owner to confirm before shutting the bot down."""
@@ -66,6 +68,7 @@ class ShutdownConfirmView(discord.ui.View):
 #  Registration                                                        #
 # ------------------------------------------------------------------ #
 
+
 def register(bot: "MusicBot") -> None:
     """Register all admin slash commands with the bot's CommandTree."""
 
@@ -98,9 +101,7 @@ def register(bot: "MusicBot") -> None:
     ) -> None:
         await run_blockuser(interaction, "add", user)
 
-    @blockuser_group.command(
-        name="remove", description="Unblock a user."
-    )
+    @blockuser_group.command(name="remove", description="Unblock a user.")
     @app_commands.describe(user="The member to unblock.")
     async def blockuser_remove(
         interaction: discord.Interaction, user: discord.Member
@@ -183,14 +184,26 @@ def register(bot: "MusicBot") -> None:
         name="restart",
         description="Restart DJ Roomba.",
     )
-    @app_commands.describe(mode="How to restart. Default: soft (reload without process restart).")
-    @app_commands.choices(mode=[
-        app_commands.Choice(name="Soft — reload without process restart (default)", value="soft"),
-        app_commands.Choice(name="Full — restart the entire process",               value="full"),
-        app_commands.Choice(name="Upgrade — update everything then restart",        value="upgrade"),
-        app_commands.Choice(name="Upgit — update source code then restart",         value="upgit"),
-        app_commands.Choice(name="Uppip — update pip packages then restart",        value="uppip"),
-    ])
+    @app_commands.describe(
+        mode="How to restart. Default: soft (reload without process restart)."
+    )
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(
+                name="Soft — reload without process restart (default)", value="soft"
+            ),
+            app_commands.Choice(name="Full — restart the entire process", value="full"),
+            app_commands.Choice(
+                name="Upgrade — update everything then restart", value="upgrade"
+            ),
+            app_commands.Choice(
+                name="Upgit — update source code then restart", value="upgit"
+            ),
+            app_commands.Choice(
+                name="Uppip — update pip packages then restart", value="uppip"
+            ),
+        ]
+    )
     async def slash_restart(
         interaction: discord.Interaction,
         mode: Optional[app_commands.Choice[str]] = None,
@@ -234,10 +247,10 @@ def register(bot: "MusicBot") -> None:
         name="clean",
         description="Remove DJ Roomba messages and command invocations from this channel.",
     )
-    @app_commands.describe(count="Number of messages to search through (default 50, max 500).")
-    async def slash_clean(
-        interaction: discord.Interaction, count: int = 50
-    ) -> None:
+    @app_commands.describe(
+        count="Number of messages to search through (default 50, max 500)."
+    )
+    async def slash_clean(interaction: discord.Interaction, count: int = 50) -> None:
         ctx = SlashContext(interaction, bot)
         guild = ctx.require_guild()
 
@@ -265,9 +278,7 @@ def register(bot: "MusicBot") -> None:
         ctx = SlashContext(interaction, bot)
 
         await defer(interaction)
-        response = await bot.cmd_checkupdates(
-            ssd_=ctx.ssd, channel=interaction.channel
-        )
+        response = await bot.cmd_checkupdates(ssd_=ctx.ssd, channel=interaction.channel)
         await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
@@ -282,9 +293,7 @@ def register(bot: "MusicBot") -> None:
         ctx = SlashContext(interaction, bot)
         guild = ctx.require_guild()
         player = await ctx.get_player()
-        response = await bot.cmd_resetplaylist(
-            ssd_=ctx.ssd, guild=guild, player=player
-        )
+        response = await bot.cmd_resetplaylist(ssd_=ctx.ssd, guild=guild, player=player)
         await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
@@ -298,9 +307,7 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(name="New username.")
     async def slash_setname(interaction: discord.Interaction, name: str) -> None:
         ctx = SlashContext(interaction, bot)
-        response = await bot.cmd_setname(
-            ssd_=ctx.ssd, leftover_args=[], name=name
-        )
+        response = await bot.cmd_setname(ssd_=ctx.ssd, leftover_args=[], name=name)
         await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #

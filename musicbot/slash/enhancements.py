@@ -2,6 +2,7 @@
 Slash commands — Phase 8: enhancements and remaining commands.
 "Add to Queue" message context menu, /stream, /autoplaylist group.
 """
+
 from __future__ import annotations
 
 import logging
@@ -27,6 +28,7 @@ _URL_RE = re.compile(r"https?://[^\s<>]+")
 # ------------------------------------------------------------------ #
 #  Registration                                                        #
 # ------------------------------------------------------------------ #
+
 
 def register(bot: "MusicBot") -> None:
     """Register Phase 8 enhancements with the bot's CommandTree."""
@@ -105,7 +107,9 @@ def register(bot: "MusicBot") -> None:
         name="add",
         description="Add a URL to the auto playlist. Omit to add the current song.",
     )
-    @app_commands.describe(url="URL to add. Leave blank to add the currently playing song.")
+    @app_commands.describe(
+        url="URL to add. Leave blank to add the currently playing song."
+    )
     async def apl_add(
         interaction: discord.Interaction, url: Optional[str] = None
     ) -> None:
@@ -115,7 +119,9 @@ def register(bot: "MusicBot") -> None:
         name="remove",
         description="Remove a URL from the auto playlist. Omit to remove the current song.",
     )
-    @app_commands.describe(url="URL to remove. Leave blank to remove the currently playing song.")
+    @app_commands.describe(
+        url="URL to remove. Leave blank to remove the currently playing song."
+    )
     async def apl_remove(
         interaction: discord.Interaction, url: Optional[str] = None
     ) -> None:

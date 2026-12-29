@@ -152,7 +152,14 @@ CommandResponse = Union[None, MusicBotResponse, Response, ErrorResponse]
 log = logging.getLogger(__name__)
 
 # Only these commands bring the bot to the channel of a user with SummonNoVoice.
-SONG_ADDING_COMMANDS = ("play", "playnext", "playnow", "shuffleplay", "stream", "search")
+SONG_ADDING_COMMANDS = (
+    "play",
+    "playnext",
+    "playnow",
+    "shuffleplay",
+    "stream",
+    "search",
+)
 
 # Stop looking for an auto playlist song after this many failures in a row.
 MAX_AUTOPLAYLIST_FAILURES = 3
@@ -686,9 +693,7 @@ class MusicBot(discord.Client):
                     exceptions.MusicbotException,
                     discord.DiscordException,
                 ):
-                    log.warning(
-                        "Cannot auto join channel:  %s", channel, exc_info=True
-                    )
+                    log.warning("Cannot auto join channel:  %s", channel, exc_info=True)
                     continue
 
             if channel and not isinstance(
@@ -874,7 +879,9 @@ class MusicBot(discord.Client):
         # request speaker automatically in stage channels.
         if isinstance(channel, discord.StageChannel):
             try:
-                log.info("DJ-Roomba is requesting to speak in channel: %s", channel.name)
+                log.info(
+                    "DJ-Roomba is requesting to speak in channel: %s", channel.name
+                )
                 # this has the same effect as edit(suppress=False)
                 await channel.guild.me.request_to_speak()
             except discord.Forbidden as e:
@@ -1130,7 +1137,9 @@ class MusicBot(discord.Client):
         finally:
             player.waits_for_voice = False
 
-    def _keep_songs(self, player: MusicPlayer, guild: discord.Guild) -> List[EntryTypes]:
+    def _keep_songs(
+        self, player: MusicPlayer, guild: discord.Guild
+    ) -> List[EntryTypes]:
         """Keep the songs of a player that is about to close, for the next player."""
         entries = list(player.playlist.entries)
         current = player.current_entry
@@ -1317,9 +1326,7 @@ class MusicBot(discord.Client):
             channel = self.get_channel(channel_id)
             if isinstance(channel, discord.abc.PrivateChannel):
                 continue
-            if (
-                isinstance(channel, discord.abc.Messageable) and channel.guild == guild
-            ):
+            if isinstance(channel, discord.abc.Messageable) and channel.guild == guild:
                 np_channel = channel
                 break
 
@@ -1416,11 +1423,14 @@ class MusicBot(discord.Client):
         if msg:
             try:
                 from musicbot.slash.utility import NowPlayingView
+
                 view = await NowPlayingView.replace_last(self, player)
                 view.message = msg
                 await msg.edit(view=view)
             except Exception:
-                log.debug("Could not attach NowPlayingView to auto-NP message", exc_info=True)
+                log.debug(
+                    "Could not attach NowPlayingView to auto-NP message", exc_info=True
+                )
 
     def _get_prefix(self, ssd: Optional[GuildSpecificData]) -> str:
         """The command prefix to show in a message to this server."""
@@ -2005,7 +2015,9 @@ class MusicBot(discord.Client):
         try:
             if (self.config.embeds and not content.force_text) or content.force_embed:
                 log.debug("sending embed to: %s", dest)
-                msg = await dest.send(content.mention or None, embed=content, **send_kws)
+                msg = await dest.send(
+                    content.mention or None, embed=content, **send_kws
+                )
             else:
                 log.debug("sending text to: %s", dest)
                 text = f"{content.mention}\n{content.to_markdown()}".lstrip()
@@ -3164,7 +3176,9 @@ class MusicBot(discord.Client):
             )
 
         if not player.current_entry:
-            raise exceptions.CommandError("I'm not playing anything right now.", delete_after=20)
+            raise exceptions.CommandError(
+                "I'm not playing anything right now.", delete_after=20
+            )
 
         player.repeatsong = False
         player.loopqueue = False
@@ -3219,12 +3233,17 @@ class MusicBot(discord.Client):
             new_player.play()
         else:
             self.create_task(
-                self.handle_player_inactivity(new_player), name="MB_HandleInactivePlayer"
+                self.handle_player_inactivity(new_player),
+                name="MB_HandleInactivePlayer",
             )
 
         return Response(
             f"Reconnected to `{voice_channel.name}`."
-            + (f" Queue restored with **{len(saved_entries)}** song(s)." if saved_entries else ""),
+            + (
+                f" Queue restored with **{len(saved_entries)}** song(s)."
+                if saved_entries
+                else ""
+            ),
             delete_after=20,
         )
 
@@ -4536,7 +4555,9 @@ class MusicBot(discord.Client):
             indexes.append(int(command) - 1)
             indexes.append(int(leftover_args[0]) - 1)
         except (ValueError, IndexError) as e:
-            raise exceptions.CommandError("Song positions must be whole numbers.") from e
+            raise exceptions.CommandError(
+                "Song positions must be whole numbers."
+            ) from e
 
         for i in indexes:
             if i < 0 or i > len(player.playlist.entries) - 1:
@@ -5350,11 +5371,18 @@ class MusicBot(discord.Client):
             return None
 
         return Response(
-            _D("There are no songs queued! Queue something with `%(prefix)splay`.", ssd_)
+            _D(
+                "There are no songs queued! Queue something with `%(prefix)splay`.",
+                ssd_,
+            )
             % {"prefix": self._get_prefix(ssd_)}
         )
 
-    @command_helper(desc=_Dd("Alias for the np command. Displays information on the currently playing song."))
+    @command_helper(
+        desc=_Dd(
+            "Alias for the np command. Displays information on the currently playing song."
+        )
+    )
     async def cmd_nowplaying(
         self,
         ssd_: Optional[GuildSpecificData],
@@ -5378,7 +5406,10 @@ class MusicBot(discord.Client):
         """
         if not _player or not _player.current_entry:
             return Response(
-                _D("There are no songs queued! Queue something with `%(prefix)splay`.", ssd_)
+                _D(
+                    "There are no songs queued! Queue something with `%(prefix)splay`.",
+                    ssd_,
+                )
                 % {"prefix": self._get_prefix(ssd_)}
             )
 
@@ -5678,7 +5709,9 @@ class MusicBot(discord.Client):
                 indexes.append(int(position) - 1)
                 indexes.append(int(leftover_args[0]) - 1)
             except (ValueError, IndexError) as e:
-                raise exceptions.CommandError("Song positions must be whole numbers.") from e
+                raise exceptions.CommandError(
+                    "Song positions must be whole numbers."
+                ) from e
 
             for i in indexes:
                 if i < 0 or i > len(player.playlist.entries) - 1:
@@ -5734,7 +5767,10 @@ class MusicBot(discord.Client):
                         player.playlist.entries.remove(entry)
                     await self.serialize_queue(player.voice_client.guild)
                     return Response(
-                        _D("Removed **%(number)s** song(s) added by **%(user)s** from the queue.", ssd_)
+                        _D(
+                            "Removed **%(number)s** song(s) added by **%(user)s** from the queue.",
+                            ssd_,
+                        )
                         % {"number": len(entries), "user": user.name},
                     )
 
@@ -5770,7 +5806,10 @@ class MusicBot(discord.Client):
             await self.serialize_queue(player.voice_client.guild)
             if entry.channel and entry.author:
                 return Response(
-                    _D("Removed **%(track)s** added by **%(user)s** from the queue.", ssd_)
+                    _D(
+                        "Removed **%(track)s** added by **%(user)s** from the queue.",
+                        ssd_,
+                    )
                     % {"track": _D(entry.title, ssd_), "user": entry.author.name},
                 )
 
@@ -6574,7 +6613,9 @@ class MusicBot(discord.Client):
         opt = opt.lower()
         # info used to show old numbers until "update" was used.
         if opt not in ["info", "update", "clear"]:
-            raise exceptions.CommandError("Invalid option specified, use: info or clear")
+            raise exceptions.CommandError(
+                "Invalid option specified, use: info or clear"
+            )
 
         # report cache info as it is.
         if opt != "clear":
@@ -7522,7 +7563,9 @@ class MusicBot(discord.Client):
             _D("Set the bot's username to `%(name)s`", ssd_) % {"name": name}
         )
 
-    @command_helper(usage=["{cmd} <NICK>"], desc=_Dd("Change the DJ-Roomba's nickname."))
+    @command_helper(
+        usage=["{cmd} <NICK>"], desc=_Dd("Change the DJ-Roomba's nickname.")
+    )
     async def cmd_setnick(
         self,
         ssd_: Optional[GuildSpecificData],

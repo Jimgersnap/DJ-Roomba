@@ -503,6 +503,7 @@ def check_extractor(target: str, contains: str) -> bool:
 def lookup_status(string: str) -> "discord.Status":
     """Map a status string to a discord.Status value."""
     import discord  # pylint: disable=import-outside-toplevel
+
     string = string.lower().strip()
     if string.startswith("of"):
         return discord.Status.offline
