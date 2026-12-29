@@ -197,13 +197,20 @@ class QueueCommandTest(BotTestCase):
 
     async def test_playnow_puts_the_whole_song_back(self) -> None:
         self.bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
-        player = self.make_player("A")
-        song: Any = player.current_entry
-        song.set_start_time(42)
-        with patch.object(player, "play"):
-            await self.run_command("playnow", self.owner, query="https://example.com/B")
-        self.assertEqual(self.queue_of(player), ["B", "A"])
-        self.assertEqual(song.start_time, 0)
+        self.bot.config.auto_unpause_on_play = False
+        for paused in (False, True):
+            player = self.make_player("A")
+            song: Any = player.current_entry
+            song.set_start_time(42)
+            if paused:
+                player.pause()
+            with patch.object(player, "play"):
+                await self.run_command(
+                    "playnow", self.owner, query="https://example.com/B"
+                )
+            self.assertEqual(self.queue_of(player), ["B", "A"])
+            self.assertEqual(song.start_time, 0)
+            self.assertTrue(player.is_stopped)
 
     async def test_search_stops_at_the_song_limit(self) -> None:
         player = self.make_player("A", "B", "C")
