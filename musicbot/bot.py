@@ -4431,15 +4431,17 @@ class MusicBot(discord.Client):
         if seek_time.startswith("+"):
             relative_seek = 1
 
-        if not is_time(seek_time[1:] if relative_seek else seek_time):
+        # the sign is used below, so the time must not have it too.
+        time_text = seek_time[1:] if relative_seek else seek_time
+        if not is_time(time_text):
             raise exceptions.CommandError(
                 "Could not convert `%(input)s` to a valid time in seconds.",
                 fmt_args={"input": seek_time},
             )
 
-        if "." in seek_time:
+        if "." in time_text:
             try:
-                p1, p2 = seek_time.rsplit(".", maxsplit=1)
+                p1, p2 = time_text.rsplit(".", maxsplit=1)
                 i_seek_time = format_time_to_seconds(p1)
                 f_seek_time = float(f"0.{p2}")
                 f_seek_time += i_seek_time
@@ -4449,7 +4451,7 @@ class MusicBot(discord.Client):
                     fmt_args={"input": seek_time},
                 ) from e
         else:
-            f_seek_time = 0.0 + format_time_to_seconds(seek_time)
+            f_seek_time = 0.0 + format_time_to_seconds(time_text)
 
         if relative_seek != 0:
             f_seek_time = player.progress + (relative_seek * f_seek_time)
