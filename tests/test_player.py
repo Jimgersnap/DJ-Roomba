@@ -901,26 +901,63 @@ class DownloadTest(BotTestCase):
 
 
 class PreDownloadTest(BotTestCase):
+    async def test_next_song_is_ready_after_queue_changes(self) -> None:
+        del self.bot.serialize_queue  # use the real one.
+        self.bot.config.pre_download_next_song = True
+        # it must not depend on saving the queue.
+        self.bot.config.persistent_queue = False
+        self.addCleanup(setattr, self.bot.config, "persistent_queue", True)
+        player = self.make_player("now")
+        ready: List[str] = []
+
+        async def next_is_ready() -> str:
+            await asyncio.sleep(0.05)
+            return ready[-1] if ready else ""
+
+        def add(title: str, head: bool = False) -> None:
+            song = make_entry(title, self.user)
+            song.channel = player.voice_client.channel
+            song.get_ready_future = AsyncMock(  # type: ignore[method-assign]
+                side_effect=lambda: ready.append(title)
+            )
+            player.playlist._add_entry(song, head=head)
+
+        with patch("musicbot.playlist.DEFAULT_PRE_DOWNLOAD_DELAY", 0):
+            player.on("entry-added", self.bot.on_player_entry_added)
+            add("A")
+            self.assertEqual(await next_is_ready(), "A")
+            add("B")
+            self.assertEqual(await next_is_ready(), "A")
+            add("C", head=True)
+            self.assertEqual(await next_is_ready(), "C")
+            await self.bot.cmd_promote(None, player)
+            self.assertEqual(await next_is_ready(), "B")
+            # without a song that plays, the next one starts right away.
+            ready.clear()
+            player._current_entry = None
+            await self.bot.serialize_queue(self.guild)
+            self.assertEqual(await next_is_ready(), "")
+
     async def test_song_is_picked_after_the_wait(self) -> None:
         self.bot.config.pre_download_next_song = True
-        playlist = self.make_player("A", "B", "C").playlist
+        player = self.make_player("A", "B", "C")
+        playlist = player.playlist
         songs = list(playlist.entries)
         for song in songs:
             song.get_ready_future = AsyncMock()
-        last = make_entry("A")
 
         async def remove_next(_seconds: float) -> None:
             playlist.entries.popleft()
 
         with patch("musicbot.playlist.asyncio.sleep", remove_next):
-            await playlist._pre_download_entry_after_next(last)
-            await playlist._pre_download_entry_after_next(last)  # now it is empty.
+            await playlist.pre_download_next(player)
+            await playlist.pre_download_next(player)  # now it is empty.
         self.assertEqual([s.get_ready_future.call_count for s in songs], [0, 1])
 
     async def test_failure_is_logged(self) -> None:
         self.bot.config.pre_download_next_song = True
-        playlist = self.make_player("A", "B").playlist
-        song = playlist.entries[0]
+        player = self.make_player("A", "B")
+        song = player.playlist.entries[0]
         error = exceptions.ExtractionError("no internet")
         song._download = AsyncMock(  # type: ignore[method-assign]
             side_effect=lambda: song._for_each_future(lambda f: f.set_exception(error))
@@ -931,7 +968,7 @@ class PreDownloadTest(BotTestCase):
             patch("musicbot.playlist.DEFAULT_PRE_DOWNLOAD_DELAY", 0),
             patch("musicbot.playlist.log.warning") as warning,
         ):
-            await playlist._pre_download_entry_after_next(make_entry("A"))
+            await player.playlist.pre_download_next(player)
             await asyncio.sleep(0.01)
             gc.collect()
         self.assertEqual(reported, [])

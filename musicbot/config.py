@@ -583,7 +583,7 @@ class Config:
             getter="getboolean",
             comment=_Dd(
                 "Enable DJ-Roomba to download the next song in the queue while a song is playing.\n"
-                "Currently this option does not apply to auto playlist or songs added to an empty queue."
+                "Currently this option does not apply to auto playlist."
             ),
         )
         self.use_experimental_equalization: bool = self.register.init_option(

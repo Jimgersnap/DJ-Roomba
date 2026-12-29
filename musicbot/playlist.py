@@ -473,37 +473,25 @@ class Playlist(EventEmitter, Serializable):
     async def get_next_entry(self) -> Any:
         """
         A coroutine which will return the next song or None if no songs left to play.
-
-        Additionally, if predownload_next is set to True, it will attempt to download the next
-        song to be played - so that it's ready by the time we get to it.
         """
         if not self.entries:
             return None
 
-        entry = self.entries.popleft()
-        self.bot.create_task(
-            self._pre_download_entry_after_next(entry),
-            name="MB_PreDownloadNextUp",
-        )
+        return await self.entries.popleft().get_ready_future()
 
-        return await entry.get_ready_future()
-
-    async def _pre_download_entry_after_next(self, last_entry: EntryTypes) -> None:
+    async def pre_download_next(self, player: "MusicPlayer") -> None:
         """
-        Enforces a delay before doing pre-download of the "next" song.
-        Should only be called from get_next_entry() after pop.
+        Get the next song ready while `player` plays, after a short delay.
+        Call this after each change of the queue, as another song may be next.
         """
         if not self.bot.config.pre_download_next_song:
-            return
-
-        if not self.entries:
             return
 
         await asyncio.sleep(DEFAULT_PRE_DOWNLOAD_DELAY)
 
         # the queue may have changed while we waited.
         next_entry = self.peek()
-        if next_entry and next_entry != last_entry:
+        if next_entry and player.current_entry:
             log.everything(  # type: ignore[attr-defined]
                 "Pre-downloading next track:  %r", next_entry
             )

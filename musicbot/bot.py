@@ -1887,12 +1887,17 @@ class MusicBot(discord.Client):
     async def serialize_queue(self, guild: discord.Guild) -> None:
         """
         Serialize the current queue for a server's player to json.
+        This is called after each change of the queue, so also prepare the next song.
         """
-        if not self.config.persistent_queue:
-            return
-
         player = self.get_player_in(guild)
         if not player:
+            return
+
+        self.create_task(
+            player.playlist.pre_download_next(player), name="MB_PreDownloadNextUp"
+        )
+
+        if not self.config.persistent_queue:
             return
 
         path = self.config.data_path.joinpath(str(guild.id), DATA_GUILD_FILE_QUEUE)
