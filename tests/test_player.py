@@ -288,6 +288,7 @@ class ReconnectTest(BotTestCase):
         voice = MagicMock(
             spec=discord.VoiceClient, guild=self.guild, channel=MagicMock()
         )
+        voice._connection = MagicMock()
         error = exceptions.CommandError("cannot join")
         bot.get_voice_client = AsyncMock(side_effect=error)
         with patch("asyncio.sleep", AsyncMock()), patch.object(
@@ -357,7 +358,7 @@ class JoinAndLeaveTest(BotTestCase):
         )
         is_leaving, may_leave = asyncio.Event(), asyncio.Event()
 
-        async def disconnect() -> None:
+        async def disconnect(**_kwargs: Any) -> None:
             is_leaving.set()
             await may_leave.wait()
             self.guild.voice_client = voice
@@ -379,6 +380,28 @@ class JoinAndLeaveTest(BotTestCase):
         may_leave.set()
         await asyncio.gather(*tasks)
         self.assertIs((await join).voice_client, voice)
+
+    async def test_leaving_ends_the_reconnect_of_the_library(self) -> None:
+        bot: Any = self.bot
+        channel: Any = self.user.voice.channel
+        channel._get_voice_client_key.return_value = (self.guild.id, "guild_id")
+        self.guild.change_voice_state = AsyncMock()
+        for name in ("_runner", "_connector"):
+            for has_player in (True, False):
+                voice: Any = discord.VoiceClient(bot, channel)
+                state = voice._connection
+                state.timeout = 0.01
+                task = asyncio.create_task(asyncio.sleep(60))
+                setattr(state, name, task)
+                self.assertFalse(voice.is_connected())
+                if has_player:
+                    self.make_player("A").voice_client = voice
+                self.guild.change_voice_state.reset_mock()
+                with patch.object(type(bot), "voice_clients", [voice]):
+                    await bot.disconnect_voice_client(self.guild)
+                await asyncio.sleep(0)
+                self.assertTrue(task.cancelled())
+                self.guild.change_voice_state.assert_awaited_with(channel=None)
 
     async def voice_update(self, member: Any, old: Any, new: Any) -> bool:
         """Move `member`, and tell if the timer to leave the channel runs."""

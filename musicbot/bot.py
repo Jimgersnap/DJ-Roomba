@@ -832,11 +832,7 @@ class MusicBot(discord.Client):
             log.voicedebug(  # type: ignore[attr-defined]
                 "Forcing disconnect on stale VoiceClient in guild:  %s", channel.guild
             )
-            try:
-                await vc.disconnect()
-            except (asyncio.exceptions.CancelledError, asyncio.exceptions.TimeoutError):
-                if self.config.debug_mode:
-                    log.warning("Disconnect failed or was cancelled?")
+            await self._close_voice_client(vc)
 
         # Otherwise we need to connect to the given channel.
         for attempt in range(1, (VOICE_CLIENT_MAX_RETRY_CONNECT + 1)):
@@ -890,6 +886,22 @@ class MusicBot(discord.Client):
 
         return client
 
+    async def _close_voice_client(self, vc: discord.VoiceClient) -> None:
+        """Leave voice for good, even while discord.py tries to reconnect `vc`."""
+        # disconnect() does not end these tasks. While the connection is down,
+        # they would join again, and break the next connection.
+        state = vc._connection  # pylint: disable=protected-access
+        tasks = [state._runner, state._connector]  # pylint: disable=protected-access
+        tasks = [task for task in tasks if task and not task.done()]
+        for task in tasks:
+            task.cancel()
+        try:
+            # without tasks it has already left, and Discord would not answer.
+            await vc.disconnect(force=bool(tasks))
+        except (asyncio.exceptions.CancelledError, asyncio.exceptions.TimeoutError):
+            if self.config.debug_mode:
+                log.warning("The disconnect failed or was cancelled.")
+
     async def disconnect_voice_client(self, guild: discord.Guild) -> None:
         """
         Check for a MusicPlayer in the given `guild` and close it's VoiceClient
@@ -920,14 +932,7 @@ class MusicBot(discord.Client):
 
             if vc.guild and vc.guild == guild:
                 log.debug("Disconnecting a rogue VoiceClient in guild:  %s", guild)
-                try:
-                    await vc.disconnect()
-                except (
-                    asyncio.exceptions.CancelledError,
-                    asyncio.exceptions.TimeoutError,
-                ):
-                    if self.config.debug_mode:
-                        log.warning("The disconnect failed or was cancelled.")
+                await self._close_voice_client(vc)
 
         self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
 
@@ -952,14 +957,7 @@ class MusicBot(discord.Client):
 
         if player.voice_client:
             log.debug("Disconnecting VoiceClient before we kill the MusicPlayer.")
-            try:
-                await player.voice_client.disconnect()
-            except (
-                asyncio.exceptions.CancelledError,
-                asyncio.exceptions.TimeoutError,
-            ):
-                if self.config.debug_mode:
-                    log.warning("The disconnect failed or was cancelled.")
+            await self._close_voice_client(player.voice_client)
 
         # ensure the player is dead and gone.
         player.kill()
@@ -980,13 +978,7 @@ class MusicBot(discord.Client):
         for vc in self.voice_clients:
             if isinstance(vc, discord.VoiceClient):
                 log.warning("Disconnecting a non-guild VoiceClient...")
-                try:
-                    await vc.disconnect()
-                except (
-                    asyncio.exceptions.CancelledError,
-                    asyncio.exceptions.TimeoutError,
-                ):
-                    log.warning("The disconnect failed or was cancelled.")
+                await self._close_voice_client(vc)
             else:
                 log.warning(
                     "DJ-Roomba.voice_clients list contains a non-VoiceClient object?\n"

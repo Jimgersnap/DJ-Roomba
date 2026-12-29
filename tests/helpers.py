@@ -103,6 +103,10 @@ class FakeVoiceClient:
         self.channel.members = members
         self.after: Any = None
         self.latency = self.average_latency = 0.05
+        self._connection = MagicMock()
+
+    async def disconnect(self, *, force: bool) -> None:
+        pass
 
     def is_connected(self) -> bool:
         return True
