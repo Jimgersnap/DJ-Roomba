@@ -835,6 +835,14 @@ class SettingsTest(BotTestCase):
         self.assertTrue(wrong_name.with_suffix("").is_file())
         self.assertFalse(wrong_name.exists())
 
+    async def test_empty_command_prefix_uses_the_default(self) -> None:
+        # without a prefix, every message could be a command.
+        config = self.bot.config
+        option = config.register.get_config_option("ChatCommands", "CommandPrefix")
+        assert option
+        self.assertTrue(config.update_option(option, " "))
+        self.assertEqual(config.command_prefix, "!")
+
     async def test_empty_numbers_use_the_default(self) -> None:
         parser = ExtendedConfigParser()
         parser.read_dict({"a": {"empty": "", "set": "3"}})

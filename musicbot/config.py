@@ -253,6 +253,7 @@ class Config:
             section="ChatCommands",
             option="CommandPrefix",
             dest="command_prefix",
+            getter="getstr",
             default=ConfigDefaults.command_prefix,
             comment=_Dd(
                 "Command prefix is how all DJ-Roomba commands must be started in Discord messages.\n"
