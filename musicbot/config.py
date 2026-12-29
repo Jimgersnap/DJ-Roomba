@@ -184,8 +184,7 @@ class Config:
             default=ConfigDefaults.spotify_clientid,
             comment=_Dd(
                 "Provide your own Spotify Client ID to enable DJ-Roomba to interact with Spotify API.\n"
-                "DJ-Roomba will try to use the web player API (guest mode) if nothing is set here.\n"
-                "Using your own API credentials grants higher usage limits than guest mode."
+                "Spotify links only work if this and the Spotify_ClientSecret option are set."
             ),
             editable=False,
         )
