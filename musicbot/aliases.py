@@ -114,13 +114,9 @@ class Aliases:
                 continue
 
             # check for spaces, and handle args in cmd alias if they exist.
-            cmd_args = ""
-            if " " in cmd:
-                cmd_bits = cmd.split(" ", maxsplit=1)
-                if len(cmd_bits) > 1:
-                    cmd = cmd_bits[0]
-                    cmd_args = cmd_bits[1].strip()
-                cmd = cmd.strip()
+            cmd, _, cmd_args = cmd.strip().partition(" ")
+            cmd = cmd.lower()
+            cmd_args = cmd_args.strip()
 
             # ensure command name is valid.
             if self.nat_cmds and cmd not in self.nat_cmds:
@@ -131,7 +127,7 @@ class Aliases:
                 continue
 
             # ensure alias data uses valid types.
-            if not isinstance(cmd, str) or not isinstance(aliases, list):
+            if not isinstance(aliases, list):
                 log.error(
                     "Alias(es) skipped for invalid alias data:  %(command)s  ->  %(aliases)s",
                     {"command": cmd, "aliases": aliases},
@@ -237,14 +233,15 @@ class Aliases:
                 self.cmd_aliases[cmd].remove(cmd_alias)
 
         # remove from alias seed data, which is {"cmd args": [alias, ...]}
-        # names in the file may use upper case letters.
-        cmd_seed = f"{cmd} {args}".strip()
-        names = self.aliases_seed.get(cmd_seed, [])
-        names = [n for n in names if n.lower() != alias_name]
-        if names:
-            self.aliases_seed[cmd_seed] = names
-        else:
-            self.aliases_seed.pop(cmd_seed, None)
+        # a file written by hand may use other spaces or upper case letters.
+        for seed, names in list(self.aliases_seed.items()):
+            if seed.lower().startswith("--comment") or not isinstance(names, list):
+                continue
+            left = [n for n in names if str(n).lower() != alias_name]
+            if left:
+                self.aliases_seed[seed] = left
+            elif names:
+                del self.aliases_seed[seed]
         del self.aliases[alias_name]
 
 

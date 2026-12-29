@@ -1737,6 +1737,21 @@ class AliasTest(BotTestCase):
             aliases = Aliases(file, ["play"])
             self.assertEqual(list(aliases.aliases), loaded)
 
+    async def test_remove_aliases_of_a_file_written_by_hand(self) -> None:
+        file = pathlib.Path("hand_aliases.json")
+        self.addCleanup(file.unlink)
+        text = (
+            '{"Play  a b": ["One", "two"], "skip": [null, "one"], "--comment": ["one"]}'
+        )
+        file.write_text(text, encoding="utf8")
+        aliases = Aliases(file, ["play", "skip"])
+        self.assertEqual(aliases.from_alias("one"), ("play", "a b"))
+        aliases.remove_alias("one")
+        aliases.save()
+        aliases.load()
+        self.assertEqual(list(aliases.aliases), ["two"])
+        self.assertEqual(aliases.aliases_seed["--comment"], ["one"])
+
     async def test_new_alias_works_right_away(self) -> None:
         aliases = self.bot.aliases
         await self.bot.cmd_setalias(None, "add", ["Song"], "Foo", "Play")
