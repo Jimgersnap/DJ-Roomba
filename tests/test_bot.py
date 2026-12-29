@@ -80,6 +80,19 @@ class OnMessageTest(BotTestCase):
         await bot.on_message(message)
         return bool(calls)
 
+    async def test_playlist_name_with_spaces(self) -> None:
+        folder = pathlib.Path("config/playlists")
+        folder.mkdir(exist_ok=True)
+        (folder / "my songs.txt").write_text("song1\n", encoding="utf8")
+        for typed, expected in (
+            ("my songs", "my songs.txt"),
+            ("My Songs.txt", "my songs.txt"),
+            ("new list", "new list.txt"),
+        ):
+            await self.ran(f"{self.bot.config.command_prefix}autoplaylist set {typed}")
+            playlist = self.bot.server_data[self.guild.id].autoplaylist
+            self.assertEqual(playlist.filename, expected)
+
     async def test_extra_words_do_no_harm(self) -> None:
         self.make_player("A", "B")
         await self.ran(f"{self.bot.config.command_prefix}queue 1 word")

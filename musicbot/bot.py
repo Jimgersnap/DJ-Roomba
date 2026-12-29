@@ -25,6 +25,7 @@ from typing import (
     Dict,
     List,
     Optional,
+    Sequence,
     Set,
     Tuple,
     Union,
@@ -3679,11 +3680,16 @@ class MusicBot(discord.Client):
         _player: Optional[MusicPlayer],
         option: str,
         opt_url: str = "",
+        leftover_args: Sequence[str] = (),
     ) -> CommandResponse:
         """
         Manage auto playlists globally and per-guild.
         """
         option = option.lower()
+        if option not in ["+", "add"]:
+            # the name of a playlist can have more than one word.
+            opt_url = " ".join([opt_url, *leftover_args])
+
         if option not in [
             "+",
             "-",
@@ -3709,11 +3715,7 @@ class MusicBot(discord.Client):
                 raise exceptions.CommandError("The supplied song link is invalid")
             return url
 
-        def _get_playlist_name() -> str:
-            if not opt_url and ssd_:
-                return ssd_.autoplaylist.filename
-
-            name = opt_url
+        def _find_playlist_name(name: str) -> str:
             if not name.lower().endswith(".txt"):
                 name += ".txt"
             self.playlist_mgr.discover_playlists()
@@ -3721,6 +3723,13 @@ class MusicBot(discord.Client):
             if name not in names:
                 # the name may be typed with other upper or lower case letters.
                 name = next((n for n in names if n.lower() == name.lower()), name)
+            return name
+
+        def _get_playlist_name() -> str:
+            if not opt_url and ssd_:
+                return ssd_.autoplaylist.filename
+
+            name = _find_playlist_name(opt_url)
             if not self.playlist_mgr.playlist_exists(name):
                 raise exceptions.CommandError(
                     "No playlist file exists with the name: `%(playlist)s`",
@@ -3818,9 +3827,7 @@ class MusicBot(discord.Client):
                     "You must provide a playlist filename.",
                 )
 
-            # Add file extension if one was not given.
-            if not opt_url.lower().endswith(".txt"):
-                opt_url += ".txt"
+            opt_url = _find_playlist_name(opt_url)
 
             # Update the server specific data.
             pl = self.playlist_mgr.get_playlist(opt_url)
