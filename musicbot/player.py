@@ -138,6 +138,7 @@ class MusicPlayer(EventEmitter, Serializable):
         self._play_lock = asyncio.Lock()
         self._current_player: Optional[VoiceClient] = None
         self._current_entry: Optional[EntryTypes] = None
+        self._entry_up_next: Optional[EntryTypes] = None
 
         self._source: Optional[SourcePlaybackCounter] = None
 
@@ -397,6 +398,13 @@ class MusicPlayer(EventEmitter, Serializable):
         """True while the next song is taken from the queue, until it plays."""
         return self._play_lock.locked()
 
+    @property
+    def starting_entry(self) -> Optional[EntryTypes]:
+        """The next song, while it is not in the queue anymore but not ready yet."""
+        if self.is_starting and not self._current_entry:
+            return self._entry_up_next
+        return None
+
     async def _play(self, _continue: bool = False) -> None:
         """
         Plays the next entry from the playlist, or resumes playback of the current entry if paused.
@@ -426,7 +434,7 @@ class MusicPlayer(EventEmitter, Serializable):
         async with self._play_lock:
             if self.is_stopped or _continue:
                 # Get the entry before we try to ready it, so it can be passed to error callbacks.
-                entry_up_next = self.playlist.peek()
+                entry_up_next = self._entry_up_next = self.playlist.peek()
                 try:
                     entry = await self.playlist.get_next_entry()
                 except IndexError as e:

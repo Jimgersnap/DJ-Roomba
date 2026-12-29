@@ -150,6 +150,40 @@ class QueueCommandTest(BotTestCase):
         save: Any = self.bot.serialize_queue
         self.assertEqual(save.await_count, 4)
 
+    async def test_song_that_gets_ready_is_shown(self) -> None:
+        player = self.make_player()
+        song = make_entry("A")
+        ready = asyncio.Event()
+
+        async def get_ready() -> Any:
+            await ready.wait()
+            return song
+
+        song.get_ready_future = get_ready  # type: ignore[method-assign]
+        player._start = AsyncMock()  # type: ignore[method-assign]
+        player.playlist.entries.append(song)
+        player.play()
+        await asyncio.sleep(0.01)
+        for command in ("queue", "nowplaying"):
+            self.assertIn("ready:  **A**", await self.run_command(command, self.user))
+        np_args = (None, player, MagicMock(), self.guild)
+        for response in (
+            await self.bot.cmd_np(*np_args),
+            await self.bot.cmd_songprogress(None, player),
+        ):
+            self.assertIn("ready:  **A**", str(response.description))
+        ready.set()
+        await asyncio.sleep(0.01)
+        for command in ("queue", "nowplaying"):
+            with self.assertRaises(exceptions.CommandError):
+                await self.run_command(command, self.user)
+
+        # summon starts the saved queue.
+        player.playlist.entries.append(song)
+        self.bot.players.clear()
+        self.bot.get_player = AsyncMock(return_value=player)  # type: ignore
+        self.assertIn("ready:  **A**", await self.run_command("summon", self.user))
+
     async def test_block_and_unblock_a_user(self) -> None:
         """Blocking the owner is refused, and names in the file can be removed."""
         users = self.bot.config.user_blocklist

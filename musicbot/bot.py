@@ -5381,6 +5381,9 @@ class MusicBot(discord.Client):
             await self._send_np_message(_player, entry, channel, content)
             return None
 
+        if _player and _player.starting_entry:
+            return Response(self.get_ready_text(ssd_, _player.starting_entry))
+
         return Response(
             _D(
                 "There are no songs queued! Queue something with `%(prefix)splay`.",
@@ -5415,6 +5418,9 @@ class MusicBot(discord.Client):
         """
         Shows only the progress bar and timing for the current song.
         """
+        if _player and _player.starting_entry:
+            return Response(self.get_ready_text(ssd_, _player.starting_entry))
+
         if not _player or not _player.current_entry:
             return Response(
                 _D(
@@ -5456,6 +5462,7 @@ class MusicBot(discord.Client):
                 )
 
             # either move an existing VoiceClient / MusicPlayer pair or make them.
+            next_entry: Optional[EntryTypes] = None
             player = self.get_player_in(guild)
             if player and player.voice_client and guild == author.voice.channel.guild:
                 # NOTE:  .move_to() does not support setting self-deafen flag,
@@ -5475,6 +5482,8 @@ class MusicBot(discord.Client):
                     deserialize=self.config.persistent_queue,
                 )
 
+                if player.is_stopped:
+                    next_entry = player.playlist.peek()
                 self.start_player(player)
 
             log.info(
@@ -5488,10 +5497,12 @@ class MusicBot(discord.Client):
             if message:
                 self.server_data[guild.id].last_np_channel = message.channel
 
-            return Response(
-                _D("Connected to `%(channel)s`", ssd_)
-                % {"channel": author.voice.channel},
-            )
+            text = _D("Connected to `%(channel)s`", ssd_) % {
+                "channel": author.voice.channel
+            }
+            if next_entry:
+                text += "\n" + self.get_ready_text(ssd_, next_entry)
+            return Response(text)
 
     @command_helper(
         desc=_Dd(
@@ -6690,6 +6701,14 @@ class MusicBot(discord.Client):
         # TODO: maybe add a "purge" option that fully empties cache regardless of settings.
         return None
 
+    def get_ready_text(
+        self, ssd_: Optional[GuildSpecificData], entry: EntryTypes
+    ) -> str:
+        """Tell that `entry` will play soon. Downloading it can take a while."""
+        return _D("Getting this song ready:  **%(title)s**", ssd_) % {
+            "title": _D(entry.title, ssd_)
+        }
+
     def get_queue_page(
         self,
         ssd_: Optional[GuildSpecificData],
@@ -6709,7 +6728,8 @@ class MusicBot(discord.Client):
         """
         # check for no entries and nothing playing.
         total_entry_count = len(player.playlist.entries)
-        if not clamp and not total_entry_count and not player.current_entry:
+        starting_entry = player.starting_entry
+        if not (clamp or total_entry_count or player.current_entry or starting_entry):
             raise exceptions.CommandError(
                 "There are no songs queued! Queue something with `%(prefix)splay`.",
                 fmt_args={"prefix": self._get_prefix(ssd_)},
@@ -6751,6 +6771,8 @@ class MusicBot(discord.Client):
                 "progress": song_progress,
                 "total": song_total,
             }
+        elif starting_entry:
+            current_progress = self.get_ready_text(ssd_, starting_entry) + "\n\n"
 
         # calculate start and stop slice indices
         start_index = queue_length * page_number

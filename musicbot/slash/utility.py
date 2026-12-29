@@ -173,6 +173,11 @@ def register(bot: "MusicBot") -> None:
         guild = ctx.require_guild()
 
         player = ctx.get_player_in()
+        if player and player.starting_entry:
+            await respond(
+                interaction, bot.get_ready_text(ctx.ssd, player.starting_entry)
+            )
+            return
         if player is None or not player.current_entry:
             raise exceptions.CommandError("Nothing is playing right now.")
 
