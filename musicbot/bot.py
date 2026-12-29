@@ -5170,7 +5170,7 @@ class MusicBot(discord.Client):
 
         # handle optional [RESULTS]
         if leftover_args[0].isdecimal():
-            items_requested = int(leftover_args.pop(0))
+            items_requested = max(int(leftover_args.pop(0)), 1)
             argcheck()
 
             if items_requested > max_items:

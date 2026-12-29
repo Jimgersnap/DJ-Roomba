@@ -236,17 +236,18 @@ class QueueCommandTest(BotTestCase):
         permissions = self.bot.permissions.for_user(self.user)
         permissions.max_search_items = 5
         extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
-        await self.bot.cmd_search(
-            None,
-            MagicMock(),
-            self.make_player(),
-            AsyncMock(),
-            self.guild,
-            self.user,
-            permissions,
-            ["song"],
-        )
-        self.assertIn("search5:song", extract_info.await_args.args[0])
+        for words, query in ((["song"], "search5:song"), (["0", "a"], "search1:a")):
+            await self.bot.cmd_search(
+                None,
+                MagicMock(),
+                self.make_player(),
+                AsyncMock(),
+                self.guild,
+                self.user,
+                permissions,
+                words,
+            )
+            self.assertIn(query, extract_info.await_args.args[0])
 
     async def test_search_service(self) -> None:
         self.make_player()
