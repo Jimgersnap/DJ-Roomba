@@ -984,6 +984,17 @@ class BlocklistTest(BotTestCase):
         with self.assertRaises(exceptions.CommandError):
             await run("add", "other")
 
+    async def test_user_command_reports_a_failed_save(self) -> None:
+        blocklist = UserBlocklist(pathlib.Path("config/test_users.txt"))
+        self.bot.config.user_blocklist = blocklist
+        blocklist.append_items(["111"])
+        blocklist._blocklist_file.unlink()
+        for option, name in (("add", "222"), ("remove", "111")):
+            user = MagicMock(spec=discord.Member, id=int(name))
+            with self.assertRaisesRegex(exceptions.CommandError, "not be changed"):
+                await self.bot.cmd_blockuser(None, [user], option, [])
+        self.assertEqual(blocklist.items, {"111"})
+
 
 class GuildTest(BotTestCase):
     async def test_tells_owner_about_leaving(self) -> None:

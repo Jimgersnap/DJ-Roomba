@@ -3474,7 +3474,11 @@ class MusicBot(discord.Client):
                 )
 
             async with self.aiolocks["user_blocklist"]:
-                self.config.user_blocklist.append_items(user_ids)
+                is_saved = self.config.user_blocklist.append_items(user_ids)
+            if not is_saved:
+                raise exceptions.CommandError(
+                    "The block list file could not be changed, check logs for more info..."
+                )
 
             n_users = len(self.config.user_blocklist) - old_len
             return Response(
@@ -3507,8 +3511,12 @@ class MusicBot(discord.Client):
         async with self.aiolocks["user_blocklist"]:
             # users can be listed by name too.
             user_names = {user.name for user in user_mentions}
-            self.config.user_blocklist.remove_items(
+            is_saved = self.config.user_blocklist.remove_items(
                 user_ids | user_names | unknown_users
+            )
+        if not is_saved:
+            raise exceptions.CommandError(
+                "The block list file could not be changed, check logs for more info..."
             )
 
         n_users = old_len - len(self.config.user_blocklist)

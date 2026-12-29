@@ -2989,8 +2989,6 @@ class Blocklist:
 
         :returns: True if updating is successful.
         """
-        self.items.difference_update(set(items))
-
         try:
             # read the original file in and remove lines with our items.
             # this is done to preserve the comments and formatting.
@@ -3003,6 +3001,7 @@ class Blocklist:
                     continue
                 kept += f"{line}\n"
             write_file(self._blocklist_file, kept)
+            self.items.difference_update(items)
             return True
         except (OSError, UnicodeError):
             log.error(
