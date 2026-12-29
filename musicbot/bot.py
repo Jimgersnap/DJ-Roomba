@@ -911,17 +911,21 @@ class MusicBot(discord.Client):
             if self.config.debug_mode:
                 log.warning("The disconnect failed or was cancelled.")
 
-    async def disconnect_voice_client(self, guild: discord.Guild) -> None:
+    async def disconnect_voice_client(
+        self, guild: discord.Guild, queue: str = ""
+    ) -> None:
         """
         Check for a MusicPlayer in the given `guild` and close it's VoiceClient
         gracefully then remove the MusicPlayer instance and reset any timers on
         the guild for player/channel inactivity.
+
+        :param: queue:  Save this serialized queue, if the current one is outdated.
         """
 
         if guild.id in self.players:
             # a command must not get the connection that is being closed.
             async with self.aiolocks[f"get_player:{guild.id}"]:
-                await self._close_player(guild)
+                await self._close_player(guild, queue)
 
         # Double check for voice objects.
         for vc in self.voice_clients:
@@ -945,7 +949,7 @@ class MusicBot(discord.Client):
 
         self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
 
-    async def _close_player(self, guild: discord.Guild) -> None:
+    async def _close_player(self, guild: discord.Guild, queue: str = "") -> None:
         """Save the queue, then leave voice and remove the MusicPlayer."""
         # it may be gone after waiting for the lock.
         if guild.id not in self.players:
@@ -953,7 +957,7 @@ class MusicBot(discord.Client):
 
         log.info("Disconnecting a MusicPlayer in guild:  %s", guild)
         # save changes since the song started, like moved or removed songs.
-        await self.serialize_queue(guild)
+        await self.serialize_queue(guild, queue)
         player = self.players.pop(guild.id)
 
         await self.reset_player_inactivity(player)
@@ -1884,10 +1888,12 @@ class MusicBot(discord.Client):
             text = text.replace(name, str(value))
         return text[:128]
 
-    async def serialize_queue(self, guild: discord.Guild) -> None:
+    async def serialize_queue(self, guild: discord.Guild, data: str = "") -> None:
         """
         Serialize the current queue for a server's player to json.
         This is called after each change of the queue, so also prepare the next song.
+
+        :param: data:  Save this queue, that was serialized before, instead.
         """
         player = self.get_player_in(guild)
         if not player:
@@ -1906,7 +1912,7 @@ class MusicBot(discord.Client):
             log.debug("Serializing queue for %s", guild.id)
 
             try:
-                write_file(path, player.serialize(sort_keys=True))
+                write_file(path, data or player.serialize(sort_keys=True))
             # the music must go on, and the bot must still be able to leave.
             except Exception:  # pylint: disable=broad-exception-caught
                 log.exception("Failed to save the queue in guild:  %s", guild)
@@ -9162,6 +9168,7 @@ class MusicBot(discord.Client):
         o_vc: Optional[discord.VoiceClient] = None
         close_code: Optional[int] = None
         state: Optional[Any] = None
+        queue = ""
         if o_guild is not None and isinstance(
             o_guild.voice_client, discord.VoiceClient
         ):
@@ -9172,10 +9179,22 @@ class MusicBot(discord.Client):
             )
             state = o_vc._connection.state  # pylint: disable=protected-access
 
+            # discord.py also leaves for a moment when it connects again by itself.
+            # It only removes the client if somebody disconnected the bot, but then
+            # it ends the song too, so keep the queue as it is now.
+            player = self.get_player_in(o_guild)
+            if player:
+                try:
+                    queue = player.serialize(sort_keys=True)
+                except Exception:  # pylint: disable=broad-exception-caught
+                    log.exception("Failed to save the queue in guild:  %s", o_guild)
+            while o_guild.voice_client is o_vc and not o_vc.is_connected():
+                await asyncio.sleep(0.1)
+            if o_guild.voice_client:
+                return False
+
         # These conditions are met when API terminates a voice client.
         # This could be a user initiated disconnect, but we have no way to tell.
-        # Normally VoiceClients should auto-reconnect. However attempting to wait
-        # by using VoiceClient.wait_until_connected() never seems to resolve.
         if (
             o_guild is not None
             and ((o_vc and not o_vc.is_connected()) or o_vc is None)
@@ -9190,7 +9209,7 @@ class MusicBot(discord.Client):
                     "state": state.name.upper() if state else None,
                 },
             )
-            await self.disconnect_voice_client(o_guild)
+            await self.disconnect_voice_client(o_guild, queue)
 
             # reconnect if the guild is configured to auto-join.
             auto_join_ch = self._get_auto_join_channel(o_guild)

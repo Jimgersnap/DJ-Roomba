@@ -3,6 +3,7 @@
 import asyncio
 import gc
 import io
+import json
 import os
 import pathlib
 import shutil
@@ -406,6 +407,44 @@ class JoinAndLeaveTest(BotTestCase):
                 await asyncio.sleep(0)
                 self.assertTrue(task.cancelled())
                 self.guild.change_voice_state.assert_awaited_with(channel=None)
+
+    async def test_player_stays_while_discord_py_reconnects(self) -> None:
+        # it leaves the channel for a moment, which looks like a kick.
+        for kicked in (False, True):
+            with self.subTest(kicked=kicked):
+                bot: Any = self.bot
+                bot.init_ok = True
+                bot.get_guild = MagicMock(return_value=self.guild)
+                player = self.make_player("A", "B")
+                for song in (player.current_entry, *player.playlist.entries):
+                    song.author = song.channel = None  # these can't be saved.
+                me = make_member(99)
+                me.guild = self.guild
+                bot._connection.user = self.guild.me = me
+                voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)
+                voice._connection = MagicMock()
+                voice.is_connected.return_value = False
+                player.voice_client = self.guild.voice_client = voice
+                channel = MagicMock(spec=discord.VoiceChannel, guild=self.guild)
+                channel.members = [me, self.user]
+                voice.channel = channel
+                with patch.object(bot, "disconnect_voice_client", AsyncMock()) as leave:
+                    update = asyncio.create_task(self.voice_update(me, channel, None))
+                    await asyncio.sleep(0.05)
+                    leave.assert_not_awaited()
+                    if kicked:
+                        # discord.py ends the song first.
+                        player._playback_finished()
+                        self.guild.voice_client = None
+                    else:
+                        voice.is_connected.return_value = True
+                    await update
+                    self.assertEqual(leave.await_count, int(kicked))
+                    if kicked:
+                        saved = json.loads(leave.await_args.args[1])["data"]
+                        current = saved["current_entry"]
+                        info = current["entry"]["data"]["info"]
+                        self.assertEqual((info["title"], current["progress"]), ("A", 5))
 
     async def voice_update(self, member: Any, old: Any, new: Any) -> bool:
         """Move `member`, and tell if the timer to leave the channel runs."""
