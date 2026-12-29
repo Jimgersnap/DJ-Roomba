@@ -1502,6 +1502,14 @@ class SpotifyTest(unittest.IsolatedAsyncioTestCase):
                 await request
             self.assertEqual(caught.exception.fmt_args["raw_error"], "TimeoutError")
 
+    async def test_special_character_in_the_keys(self) -> None:
+        session = MagicMock()
+        session.post.side_effect = aiohttp.ClientError("400")
+        # text from a web page can have an invisible character in it.
+        for keys in (("id\u200b", "secret"), ("id", "s\u00e9cret")):
+            with self.assertRaises(exceptions.SpotifyError):
+                await Spotify(*keys, session)._get_token()
+
     async def test_old_and_new_playlist_format(self) -> None:
         url = "https://open.spotify.com/playlist/p"
         spotify: Any = Spotify("id", "secret", MagicMock())

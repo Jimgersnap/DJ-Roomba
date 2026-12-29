@@ -632,7 +632,7 @@ class Spotify:
         Create a dictionary with suitable Authorization header for HTTP request.
         """
         auth_header = base64.b64encode(
-            f"{client_id}:{client_secret}".encode("ascii")
+            f"{client_id}:{client_secret}".encode("utf8")
         ).decode("ascii")
         return {"Authorization": f"Basic {auth_header}"}
 
