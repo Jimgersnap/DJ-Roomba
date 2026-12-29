@@ -1336,6 +1336,20 @@ class AutoJoinTest(BotTestCase):
 
 
 class SpotifyTest(unittest.IsolatedAsyncioTestCase):
+    async def test_links(self) -> None:
+        for link, uri in (
+            ("track/abc", "spotify:track:abc"),
+            ("track/abc?si=1#x", "spotify:track:abc"),
+            ("track/abc/", "spotify:track:abc"),
+            ("intl-de/album/abc/?si=1", "spotify:album:abc"),
+        ):
+            link = f"https://open.spotify.com/{link}"
+            self.assertEqual(Spotify.url_to_uri(link), uri)
+            self.assertTrue(Spotify.is_url_supported(link))
+        for link in ("track/", "track", "artist/abc", ""):
+            link = f"https://open.spotify.com/{link}"
+            self.assertFalse(Spotify.is_url_supported(link), link)
+
     async def test_no_answer_is_explained(self) -> None:
         session = MagicMock()
         session.get.side_effect = session.post.side_effect = asyncio.TimeoutError()

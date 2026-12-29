@@ -362,8 +362,8 @@ class Spotify:
         Note: this function assumes `url` is already a valid URL.
         See `downloader.get_url_or_none()` for validating input URLs.
         """
-        # strip away query strings and fragments.
-        url = urlparse(url)._replace(query="", fragment="").geturl()
+        # strip away query strings, fragments, and a slash at the end.
+        url = urlparse(url)._replace(query="", fragment="").geturl().rstrip("/")
         # replace protocol and FQDN with our local "scheme" and clean it up.
         return Spotify.URL_REGEX.sub("spotify:", url).replace("/", ":")
 
