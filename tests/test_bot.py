@@ -1619,6 +1619,19 @@ class DownloaderTest(BotTestCase):
             await self.bot.cmd_setcookies(None, message)
             self.assertEqual(used(), [value, value])
         await self.bot.cmd_setcookies(None, message, "off")
+
+        # a wrong file is refused, and the old one is kept.
+        for data in (b"", b"[{}]", b"<html></html>", b"\xff\xfe\x00"):
+            wrong = MagicMock(author=self.owner)
+            wrong.attachments = [
+                MagicMock(
+                    save=AsyncMock(side_effect=lambda p, d=data: p.write_bytes(d))
+                )
+            ]
+            with self.assertRaises(exceptions.CommandError):
+                await self.bot.cmd_setcookies(None, wrong)
+        files = [f.name for f in self.bot.config.data_path.glob("*cookies*")]
+        self.assertEqual(files, [self.bot.config.disabled_cookies_path.name])
         self.assertEqual(used(), [])
         await self.bot.cmd_setcookies(None, message, "on")
         self.assertEqual(used(), ["second", "second"])

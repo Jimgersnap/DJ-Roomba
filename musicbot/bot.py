@@ -8435,19 +8435,18 @@ class MusicBot(discord.Client):
                 "No attached uploads were found, try again while uploading a cookie file."
             )
 
-        # check for a disabled cookies file and remove it.
-        if self.config.disabled_cookies_path.is_file():
-            try:
-                self.config.disabled_cookies_path.unlink()
-            except OSError as e:
-                log.warning(
-                    "Could not remove old, disabled cookies file:  %(raw_error)s",
-                    {"raw_error": e},
-                )
-
-        # simply save the uploaded file in attachment 1 as cookies.txt.
+        # no song can be loaded with a wrong file, so check it before it is used.
+        new_file = self.config.cookies_path.with_suffix(".new")
         try:
-            await message.attachments[0].save(self.config.cookies_path)
+            await message.attachments[0].save(new_file)
+            try:
+                youtube_dl.cookies.YoutubeDLCookieJar(new_file).load()
+            except (OSError, ValueError) as e:
+                raise exceptions.CommandError(
+                    "This is not a cookies file in Netscape format:  %(raw_error)s",
+                    fmt_args={"raw_error": e},
+                ) from e
+            new_file.replace(self.config.cookies_path)
         except discord.HTTPException as e:
             raise exceptions.CommandError(
                 "Error downloading the cookies file from discord:  %(raw_error)s",
@@ -8458,6 +8457,18 @@ class MusicBot(discord.Client):
                 "Could not save cookies to disk:  %(raw_error)s",
                 fmt_args={"raw_error": e},
             ) from e
+        finally:
+            new_file.unlink(missing_ok=True)
+
+        # check for a disabled cookies file and remove it.
+        if self.config.disabled_cookies_path.is_file():
+            try:
+                self.config.disabled_cookies_path.unlink()
+            except OSError as e:
+                log.warning(
+                    "Could not remove old, disabled cookies file:  %(raw_error)s",
+                    {"raw_error": e},
+                )
 
         # this also replaces older cookies.
         self.downloader.enable_ytdl_cookies()
