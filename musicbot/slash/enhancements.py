@@ -63,7 +63,7 @@ def register(bot: "MusicBot") -> None:
     async def slash_stream(interaction: discord.Interaction, url: str) -> None:
         ctx = SlashContext(interaction, bot)
         await defer(interaction)
-        player = await ctx.get_player()
+        player = await ctx.get_player(adds_songs=True)
         response = await bot.cmd_stream(
             ssd_=ctx.ssd,
             player=player,

@@ -4,6 +4,7 @@ import asyncio
 import configparser
 import copy
 import errno
+import inspect
 import io
 import os
 import pathlib
@@ -79,6 +80,23 @@ class OnMessageTest(BotTestCase):
         channel.typing.return_value = FakeTyping()
         await bot.on_message(message)
         return bool(calls)
+
+    async def test_only_songs_bring_the_bot_to_the_channel(self) -> None:
+        bot: Any = self.bot
+        bot.get_player = AsyncMock(side_effect=exceptions.CommandError("not here"))
+        self.assertTrue(bot.permissions.for_user(self.owner).summonplay)
+        for name, handler in inspect.getmembers(bot, inspect.ismethod):
+            needs = inspect.signature(handler).parameters
+            # self.ran() replaces the shuffle command.
+            if not re.match("cmd_(?!shuffle$)", name) or "player" not in needs:
+                continue
+            bot.get_player.reset_mock()
+            command = name[len("cmd_") :]
+            await self.ran(f"{bot.config.command_prefix}{command} 1")
+            # every command that adds songs takes a link or a search.
+            adds_songs = "song_url" in needs or command == "search"
+            create = bot.get_player.await_args.kwargs["create"]
+            self.assertEqual(create, adds_songs, command)
 
     async def test_playlist_name_with_spaces(self) -> None:
         folder = pathlib.Path("config/playlists")

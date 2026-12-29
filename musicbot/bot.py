@@ -151,6 +151,9 @@ CommandResponse = Union[None, MusicBotResponse, Response, ErrorResponse]
 
 log = logging.getLogger(__name__)
 
+# Only these commands bring the bot to the channel of a user with SummonNoVoice.
+SONG_ADDING_COMMANDS = ("play", "playnext", "playnow", "shuffleplay", "stream", "search")
+
 # Stop looking for an auto playlist song after this many failures in a row.
 MAX_AUTOPLAYLIST_FAILURES = 3
 
@@ -8616,8 +8619,11 @@ class MusicBot(discord.Client):
                     and message.author.voice
                     and message.author.voice.channel
                 ):
+                    # only commands that add songs may bring the bot to the channel.
+                    adds_songs = command in SONG_ADDING_COMMANDS
                     handler_kwargs["player"] = await self.get_player(
-                        message.author.voice.channel, create=user_permissions.summonplay
+                        message.author.voice.channel,
+                        create=adds_songs and user_permissions.summonplay,
                     )
                 else:
                     # TODO: enable ignore-non-voice commands to work here

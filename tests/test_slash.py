@@ -106,18 +106,30 @@ class SummonTest(BotTestCase):
         await self.bot.tree.get_command("summon").callback(inter)
         self.assertEqual(done, [True])
 
-    async def test_other_commands_answer_before_joining(self) -> None:
-        inter = make_interaction(self.bot, self.owner, self.guild, {"name": "volume"})
+    async def test_only_songs_bring_the_bot_to_the_channel(self) -> None:
+        bot: Any = self.bot
+        url = "https://example.com/a"
         done: List[bool] = []
+        for name, args, joins in (
+            ("play", {"query": url}, True),
+            ("stream", {"url": url}, True),
+            ("search", {"query": "a"}, True),
+            ("stop", {}, False),
+            ("volume", {}, False),
+            ("shufflequeue", {}, False),
+        ):
+            inter = make_interaction(bot, self.owner, self.guild, {"name": name})
 
-        async def get_voice_client(_channel: Any) -> None:
-            done.append(inter.response.is_done())
-            raise exceptions.CommandError("could not connect")
+            async def get_voice_client(_channel: Any, inter: Any = inter) -> None:
+                done.append(inter.response.is_done())
+                raise exceptions.CommandError("could not connect")
 
-        self.bot.get_voice_client = get_voice_client  # type: ignore
-        with self.assertRaises(exceptions.CommandError):
-            await self.bot.tree.get_command("volume").callback(inter)
-        self.assertEqual(done, [True])
+            done.clear()
+            bot.get_voice_client = get_voice_client
+            with self.assertRaises(exceptions.CommandError):
+                await bot.tree.get_command(name).callback(inter, **args)
+            # joining is slow, so the answer to Discord comes first.
+            self.assertEqual(done, [True] * joins, name)
 
 
 class QueueCommandTest(BotTestCase):

@@ -271,7 +271,7 @@ def register(bot: "MusicBot") -> None:
         await defer(interaction)
 
         guild = ctx.require_guild()
-        player = await ctx.get_player()
+        player = await ctx.get_player(adds_songs=True)
 
         if (
             ctx.permissions.max_songs

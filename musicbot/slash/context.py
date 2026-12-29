@@ -91,10 +91,12 @@ class SlashContext:
             return self.bot.get_player_in(self.guild)
         return None
 
-    async def get_player(self) -> "MusicPlayer":
+    async def get_player(self, adds_songs: bool = False) -> "MusicPlayer":
         """
-        Return the guild's music player, creating one if SummonNoVoice allows it.
+        Return the guild's music player.
         Raises CommandError if the user is not in a voice channel.
+
+        :param: adds_songs:  Join the channel if SummonNoVoice allows it.
         """
         if not self.guild or not isinstance(self.author, discord.Member):
             raise exceptions.CommandError(
@@ -104,12 +106,9 @@ class SlashContext:
             raise exceptions.CommandError(
                 "This command requires you to be in a voice channel."
             )
-        if self.permissions.summonplay and not self.get_player_in():
-            # Joining a channel can take longer than Discord waits for an answer.
-            await defer(self.interaction)
         return await self.bot.get_player(
             self.author.voice.channel,
-            create=self.permissions.summonplay,
+            create=adds_songs and self.permissions.summonplay,
         )
 
     def unpause(self, player: "MusicPlayer") -> None:
@@ -125,7 +124,7 @@ class SlashContext:
         """
         # Finding the song can take longer than Discord waits for an answer.
         await defer(self.interaction)
-        player = await self.get_player()
+        player = await self.get_player(adds_songs=True)
 
         self.unpause(player)
         response = await self.bot._cmd_play(
