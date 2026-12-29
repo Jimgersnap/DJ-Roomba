@@ -542,7 +542,7 @@ def req_ensure_env() -> None:
             "DJ-Roomba could not find deno or node executables in your environment.\n"
             "Install deno from:  https://github.com/denoland/deno/\n"
             " -OR-\n"
-            "Install node (version 25 or newer) via your package manager.\n"
+            "Install node (version 22 or newer) via your package manager.\n"
         )
 
 
