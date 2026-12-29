@@ -210,7 +210,8 @@ class Aliases:
 
         self.remove_alias(alias_name)
 
-        if cmd_seed in self.aliases_seed:
+        # a file written by hand may have something else than a list.
+        if isinstance(self.aliases_seed.get(cmd_seed), list):
             self.aliases_seed[cmd_seed].append(alias_name)
         else:
             self.aliases_seed[cmd_seed] = [alias_name]

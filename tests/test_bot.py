@@ -1990,6 +1990,11 @@ class AliasTest(BotTestCase):
             aliases = Aliases(file, ["play"])
             self.assertEqual(list(aliases.aliases), loaded)
 
+        file.write_text('{"play": "p"}', encoding="utf8")
+        aliases = Aliases(file, ["play"])
+        aliases.make_alias("pp", "play")
+        self.assertEqual(aliases.aliases_seed, {"play": ["pp"]})
+
     async def test_remove_aliases_of_a_file_written_by_hand(self) -> None:
         file = pathlib.Path("hand_aliases.json")
         self.addCleanup(file.unlink)
