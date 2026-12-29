@@ -104,6 +104,14 @@ class OnMessageTest(BotTestCase):
         send: Any = self.bot.safe_send_message
         self.assertIn("for user2 in", send.await_args.args[1].description)
 
+    async def test_shuffleplay_shows_the_whole_search(self) -> None:
+        bot: Any = self.bot
+        bot.get_player = AsyncMock(return_value=self.make_player("A"))
+        bot._cmd_play = AsyncMock()
+        await self.ran(f"{bot.config.command_prefix}shuffleplay my mix")
+        response = bot.safe_send_message.await_args.args[1]
+        self.assertIn("`my mix`", response.description)
+
     async def test_playlist_name_with_spaces(self) -> None:
         folder = pathlib.Path("config/playlists")
         folder.mkdir(exist_ok=True)

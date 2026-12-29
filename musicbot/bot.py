@@ -4259,7 +4259,7 @@ class MusicBot(discord.Client):
 
         return Response(
             _D("Shuffled playlist items into the queue from `%(request)s`", ssd_)
-            % {"request": song_url},
+            % {"request": " ".join([song_url, *leftover_args])},
         )
 
     @command_helper(
