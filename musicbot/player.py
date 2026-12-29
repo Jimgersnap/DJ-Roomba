@@ -88,14 +88,6 @@ class SourcePlaybackCounter(AudioSource):
         self._num_reads = 0
 
     @property
-    def frames(self) -> int:
-        """
-        Number of read frames since this source was opened.
-        This is not the total playback time.
-        """
-        return self._num_reads
-
-    @property
     def session_progress(self) -> float:
         """
         Like progress but only counts frames from this session.
