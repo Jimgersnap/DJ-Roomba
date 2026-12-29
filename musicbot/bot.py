@@ -6891,28 +6891,24 @@ class MusicBot(discord.Client):
                 )
             )
 
-        # TODO:  add alias names to the command names list here.
-        # cmd_names = await self.gen_cmd_list(message)
-
-        def is_possible_command_invoke(entry: discord.Message) -> bool:
-            prefix_list = self.server_data[guild.id].command_prefix_list
-            content = entry.content
-            for prefix in prefix_list:
-                if content.startswith(prefix):
-                    content = content.replace(prefix, "", 1).strip()
-                    if content:
-                        # TODO: this should check for command names and alias names.
+        def is_command_invoke(entry: discord.Message) -> bool:
+            for prefix in self.server_data[guild.id].command_prefix_list:
+                words = entry.content[len(prefix) :].split(maxsplit=1)
+                if entry.content.startswith(prefix) and words:
+                    name = words[0].lower()
+                    if hasattr(self, f"cmd_{name}") or (
+                        self.config.usealias and self.aliases.exists(name)
+                    ):
                         return True
             return False
 
-        delete_invokes = True
         delete_all = (
             channel.permissions_for(author).manage_messages
             or self.config.owner_id == author.id
         )
 
         def check(message: discord.Message) -> bool:
-            if is_possible_command_invoke(message) and delete_invokes:
+            if is_command_invoke(message):
                 return delete_all or message.author == author
             return message.author == self.user
 

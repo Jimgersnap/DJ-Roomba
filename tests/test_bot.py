@@ -1014,6 +1014,29 @@ class BlocklistTest(BotTestCase):
         self.assertEqual(blocklist.items, {"111"})
 
 
+class CleanTest(BotTestCase):
+    async def test_only_commands_are_deleted(self) -> None:
+        bot: Any = self.bot
+        bot.config.usealias = True
+        bot.aliases.make_alias("pp", "play")
+        channel = MagicMock(spec=discord.TextChannel, purge=AsyncMock(return_value=[]))
+        await bot.cmd_clean(None, None, channel, self.guild, self.owner)
+        check = channel.purge.await_args.kwargs["check"]
+        for text, deleted in (
+            ("!play song", True),
+            ("!PLAY\nsong", True),
+            ("! play song", True),
+            ("!pp song", True),
+            ("!rank", False),
+            ("!!! IMPORTANT", False),
+            ("! that was great", False),
+            ("!", False),
+            ("play song", False),
+        ):
+            message = MagicMock(content=text, author=self.user)
+            self.assertEqual(bool(check(message)), deleted, text)
+
+
 class GuildTest(BotTestCase):
     async def test_tells_owner_about_leaving(self) -> None:
         bot: Any = self.bot
