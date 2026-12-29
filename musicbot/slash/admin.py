@@ -276,7 +276,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="resetplaylist",
-        description="Reset the auto playlist back to its default tracks.",
+        description="Start the current auto playlist from the beginning.",
     )
     async def slash_resetplaylist(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
