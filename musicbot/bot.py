@@ -1978,7 +1978,6 @@ class MusicBot(discord.Client):
             delete_after = self.config.delete_delay_short
 
         msg = None
-        retry_after = 0.0
         send_kws: Dict[str, Any] = {}
 
         ch_name = "DM-Channel"
@@ -2041,35 +2040,6 @@ class MusicBot(discord.Client):
                     exc_info=self.config.debug_mode,
                 )
 
-            # If we got rate-limited, retry using the retry-after api header.
-            elif e.status == 429:
-                # Note:  `e.response` could be either type:  aiohttp.ClientResponse  OR  requests.Response
-                # thankfully both share a similar enough `response.headers` member CI Dict.
-                # See docs on headers here:  https://discord.com/developers/docs/topics/rate-limits
-                try:
-                    retry_after = 0.0
-                    header_val = e.response.headers.get("RETRY-AFTER")
-                    if header_val:
-                        retry_after = float(header_val)
-                except ValueError:
-                    retry_after = 0.0
-                if retry_after:
-                    log.warning(
-                        "Rate limited send message, retrying in %s seconds.",
-                        retry_after,
-                    )
-                    try:
-                        await asyncio.sleep(retry_after)
-                    except asyncio.CancelledError:
-                        log.warning("Cancelled message retry for:  %s", content)
-                        return msg
-                    return await self.safe_send_message(dest, content)
-
-                log.error(
-                    "Rate limited send message, but cannot retry!",
-                    exc_info=self.config.debug_mode,
-                )
-
             else:
                 log.error(
                     'Failed to send message to "%(channel)s":  %(error)s',
@@ -2081,7 +2051,7 @@ class MusicBot(discord.Client):
             log.error("Failed to send due to an HTTP error.")
 
         finally:
-            if not retry_after and self.config.delete_messages and msg and delete_after:
+            if self.config.delete_messages and msg and delete_after:
                 self.create_task(self._wait_delete_msg(msg, delete_after))
 
         return msg
@@ -2114,31 +2084,10 @@ class MusicBot(discord.Client):
             )
 
         except discord.HTTPException as e:
-            if e.status == 429:
-                # Note:  `e.response` could be either type:  aiohttp.ClientResponse  OR  requests.Response
-                # thankfully both share a similar enough `response.headers` member CI Dict.
-                # See docs on headers here:  https://discord.com/developers/docs/topics/rate-limits
-                try:
-                    retry_after = 0.0
-                    header_val = e.response.headers.get("RETRY-AFTER")
-                    if header_val:
-                        retry_after = float(header_val)
-                except ValueError:
-                    retry_after = 0.0
-                if retry_after:
-                    log.warning(
-                        "Rate limited message delete, retrying in %s seconds.",
-                        retry_after,
-                    )
-                    self.create_task(self._wait_delete_msg(message, retry_after))
-                else:
-                    log.error("Rate limited message delete, but cannot retry!")
-
-            else:
-                log.warning("Failed to delete message")
-                log.noise(  # type: ignore[attr-defined]
-                    "Got HTTPException trying to delete message: %s", message
-                )
+            log.warning("Failed to delete message:  %s", e)
+            log.noise(  # type: ignore[attr-defined]
+                "Got HTTPException trying to delete message: %s", message
+            )
 
         except aiohttp.client_exceptions.ClientError:
             log.error(
@@ -2181,35 +2130,10 @@ class MusicBot(discord.Client):
                 return await self.safe_send_message(message.channel, new)
 
         except discord.HTTPException as e:
-            if e.status == 429:
-                # Note:  `e.response` could be either type:  aiohttp.ClientResponse  OR  requests.Response
-                # thankfully both share a similar enough `response.headers` member CI Dict.
-                # See docs on headers here:  https://discord.com/developers/docs/topics/rate-limits
-                try:
-                    retry_after = 0.0
-                    header_val = e.response.headers.get("RETRY-AFTER")
-                    if header_val:
-                        retry_after = float(header_val)
-                except ValueError:
-                    retry_after = 0.0
-                if retry_after:
-                    log.warning(
-                        "Rate limited edit message, retrying in %s seconds.",
-                        retry_after,
-                    )
-                    try:
-                        await asyncio.sleep(retry_after)
-                    except asyncio.CancelledError:
-                        log.warning("Cancelled message edit for:  %s", message)
-                        return None
-                    return await self.safe_edit_message(
-                        message, new, send_if_fail=send_if_fail
-                    )
-            else:
-                log.warning("Failed to edit message")
-                log.noise(  # type: ignore[attr-defined]
-                    "Got HTTPException trying to edit message %s to: %s", message, new
-                )
+            log.warning("Failed to edit message:  %s", e)
+            log.noise(  # type: ignore[attr-defined]
+                "Got HTTPException trying to edit message %s to: %s", message, new
+            )
 
         except aiohttp.client_exceptions.ClientError:
             log.error(

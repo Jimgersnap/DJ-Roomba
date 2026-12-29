@@ -205,6 +205,28 @@ class SendMessageTest(BotTestCase):
         self.assertTrue(text.startswith('Failed to send message to "music":  500'))
         self.assertIn("try later", text)
 
+    async def test_message_is_not_repeated_when_discord_is_busy(self) -> None:
+        # discord.py already waited and tried again.
+        headers = {"RETRY-AFTER": "0.001"}
+        answer = MagicMock(status=429, reason="Too Many Requests", headers=headers)
+        busy = discord.HTTPException(answer, "wait")
+        message = AsyncMock(spec=discord.Message)
+        channel = AsyncMock(spec=discord.TextChannel)
+        channel.name = "music"
+        bot = self.bot
+        del bot.safe_send_message  # type: ignore[method-assign]
+        for call, action in (
+            (channel.send, bot.safe_send_message(channel, Response("hi"))),
+            (message.edit, bot.safe_edit_message(message, Response("hi"))),
+            (message.delete, MusicBot.safe_delete_message(bot, message)),
+        ):
+            call.side_effect = [busy, None]
+            with patch("musicbot.bot.log") as log:
+                await action
+                await asyncio.sleep(0.01)
+            call.assert_awaited_once()
+            self.assertIn("429", str(log.mock_calls))
+
     async def test_edited_message_has_only_the_new_text(self) -> None:
         new = Response("new")
         cards = Response("cards", force_text=True)
