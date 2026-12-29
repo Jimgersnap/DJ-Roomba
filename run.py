@@ -371,66 +371,14 @@ def sanity_checks(args: argparse.Namespace) -> None:
 
 def req_ensure_py3() -> None:
     """
-    Verify the current running version of Python and attempt to find a
-    suitable minimum version in the system if the running version is too old.
+    Verify the current running version of Python is not too old.
     """
     log.info("Checking for Python 3.10+")
 
     if sys.version_info < (3, 10):
-        log.warning(
-            "Python 3.10+ is required. This version is %s", sys.version.split()[0]
-        )
-        log.warning("Attempting to locate Python 3.10...")
-        # Should we look for other versions than min-ver?
-
-        pycom = None
-
-        if sys.platform.startswith("win"):
-            pycom = shutil.which("py.exe")
-            if not pycom:
-                log.warning("Could not locate py.exe")
-
-            try:
-                subprocess.check_output([pycom, "-3.10", '-c "exit()"'])
-                pycom = f"{pycom} -3.10"
-            except (
-                OSError,
-                PermissionError,
-                FileNotFoundError,
-                subprocess.CalledProcessError,
-            ):
-                log.warning("Could not execute `py.exe -3.10` ")
-                pycom = None
-
-            if pycom:
-                log.info("Python 3 found.  Launching bot...")
-                os.system(f"start cmd /k {pycom} run.py")
-                sys.exit(0)
-
-        else:
-            log.info('Trying "python3.10"')
-            pycom = shutil.which("python3.10")
-            if not pycom:
-                log.warning("Could not locate python3.10 on path.")
-            else:
-                try:
-                    subprocess.check_output([pycom, '-c "exit()"'])
-                except (
-                    OSError,
-                    PermissionError,
-                    FileNotFoundError,
-                    subprocess.CalledProcessError,
-                ):
-                    pycom = None
-
-            if pycom:
-                log.info(
-                    "\nPython 3.10 found.  Re-launching bot using: %s run.py\n", pycom
-                )
-                os.execlp(pycom, pycom, "run.py")
-
         log.critical(
-            "Could not find Python 3.10 or higher.  Please run the bot using Python version 3.10 to 3.13"
+            "Python 3.10 or higher is required. This version is %s",
+            sys.version.split()[0],
         )
         bugger_off()
 

@@ -320,3 +320,13 @@ class UpdateCheckTest(unittest.TestCase):
                 self.assertEqual(self.check(), new)
                 self.git("bot", "reset", "--hard", "@{u}")
                 self.assertEqual(self.check(), "")
+
+
+class PythonVersionTest(unittest.TestCase):
+    def test_old_python_is_not_searched_for_another(self) -> None:
+        with patch("sys.version_info", (3, 9, 1)), patch(
+            "run.bugger_off", side_effect=SystemExit
+        ), patch("shutil.which", return_value=None) as which:
+            with self.assertRaises(SystemExit):
+                run.req_ensure_py3()
+        which.assert_not_called()
