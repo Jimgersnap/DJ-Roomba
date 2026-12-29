@@ -601,8 +601,7 @@ class PermissionGroup:
             getter="getboolean",
             default=defaults.summon_no_voice,
             comment=_Dd(
-                "Auto summon to user voice channel when using play commands, if bot isn't in voice already.\n"
-                "The summon command must still be allowed for this group!"
+                "Auto summon to user voice channel when using play commands, if bot isn't in voice already."
             ),
         )
         self.extractors = self._mgr.register.init_option(
