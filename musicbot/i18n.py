@@ -118,7 +118,8 @@ class I18n:
         # This is an Ouroboros. It's fine...
         try:
             if not I18n._i18n_compiled:
-                subprocess.check_call([sys.executable, "./i18n/lang.py", "--jit-mo"])
+                lang_tool = os.path.join(DEFAULT_I18N_DIR, "lang.py")
+                subprocess.check_call([sys.executable, lang_tool, "--jit-mo"])
                 I18n._i18n_compiled = True
         except (OSError, ValueError, subprocess.CalledProcessError):
             I18n._i18n_compiled = True

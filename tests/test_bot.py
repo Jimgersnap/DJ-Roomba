@@ -8,6 +8,7 @@ import io
 import os
 import pathlib
 import re
+import runpy
 import shutil
 import ssl
 import subprocess
@@ -1043,6 +1044,19 @@ class LanguageTest(BotTestCase):
                 system.name = "nt"
                 with patch("ctypes.windll", windll, create=True):
                     self.assertEqual(I18n(auto_install=False).log_langs, langs)
+
+    async def test_start_from_another_folder(self) -> None:
+        with patch("musicbot.i18n.subprocess") as subprocess_, patch.object(
+            I18n, "_i18n_compiled", False
+        ):
+            i18n = I18n(auto_install=False)
+        lang_tool = subprocess_.check_call.call_args.args[0][1]
+        self.assertEqual(pathlib.Path(lang_tool), ROOT / "i18n/lang.py")
+        self.assertEqual(i18n._locale_dir, ROOT / "i18n")
+
+        with patch("subprocess.check_output", return_value=b"") as git:
+            runpy.run_path(str(ROOT / "musicbot/constants.py"))
+        self.assertEqual({c.kwargs.get("cwd") for c in git.mock_calls}, {ROOT})
 
     async def test_answers_name_the_language_in_use(self) -> None:
         ssd = self.bot.server_data[self.guild.id]

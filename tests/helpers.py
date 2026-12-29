@@ -39,8 +39,8 @@ from musicbot.logs import setup_loggers  # noqa: E402
 
 setup_loggers()
 logging.disable(logging.CRITICAL)
-I18n._i18n_compiled = True  # the tests use the English source text.
-I18n()
+I18n._i18n_compiled = True
+I18n(pathlib.Path(_TMP.name))  # the tests use the English source text.
 
 from musicbot.aliases import Aliases  # noqa: E402, F401
 from musicbot.autoplaylist import AutoPlaylistManager  # noqa: E402, F401

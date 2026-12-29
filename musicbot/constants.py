@@ -1,5 +1,15 @@
+import pathlib
 import subprocess
 from typing import List
+
+# The folder of the bot. It may be started from another folder.
+BOT_DIR: pathlib.Path = pathlib.Path(__file__).resolve().parent.parent
+
+
+def _git(*args: str) -> str:
+    """Get the output of a git command about the folder of the bot."""
+    return subprocess.check_output(["git", *args], cwd=BOT_DIR).decode("ascii").strip()
+
 
 # VERSION is determined by asking the `git` executable about the current repository.
 # This fails if not cloned, or if git is not available for some reason.
@@ -8,24 +18,12 @@ from typing import List
 VERSION: str = ""  # pylint: disable=invalid-name
 try:
     # Get the last release tag, number of commits since, and g{commit_id} as string.
-    _VERSION_DESC = (
-        subprocess.check_output(["git", "describe", "--tags", "--always"])
-        .decode("ascii")
-        .strip()
-    )
+    _VERSION_DESC = _git("describe", "--tags", "--always")
     # Get the branch name.
-    _VERSION_BRANCH = (
-        subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"])
-        .decode("ascii")
-        .strip()
-    )
+    _VERSION_BRANCH = _git("rev-parse", "--abbrev-ref", "HEAD")
     # Check if any tracked files are modified for -modded version flag.
-    _VERSION_MOD = (  # pylint: disable=invalid-name
-        subprocess.check_output(
-            ["git", "-c", "core.fileMode=false", "status", "-suno", "--porcelain"]
-        )
-        .decode("ascii")
-        .strip()
+    _VERSION_MOD = _git(  # pylint: disable=invalid-name
+        "-c", "core.fileMode=false", "status", "-suno", "--porcelain"
     )
     if _VERSION_MOD:
         _VERSION_MOD = "-modded"  # pylint: disable=invalid-name
@@ -54,7 +52,7 @@ MUSICBOT_TOKEN_ENV_VAR: str = "MUSICBOT_TOKEN"
 # File path constants
 DEFAULT_OPTIONS_FILE: str = "config/options.ini"
 DEFAULT_PERMS_FILE: str = "config/permissions.ini"
-DEFAULT_I18N_DIR: str = "i18n/"
+DEFAULT_I18N_DIR: str = str(BOT_DIR.joinpath("i18n"))
 DEFAULT_I18N_LANG: str = "en_US"
 DEFAULT_COMMAND_ALIAS_FILE: str = "config/aliases.json"
 DEFAULT_USER_BLOCKLIST_FILE: str = "config/blocklist_users.txt"
