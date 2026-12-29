@@ -272,6 +272,11 @@ class CheckUpdatesTest(BotTestCase):
             ):
                 response: Any = await self.bot.cmd_checkupdates(None, AsyncMock())
             self.assertEqual("up-to-date" in response.description, expected)
+        with patch("asyncio.create_subprocess_exec", AsyncMock(return_value=pip)):
+            with patch("shutil.which", return_value=None):
+                response = await self.bot.cmd_checkupdates(None, AsyncMock())
+        self.assertIn("Could not check for all", response.description)
+        self.assertIn("No updates for dependencies", response.description)
 
 
 class LogTest(unittest.TestCase):

@@ -8157,8 +8157,7 @@ class MusicBot(discord.Client):
         try:
             git_bin = shutil.which("git")
             if not git_bin:
-                git_status = "Could not locate git executable."
-                raise exceptions.CommandError("Could not locate git executable.")
+                raise RuntimeError("Could not locate git executable.")
 
             loop = asyncio.get_running_loop()
             branch_name = await loop.run_in_executor(None, get_bot_branch, git_bin)
