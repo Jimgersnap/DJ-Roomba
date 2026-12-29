@@ -302,7 +302,7 @@ foreach ($command in "python", "py -3")
 {
     if (Get-Command $command.Split()[0] -ErrorAction SilentlyContinue)
     {
-        Invoke-Expression "$command -c 'import sys; exit(0 if sys.version_info >= (3, 10) else 1)'" | Out-Null
+        Invoke-Expression "$command -c 'import sys; exit(0 if sys.version_info >= (3, 11) else 1)'" | Out-Null
         if($LastExitCode -eq 0)
         {
             $PYTHON = $command
@@ -311,7 +311,7 @@ foreach ($command in "python", "py -3")
 }
 
 if (-Not $PYTHON) {
-    ErrorExit "DJ-Roomba needs Python 3.10 or newer. Install it from https://www.python.org and run this installer again."
+    ErrorExit "DJ-Roomba needs Python 3.11 or newer. Install it from https://www.python.org and run this installer again."
 }
 "Using $PYTHON to install and run MusicBot..."
 ""

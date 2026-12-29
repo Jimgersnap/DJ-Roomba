@@ -1,9 +1,9 @@
 # DJ Roomba
 
-[![Python version](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://python.org)
+[![Python version](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://python.org)
 [![GitHub license](https://img.shields.io/github/license/Jimgersnap/DJ-Roomba.svg)](LICENSE)
 
-DJ Roomba is a Discord music bot written in [Python](https://www.python.org) 3.10+, using the [discord.py](https://github.com/Rapptz/discord.py) library. It is a fork of [MusicBot](https://github.com/Just-Some-Bots/MusicBot) with additional commands, a cleaner visual style, and auto-deleting responses to keep your channels tidy. It is driven primarily by native Discord **slash commands** (`/play`, `/queue`, `/nowplaying`, and more) with argument hints and interactive buttons, while the classic prefix commands remain available as an alternative. It plays requested songs from YouTube and other supported services (including Spotify), falls back to a configurable auto playlist when the queue is empty, and includes a permission system so owners can restrict commands to specific roles or users.
+DJ Roomba is a Discord music bot written in [Python](https://www.python.org) 3.11+, using the [discord.py](https://github.com/Rapptz/discord.py) library. It is a fork of [MusicBot](https://github.com/Just-Some-Bots/MusicBot) with additional commands, a cleaner visual style, and auto-deleting responses to keep your channels tidy. It is driven primarily by native Discord **slash commands** (`/play`, `/queue`, `/nowplaying`, and more) with argument hints and interactive buttons, while the classic prefix commands remain available as an alternative. It plays requested songs from YouTube and other supported services (including Spotify), falls back to a configurable auto playlist when the queue is empty, and includes a permission system so owners can restrict commands to specific roles or users.
 
 ### Why "DJ-Roomba"?
 
@@ -15,7 +15,7 @@ The name fits this bot on two levels. Like Tom's Roomba, it quietly cleans up af
 
 ## Requirements
 
-- [Python](https://www.python.org) 3.10 or higher
+- [Python](https://www.python.org) 3.11 or higher
 - [FFmpeg](https://ffmpeg.org): must be installed and available on your system PATH
 - [deno](https://deno.com), or [Node.js](https://nodejs.org) 25 or newer: needed to play songs from YouTube
 

@@ -341,7 +341,7 @@ def sanity_checks(args: argparse.Namespace) -> None:
     """
     log.info("Starting sanity checks")
     """Required Checks"""
-    # Make sure we're on Python 3.10+
+    # Make sure we're on Python 3.11+
     req_ensure_py3()
 
     # Make sure we're in a writable env
@@ -373,11 +373,11 @@ def req_ensure_py3() -> None:
     """
     Verify the current running version of Python is not too old.
     """
-    log.info("Checking for Python 3.10+")
+    log.info("Checking for Python 3.11+")
 
-    if sys.version_info < (3, 10):
+    if sys.version_info < (3, 11):
         log.critical(
-            "Python 3.10 or higher is required. This version is %s",
+            "Python 3.11 or higher is required. This version is %s",
             sys.version.split()[0],
         )
         bugger_off()

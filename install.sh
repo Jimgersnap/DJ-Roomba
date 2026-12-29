@@ -32,7 +32,7 @@ ServiceName="musicbot"
 
 #----------------------------------------------Constants----------------------------------------------#
 # Suported versions of python using only major.minor format
-PySupported=("3.15" "3.14" "3.13" "3.12" "3.11" "3.10")
+PySupported=("3.15" "3.14" "3.13" "3.12" "3.11")
 PyBin="python3"
 # Path updated by find_python
 PyBinPath="$(command -v "$PyBin")"
@@ -173,7 +173,7 @@ function build_python() {
     fi
 
     # variables for what python source to actually build
-    PyBuildVer="3.10.14"
+    PyBuildVer="3.13.18"
     PySrcDir="Python-${PyBuildVer}"
     PySrcFile="${PySrcDir}.tgz"
     PySrcUrl="https://www.python.org/ftp/python/${PyBuildVer}/${PySrcFile}"
@@ -256,8 +256,8 @@ function find_python() {
 
         # Major version must be 3+
         if [[ $PY_VER_MAJOR -ge 3 ]]; then
-            # if 3.10+ it should work.
-            if [[ $PY_VER_MINOR -ge 10 ]]; then
+            # if 3.11+ it should work.
+            if [[ $PY_VER_MINOR -ge 11 ]]; then
                 PyBinPath="$(which "$PyBinTest")"
                 PyBin="$PyBinTest"
                 debug "Selected: $PyBinTest  @  $PyBinPath"
@@ -351,7 +351,7 @@ function clone_branch_selection() {
 }
 
 function install_packages() {
-    find_python || exit_err "Fatal:  DJ-Roomba needs Python 3.10 or newer."
+    find_python || exit_err "Fatal:  DJ-Roomba needs Python 3.11 or newer."
     # update pip first
     $PyBin -m pip install --upgrade pip
     $PyBin -m pip install --upgrade -r requirements.txt || exit_err "Fatal:  Could not install the Python packages for DJ-Roomba."
@@ -947,14 +947,19 @@ case $DISTRO_NAME in
 *"Pop!_OS"* )
     case $DISTRO_NAME in
 
-    # Tested working 22.04  @  2026/02/04
+    # 22.04 was not tested since it builds Python.
     *"Pop!_OS 22.04"*)
         if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
             $SUDO_BIN apt-get update -y
             $SUDO_BIN apt-get upgrade -y
+            # 22.04 needs to build a newer version from source.
             $SUDO_BIN apt-get install build-essential software-properties-common \
-                unzip curl git ffmpeg libopus-dev libffi-dev libsodium-dev \
-                python3-pip python3-dev jq -y
+                libopus-dev libffi-dev libsodium-dev libssl-dev \
+                zlib1g-dev libncurses5-dev libgdbm-dev libnss3-dev \
+                libreadline-dev libsqlite3-dev libbz2-dev \
+                unzip curl git jq ffmpeg -y
+
+            build_python
         fi
 
         if [ "$INSTALL_BOT_BITS" == "1" ] ; then
@@ -989,11 +994,13 @@ case $DISTRO_NAME in
 *"Ubuntu"* )
     # Some cases only use major version number to allow for both .04 and .10 minor versions.
     case $DISTRO_NAME in
-    *"Ubuntu 18.04"*)  #  Tested working 18.04 @ 2024/03/29
+    # Tested working 18.04 @ 2024/03/29
+    # 20.04 and 22.04 were not tested since they build Python too.
+    *"Ubuntu 18.04"*|*"Ubuntu 20"*|*"Ubuntu 22"*)
         if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
             $SUDO_BIN apt-get update -y
             $SUDO_BIN apt-get upgrade -y
-            # 18.04 needs to build a newer version from source.
+            # These need to build a newer version from source.
             $SUDO_BIN apt-get install build-essential software-properties-common \
                 libopus-dev libffi-dev libsodium-dev libssl-dev \
                 zlib1g-dev libncurses5-dev libgdbm-dev libnss3-dev \
@@ -1001,24 +1008,6 @@ case $DISTRO_NAME in
                 unzip curl git jq ffmpeg -y
             
             build_python
-        fi
-
-        if [ "$INSTALL_BOT_BITS" == "1" ] ; then
-            pull_musicbot_git
-            install_deno
-        fi
-        ;;
-
-    # Tested working:
-    # 20.04  @  2024/03/28
-    # 22.04  @  2026/02/04
-    *"Ubuntu 20"*|*"Ubuntu 22"*)
-        if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
-            $SUDO_BIN apt-get update -y
-            $SUDO_BIN apt-get upgrade -y
-            $SUDO_BIN apt-get install build-essential software-properties-common \
-                unzip curl git ffmpeg libopus-dev libffi-dev libsodium-dev \
-                python3-pip python3-dev jq -y
         fi
 
         if [ "$INSTALL_BOT_BITS" == "1" ] ; then

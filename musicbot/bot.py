@@ -271,11 +271,7 @@ class MusicBot(discord.Client):
             log.error("Loop is closed, cannot create task for: %r", coro)
             return
 
-        # context was not added until python 3.11
-        if sys.version_info >= (3, 11):
-            t = self.loop.create_task(coro, name=name, context=ctx)
-        else:  # assume 3.9+
-            t = self.loop.create_task(coro, name=name)
+        t = self.loop.create_task(coro, name=name, context=ctx)
         self.task_pool.add(t)
 
         def discard_task(task: asyncio.Task[Any]) -> None:

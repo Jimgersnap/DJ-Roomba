@@ -152,6 +152,23 @@ class InstallScriptTest(unittest.TestCase):
             result = subprocess.run([BASH, "-c", code], check=False)
             self.assertEqual(result.returncode == 0, allowed, name)
 
+    def test_too_old_python_is_not_used(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            python = pathlib.Path(tmp) / "python3"
+            for minor, expected in ((10, "none"), (11, "python3")):
+                python.write_text(f"#!{BASH}\necho 3 {minor} 1\n")
+                python.chmod(0o755)
+                code = f"""
+                    debug() {{ :; }}
+                    PySupported=()
+                    PATH="{tmp}:/usr/bin"
+                    command() {{ [ "$2" == python3 ]; }}
+                    {self.function("find_python")}
+                    find_python && echo "$PyBin" || echo none
+                """
+                output = subprocess.check_output([BASH, "-c", code], text=True)
+                self.assertEqual(output.strip(), expected)
+
     def test_missing_packages_stop_the_install(self) -> None:
         for python, pip, expected in (
             ("true", "true", "went on"),
