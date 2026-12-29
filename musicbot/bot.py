@@ -6400,27 +6400,22 @@ class MusicBot(discord.Client):
 
         # sub commands beyond here need 2 leftover_args
         if option in ["help", "show", "save", "set", "reset"]:
-            largs = len(leftover_args)
-            if (
-                self.config.register.resolver_available
-                and largs != 0
-                and ((option == "set" and largs < 3) or largs < 2)
-            ):
+            if leftover_args and leftover_args[0] not in self.config.register.sections:
                 # assume that section is omitted.
                 possible_sections = self.config.register.get_sections_from_option(
                     leftover_args[0]
                 )
-                if len(possible_sections) == 0:
-                    raise exceptions.CommandError(
-                        "Could not resolve section name from option name. Please provide a valid section and option name.",
-                    )
                 if len(possible_sections) > 1:
                     raise exceptions.CommandError(
                         "The option given is ambiguous, please provide a section name.",
                     )
+                if not possible_sections and len(leftover_args) < 2:
+                    raise exceptions.CommandError(
+                        "Could not resolve section name from option name. Please provide a valid section and option name.",
+                    )
                 # adjust the command arguments to include the resolved section.
-                leftover_args = [list(possible_sections)[0]] + leftover_args
-            elif largs < 2 or (option == "set" and largs < 3):
+                leftover_args = [*possible_sections, *leftover_args]
+            if len(leftover_args) < 2:
                 raise exceptions.CommandError(
                     "You must provide a section name and option name for this command.",
                 )

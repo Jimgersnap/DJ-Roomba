@@ -1811,11 +1811,6 @@ class ConfigOptionRegistry:
         """Non-settable option list."""
         return self._option_list
 
-    @property
-    def resolver_available(self) -> bool:
-        """Status of option name-to-section resolver. If False, resolving cannot be used."""
-        return self._has_resolver
-
     def update_missing_config(self) -> None:
         """
         Checks over the ini file for options missing from the file.

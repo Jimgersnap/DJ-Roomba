@@ -512,6 +512,28 @@ class SettingsTest(BotTestCase):
                 response = await self.bot.cmd_config(None, sub, [section, name, *args])
                 self.assertEqual("restart" in response.description, expected)
 
+    async def test_config_without_the_section(self) -> None:
+        register = self.bot.config.register
+        options = {o.option for o in register.option_list}
+        self.assertFalse(options & register.sections)
+        for text, attribute, value in (
+            ("StatusMessage hello", "status_message", "hello"),
+            ("StatusMessage hello big world", "status_message", "hello big world"),
+            ("MusicBot StatusMessage a b", "status_message", "a b"),
+            ("AutojoinChannels 111 222", "autojoin_channels", {111, 222}),
+        ):
+            await self.bot.cmd_config(None, "set", text.split())
+            self.assertEqual(getattr(self.bot.config, attribute), value)
+        for text, error in (
+            ("Playbak DefaultSpeed 2", "not available"),
+            ("DefaultSped", "Could not resolve"),
+            ("Playback", "must provide a section"),
+            ("", "must provide a section"),
+            ("StatusMessage", "must provide a section, option, and value"),
+        ):
+            with self.assertRaisesRegex(exceptions.CommandError, error):
+                await self.bot.cmd_config(None, "set", text.split())
+
     async def test_show_config_values(self) -> None:
         self.bot.config.autojoin_channels = {7}
         for section, option, value in (
