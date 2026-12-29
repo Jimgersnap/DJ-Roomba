@@ -29,6 +29,7 @@ from musicbot import exceptions, write_path
 from musicbot.constants import DEFAULT_LOGS_ROTATE_FORMAT, DISCORD_MSG_CHAR_LIMIT
 from musicbot.constructs import Response
 from musicbot.logs import rotate_log_files
+from musicbot.utils import format_size_from_bytes
 
 from .helpers import (
     ROOT,
@@ -1724,6 +1725,7 @@ class CacheLimitTest(BotTestCase):
         config.save_videos = True
         cache.cache_path.mkdir(parents=True, exist_ok=True)
         self.addCleanup(shutil.rmtree, cache.cache_path)
+        self.assertEqual(format_size_from_bytes(2 * 1024**5), "2048.000 TiB")
         old, new = [cache.cache_path / f"{name}.webm" for name in ("old", "new")]
         for size_limit, days, left in (
             (0, 0, [new, old]),

@@ -343,7 +343,7 @@ def format_size_from_bytes(size_bytes: int) -> str:
     power = 1024
     size = float(size_bytes)
     i = 0
-    while size > power:
+    while size > power and i < 4:
         size /= power
         i += 1
     return f"{size:.3f} {suffix[i]}B"
