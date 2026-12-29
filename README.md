@@ -55,6 +55,8 @@ Stop the bot, then run `./update.sh` on Linux/macOS or `update.bat` on Windows. 
 
 **Version 2.1.0 or older:** check `config/permissions.ini` after the update. If `CommandBlacklist` below `[Default]` is empty, everyone can use admin commands like `shutdown`. Replace that line with the one from [`config/example_permissions.ini`](./config/example_permissions.ini). Groups without a `CommandBlacklist` line, like the old `[MusicMaster]`, can no longer use admin commands. If a group may use them, add an empty line `CommandBlacklist =` to it.
 
+**Python 3.10 or older:** the bot needs Python 3.11 now. After the update, install a newer Python (Windows: from [python.org](https://www.python.org); Ubuntu 20 and 22, Pop!_OS 22.04: run `./install.sh --sys-only`), and then update the bot once more.
+
 ## Tests
 
 ```
