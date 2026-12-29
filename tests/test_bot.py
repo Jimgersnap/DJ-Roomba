@@ -100,6 +100,7 @@ class OnMessageTest(BotTestCase):
         for text, words in (
             ("https://example.com", ["https://example.com"]),
             ("a  b", ["a", "b"]),
+            ("\na\nb", ["a", "b"]),
             ("file://my  song.mp3", ["file://my", "", "song.mp3"]),
         ):
             await self.ran(f"{prefix}play  {text}")
@@ -113,6 +114,8 @@ class OnMessageTest(BotTestCase):
             self.assertFalse(await self.ran("xshuffle"))
             self.assertFalse(await self.ran("shuffle"))
             self.assertEqual(await self.ran("<@99> shuffle"), mentions)
+            self.assertEqual(await self.ran("<@99>\nshuffle\nx"), mentions)
+        self.assertTrue(await self.ran(f"{prefix}shuffle\nx"))
 
     async def test_blocked_user(self) -> None:
         config = self.bot.config

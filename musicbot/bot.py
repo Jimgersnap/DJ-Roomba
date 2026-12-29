@@ -8539,9 +8539,9 @@ class MusicBot(discord.Client):
         if self.config.commands_via_mention and message_content.startswith(
             self_mention
         ):
-            # replace the space often included after mentions.
-            message_content = message_content.replace(
-                f"{self_mention} ", self_mention, 1
+            # remove the space often included after mentions.
+            message_content = (
+                self_mention + message_content[len(self_mention) :].lstrip()
             )
             command_prefix = self_mention
 
@@ -8553,8 +8553,9 @@ class MusicBot(discord.Client):
             message_content = message_content.replace(invalid_prefix, command_prefix, 1)
 
         # Extract the command name and args from the message content.
-        command, *args = message_content.split(" ")
+        command, *text = re.split(r"\s+", message_content, maxsplit=1)
         command = command[len(command_prefix) :].lower().strip()
+        args = text[0].split(" ") if text else []
 
         # Check if the incomming command is a "natural" command.
         handler = getattr(self, "cmd_" + command, None)
@@ -8580,7 +8581,7 @@ class MusicBot(discord.Client):
             words, *file = re.split(
                 r"(?:^| )(?=file://)", " ".join(args), maxsplit=1, flags=re.IGNORECASE
             )
-            args = [word for word in words.split(" ") if word]
+            args = words.split()
             if file:
                 args += file[0].split(" ")
 
