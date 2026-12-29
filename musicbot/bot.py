@@ -6353,6 +6353,11 @@ class MusicBot(discord.Client):
                     fmt_args={"raw_error": e},
                 ) from e
 
+        # names can be typed in lower case.
+        for section in self.config.register.sections:
+            if leftover_args and leftover_args[0].lower() == section.lower():
+                leftover_args[0] = section
+
         # sub commands beyond here need 2 leftover_args
         if option in ["help", "show", "save", "set", "reset"]:
             if leftover_args and leftover_args[0] not in self.config.register.sections:

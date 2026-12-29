@@ -1843,7 +1843,8 @@ class ConfigOptionRegistry:
         :return:  A set containing one or more section names, or an empty set if no option exists.
         """
         if self._has_resolver:
-            return set(o.section for o in self._option_list if o.option == option_name)
+            name = option_name.lower()
+            return set(o.section for o in self._option_list if o.option.lower() == name)
         return set()
 
     def get_updated_options(self) -> List[ConfigOption]:
@@ -1876,9 +1877,10 @@ class ConfigOptionRegistry:
     def get_config_option(self, section: str, option: str) -> Optional[ConfigOption]:
         """
         Gets the config option if it exists, or returns None
+        The name of the option can be typed in lower case.
         """
         for opt in self._option_list:
-            if opt.section == section and opt.option == option:
+            if opt.section == section and opt.option.lower() == option.lower():
                 return opt
         return None
 

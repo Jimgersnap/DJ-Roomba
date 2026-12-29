@@ -634,6 +634,9 @@ class SettingsTest(BotTestCase):
             + self.bot.permissions.register.option_list
         ):
             self.assertNotIn("%(", option.comment, str(option))
+        for names in (["files", "logsmaxkept"], ["LOGSMAXKEPT"]):
+            response = await self.bot.cmd_config(None, "show", names)
+            self.assertIn("[Files] > LogsMaxKept", response.description)
         response = await self.bot.cmd_config(None, "help", ["Files", "LogsMaxKept"])
         self.assertIn("number is 100.", response.description)
 
