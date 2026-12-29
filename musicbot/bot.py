@@ -253,7 +253,9 @@ class MusicBot(discord.Client):
         intents = discord.Intents.all()
         intents.typing = False
         intents.presences = False
-        super().__init__(intents=intents)
+        # texts like song titles must not notify everyone.
+        mentions = discord.AllowedMentions(everyone=False, roles=False)
+        super().__init__(intents=intents, allowed_mentions=mentions)
 
         from musicbot.slash import GatedCommandTree, setup as slash_setup
 

@@ -272,6 +272,22 @@ class SendMessageTest(BotTestCase):
             call.assert_awaited_once()
             self.assertIn("429", str(log.mock_calls))
 
+    async def test_song_titles_do_not_notify_everyone(self) -> None:
+        bot: Any = self.bot
+        del bot.safe_send_message
+        bot.config.embeds = False
+        state = bot._connection
+        gone = discord.NotFound(MagicMock(status=404, reason="gone"), "gone")
+        data: Any = {"id": "5", "name": "c", "type": 0, "position": 0}
+        channel = discord.TextChannel(state=state, guild=self.guild, data=data)
+        with patch.object(
+            state.http, "send_message", AsyncMock(side_effect=gone)
+        ) as send:
+            await bot.safe_send_message(channel, Response("Added @everyone <@&7>"))
+        payload = send.await_args.kwargs["params"].payload
+        self.assertIn("@everyone <@&7>", payload["content"])
+        self.assertEqual(payload["allowed_mentions"]["parse"], ["users"])
+
     async def test_edited_message_has_only_the_new_text(self) -> None:
         new = Response("new")
         cards = Response("cards", force_text=True)
