@@ -17,6 +17,7 @@ from discord import FFmpegPCMAudio
 from musicbot import exceptions
 from musicbot.constants import (
     DATA_GUILD_FILE_QUEUE,
+    EMOJI_CHECK_MARK_BUTTON,
     EMOJI_NEXT_ICON,
     EMOJI_PREV_ICON,
 )
@@ -33,7 +34,7 @@ from musicbot.player import (
 )
 from musicbot.playlist import Playlist
 
-from .helpers import BotTestCase, make_entry, make_info, make_member
+from .helpers import BotTestCase, FakeTyping, make_entry, make_info, make_member
 
 
 class PlaybackEndTest(BotTestCase):
@@ -1054,6 +1055,36 @@ class SaveQueueTest(BotTestCase):
 
 
 class AddSongTest(BotTestCase):
+    async def test_playlist_of_a_video_link_is_shuffled(self) -> None:
+        player = self.make_player("now")
+        entries = [make_info(name).data for name in "ABC"]
+        playlist = make_info(
+            "list", _type="playlist", entries=entries, playlist_count=3
+        )
+
+        async def extract(url: str, **_kwargs: Any) -> Any:
+            return playlist if "playlist?" in url else make_info("video")
+
+        bot: Any = self.bot
+        bot.downloader.extract_info = extract
+        bot._wait_for_click = AsyncMock(return_value=EMOJI_CHECK_MARK_BUTTON)
+        with patch("random.shuffle", list.reverse):
+            await bot.cmd_shuffleplay(
+                None,
+                MagicMock(),
+                player,
+                MagicMock(typing=FakeTyping),
+                self.guild,
+                self.owner,
+                bot.permissions.for_user(self.owner),
+                [],
+                "https://www.youtube.com/watch?v=abcdefghijk&list=PLabcdefgh",
+            )
+            for _ in range(100):
+                await asyncio.sleep(0)
+        songs = [title for title in self.queue_of(player) if title != "video"]
+        self.assertEqual(songs, ["C", "B", "A"])
+
     async def test_fair_order_keeps_songs_without_an_author(self) -> None:
         player = self.make_player("now", "A", "B")
         left = make_entry("left", self.user)

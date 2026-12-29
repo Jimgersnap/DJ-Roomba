@@ -4577,6 +4577,7 @@ class MusicBot(discord.Client):
         leftover_args: List[str],
         song_url: str,
         head: bool,
+        shuffle_entries: bool,
     ) -> None:
         """
         Helper function to check for playlist IDs embedded in video links.
@@ -4623,6 +4624,7 @@ class MusicBot(discord.Client):
                         leftover_args,
                         next_url,
                         head,
+                        shuffle_entries=shuffle_entries,
                         ignore_video_id=ignore_vid,
                     )
                     await self.safe_delete_message(msg)
@@ -4713,6 +4715,7 @@ class MusicBot(discord.Client):
                 leftover_args,
                 song_url,
                 head,
+                shuffle_entries,
             )
 
         # correctly format non-URL input as search or local file input
