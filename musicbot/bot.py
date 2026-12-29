@@ -40,7 +40,7 @@ from update import check_bot_updates, get_bot_branch
 
 from . import downloader, exceptions, write_path
 from .aliases import Aliases, AliasesDefault
-from .autoplaylist import AutoPlaylistManager
+from .autoplaylist import AutoPlaylist, AutoPlaylistManager
 from .config import STARTUP_OPTIONS, Config, ConfigDefaults
 from .constants import (
     DATA_FILE_SERVERS,
@@ -3754,6 +3754,14 @@ class MusicBot(discord.Client):
                 )
             return name
 
+        def _remove_from_players(pl: AutoPlaylist, url: str = "") -> None:
+            """Remove `url`, or all songs, from the copies that the players have."""
+            for guild_id, player in self.players.items():
+                if self.server_data[guild_id].autoplaylist is pl:
+                    player.autoplaylist = [
+                        u for u in player.autoplaylist if url and u != url
+                    ]
+
         if option in ["+", "add"] and opt_url.lower() == "all":
             if not _player or not _player.playlist.entries:
                 raise exceptions.CommandError(
@@ -3802,6 +3810,7 @@ class MusicBot(discord.Client):
                     ),
                     delete_from_ap=True,
                 )
+                _remove_from_players(self.server_data[guild.id].autoplaylist, url)
                 return Response(
                     _D("Removed `%(url)s` from the autoplaylist.", ssd_) % {"url": url},
                 )
@@ -3874,6 +3883,7 @@ class MusicBot(discord.Client):
             plname = _get_playlist_name()
             pl = self.playlist_mgr.get_playlist(plname)
             await pl.clear_all_tracks(f"Playlist was cleared by user: {author}")
+            _remove_from_players(pl)
             return Response(
                 _D("The playlist `%(playlist)s` has been cleared.", ssd_)
                 % {"playlist": plname}

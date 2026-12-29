@@ -2031,6 +2031,30 @@ class AutoPlaylistTest(BotTestCase):
         await playlist.add_track("song3")
         self.assertEqual(file.read_bytes(), b"\xfcber\n")
 
+    async def test_removed_songs_do_not_play_again(self) -> None:
+        file = pathlib.Path("config/playlists/shared.txt")
+        file.parent.mkdir(exist_ok=True)
+        file.write_text("song1\nsong2\nsong3\n", encoding="utf8")
+        playlist = self.bot.playlist_mgr.get_playlist("shared.txt")
+        await playlist.load()
+        players = []
+        for guild_id in (11, 12, 10):  # the first one has another playlist.
+            self.guild.id = guild_id
+            players.append(self.make_player())
+            players[-1].autoplaylist = ["song2", "song3"]
+            if guild_id != 11:
+                self.bot.server_data[guild_id].autoplaylist = playlist
+
+        async def run(option: str, url: str) -> List[List[str]]:
+            await self.bot.cmd_autoplaylist(
+                None, self.guild, self.owner, *[None] * 3, option=option, opt_url=url
+            )
+            return [p.autoplaylist for p in players]
+
+        both = ["song2", "song3"]
+        self.assertEqual(await run("remove", "song2"), [both, ["song3"], ["song3"]])
+        self.assertEqual(await run("clear", "shared"), [both, [], []])
+
     async def test_songs_are_removed_without_the_log_file(self) -> None:
         file = pathlib.Path("config/playlists/no_log.txt")
         file.parent.mkdir(exist_ok=True)
