@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-371-g64d8a2a\n"
+"Project-Id-Version: v2.1.0-375-gaeea98b\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-05-02 07:00-0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -104,35 +104,35 @@ msgid "Adding new URL to playlist, %(playlist)s: %(track)s"
 msgstr "%(track)s :%(playlist)s ,tsilyalp ot LRU wen gniddA"
 
 #. Used by: error
-#: musicbot/bot.py:275
+#: musicbot/bot.py:277
 #, python-format
 msgid "Loop is closed, cannot create task for: %r"
 msgstr "%r :rof ksat etaerc tonnac ,desolc si pooL"
 
 #. Used by: exception
-#: musicbot/bot.py:290
+#: musicbot/bot.py:292
 #, python-format
 msgid "Unhandled exception for task:  %r"
 msgstr "%r  :ksat rof noitpecxe deldnahnU"
 
 #. Used by: error
-#: musicbot/bot.py:294
+#: musicbot/bot.py:296
 #, python-format
 msgid "Unhandled exception for task:  %(task)r  --  %(raw_error)s"
 msgstr "%(raw_error)s  --  %(task)r  :ksat rof noitpecxe deldnahnU"
 
 #. Used by: warning
-#: musicbot/bot.py:334
+#: musicbot/bot.py:336
 msgid "Spotify did not provide us with a token. Disabling."
 msgstr ".gnilbasiD .nekot a htiw su edivorp ton did yfitopS"
 
 #. Used by: info
-#: musicbot/bot.py:338
+#: musicbot/bot.py:340
 msgid "Authenticated with Spotify successfully using client ID and secret."
 msgstr ".terces dna DI tneilc gnisu yllufsseccus yfitopS htiw detacitnehtuA"
 
 #. Used by: warning
-#: musicbot/bot.py:342
+#: musicbot/bot.py:344
 #, python-format
 msgid ""
 "Could not start Spotify client. Is your client ID and secret correct? "
@@ -142,7 +142,7 @@ msgstr ""
 " ruoy sI .tneilc yfitopS trats ton dluoC"
 
 #. Used by: warning
-#: musicbot/bot.py:349
+#: musicbot/bot.py:351
 msgid ""
 "Your config does not have Spotify app credentials. Spotify support will not "
 "be available."
@@ -151,42 +151,42 @@ msgstr ""
 "seod gifnoc ruoY"
 
 #. Used by: info
-#: musicbot/bot.py:353
+#: musicbot/bot.py:355
 msgid "Initialized, now connecting to discord."
 msgstr ".drocsid ot gnitcennoc won ,dezilaitinI"
 
 #. Used by: debug
-#: musicbot/bot.py:364
+#: musicbot/bot.py:366
 msgid "Network ping test is disabled via config."
 msgstr ".gifnoc aiv delbasid si tset gnip krowteN"
 
 #. Used by: noise
-#: musicbot/bot.py:368
+#: musicbot/bot.py:370
 msgid "Network ping test is closing down."
 msgstr ".nwod gnisolc si tset gnip krowteN"
 
 #. Used by: warning
-#: musicbot/bot.py:379
+#: musicbot/bot.py:381
 msgid "Could not resolve ping target."
 msgstr ".tegrat gnip evloser ton dluoC"
 
 #. Used by: noise
-#: musicbot/bot.py:409
+#: musicbot/bot.py:411
 msgid "Network ping test cancelled."
 msgstr ".dellecnac tset gnip krowteN"
 
 #. Used by: warning
-#: musicbot/bot.py:423
+#: musicbot/bot.py:425
 msgid "Network testing via HTTP does not have a session to borrow."
 msgstr ".worrob ot noisses a evah ton seod PTTH aiv gnitset krowteN"
 
 #. Used by: warning
-#: musicbot/bot.py:448
+#: musicbot/bot.py:450
 msgid "Could not locate `ping` executable in your environment."
 msgstr ".tnemnorivne ruoy ni elbatucexe `gnip` etacol ton dluoC"
 
 #. Used by: noise
-#: musicbot/bot.py:538
+#: musicbot/bot.py:540
 #, python-format
 msgid ""
 "Looking for owner in guild: %(guild)s (required voice: %(required)s) and "
@@ -196,109 +196,104 @@ msgstr ""
 " rof gnikooL"
 
 #. Used by: info
-#: musicbot/bot.py:579
+#: musicbot/bot.py:581
 msgid "Checking for channels to auto-join or resume..."
 msgstr "...emuser ro nioj-otua ot slennahc rof gnikcehC"
 
 #. Used by: warning
-#: musicbot/bot.py:587
+#: musicbot/bot.py:589
 #, python-format
 msgid "Guild not available, cannot auto join:  %(id)s/%(name)s"
 msgstr "%(name)s/%(id)s  :nioj otua tonnac ,elbaliava ton dliuG"
 
 #. Used by: info
-#: musicbot/bot.py:606
+#: musicbot/bot.py:608
 #, python-format
 msgid "Found resumable voice channel:  %(channel)s  in guild:  %(guild)s"
 msgstr "%(guild)s  :dliug ni  %(channel)s  :lennahc eciov elbamuser dnuoF"
 
 #. Used by: info
-#: musicbot/bot.py:613
+#: musicbot/bot.py:615
 #, python-format
 msgid "Will try resuming voice session instead of Auto-Joining channel:  %s"
 msgstr "%s  :lennahc gninioJ-otuA fo daetsni noisses eciov gnimuser yrt lliW"
 
 #. Used by: info
-#: musicbot/bot.py:630
+#: musicbot/bot.py:632
 #, python-format
 msgid "Found owner in voice channel:  %s"
 msgstr "%s  :lennahc eciov ni renwo dnuoF"
 
 #. Used by: info
-#: musicbot/bot.py:635
+#: musicbot/bot.py:637
 #, python-format
 msgid "Ignoring resumable channel, AutoSummon to owner in channel:  %s"
 msgstr "%s  :lennahc ni renwo ot nommuSotuA ,lennahc elbamuser gnirongI"
 
 #. Used by: info
-#: musicbot/bot.py:640
+#: musicbot/bot.py:642
 #, python-format
 msgid "Ignoring Auto-Join channel, AutoSummon to owner in channel:  %s"
 msgstr "%s  :lennahc ni renwo ot nommuSotuA ,lennahc nioJ-otuA gnirongI"
 
 #. Used by: info
-#: musicbot/bot.py:652
+#: musicbot/bot.py:654
 #, python-format
 msgid "Already connected to channel:  %(channel)s  in guild:  %(guild)s"
 msgstr "%(guild)s  :dliug ni  %(channel)s  :lennahc ot detcennoc ydaerlA"
 
 #. Used by: info
-#: musicbot/bot.py:661
+#: musicbot/bot.py:663
 #, python-format
 msgid "Attempting to join channel:  %(channel)s  in guild:  %(guild)s"
 msgstr "%(guild)s  :dliug ni  %(channel)s  :lennahc nioj ot gnitpmettA"
 
 #. Used by: info
-#: musicbot/bot.py:670
+#: musicbot/bot.py:672
 msgid "Discarding MusicPlayer and making a new one..."
 msgstr "...eno wen a gnikam dna reyalPcisuM gnidracsiD"
 
 #. Used by: warning
-#: musicbot/bot.py:696
+#: musicbot/bot.py:698
 #, python-format
 msgid "Not joining %(guild)s/%(channel)s, it isn't a supported voice channel."
 msgstr ""
 ".lennahc eciov detroppus a t'nsi ti ,%(channel)s/%(guild)s gninioj toN"
 
 #. Used by: info
-#: musicbot/bot.py:699
+#: musicbot/bot.py:701
 msgid "Finished joining configured channels."
 msgstr ".slennahc derugifnoc gninioj dehsiniF"
 
 #. Used by: CommandError
-#: musicbot/bot.py:750
+#: musicbot/bot.py:752
 msgid "Member is not voice-enabled and cannot use this command."
 msgstr ".dnammoc siht esu tonnac dna delbane-eciov ton si rebmeM"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:758
+#: musicbot/bot.py:760
 msgid "You cannot use this command when not in the voice channel."
 msgstr ".lennahc eciov eht ni ton nehw dnammoc siht esu tonnac uoY"
 
 #. Used by: debug
-#: musicbot/bot.py:772
+#: musicbot/bot.py:774
 msgid "Getting bot Application Info."
 msgstr ".ofnI noitacilppA tob gnitteG"
 
 #. Used by: voicedebug
-#: musicbot/bot.py:828
+#: musicbot/bot.py:830
 #, python-format
 msgid "Reusing bots VoiceClient from guild:  %s"
 msgstr "%s  :dliug morf tneilCecioV stob gnisueR"
 
 #. Used by: voicedebug
-#: musicbot/bot.py:833
+#: musicbot/bot.py:835
 #, python-format
 msgid "Forcing disconnect on stale VoiceClient in guild:  %s"
 msgstr "%s  :dliug ni tneilCecioV elats no tcennocsid gnicroF"
 
 #. Used by: warning
-#: musicbot/bot.py:839
-msgid "Disconnect failed or was cancelled?"
-msgstr "?dellecnac saw ro deliaf tcennocsiD"
-
-#. Used by: warning
-#: musicbot/bot.py:856
+#: musicbot/bot.py:854
 #, python-format
 msgid ""
 "Retrying connection after a timeout error (%(attempt)s) while trying to "
@@ -308,24 +303,23 @@ msgstr ""
 " noitcennoc gniyrteR"
 
 #. Used by: info
-#: musicbot/bot.py:940
+#: musicbot/bot.py:947
 #, python-format
 msgid "Disconnecting a MusicPlayer in guild:  %s"
 msgstr "%s  :dliug ni reyalPcisuM a gnitcennocsiD"
 
 #. Used by: debug
-#: musicbot/bot.py:954
+#: musicbot/bot.py:961
 msgid "Disconnecting VoiceClient before we kill the MusicPlayer."
 msgstr ".reyalPcisuM eht llik ew erofeb tneilCecioV gnitcennocsiD"
 
 #. Used by: warning
-#: musicbot/bot.py:918 musicbot/bot.py:930 musicbot/bot.py:962
-#: musicbot/bot.py:989
+#: musicbot/bot.py:905 musicbot/bot.py:932
 msgid "The disconnect failed or was cancelled."
 msgstr ".dellecnac saw ro deliaf tcennocsid ehT"
 
 #. Used by: debug
-#: musicbot/bot.py:922
+#: musicbot/bot.py:936
 #, python-format
 msgid "Disconnecting a rogue VoiceClient in guild:  %s"
 msgstr "%s  :dliug ni tneilCecioV eugor a gnitcennocsiD"
@@ -336,19 +330,19 @@ msgid "Disconnecting a non-guild VoiceClient..."
 msgstr "...tneilCecioV dliug-non a gnitcennocsiD"
 
 #. Used by: warning
-#: musicbot/bot.py:1002
+#: musicbot/bot.py:996
 #, python-format
 msgid "We still have a MusicPlayer ref in guild (%(guild_id)s):  %(player)r"
 msgstr "%(player)r  :)%(guild_id)s( dliug ni fer reyalPcisuM a evah llits eW"
 
 #. Used by: voicedebug
-#: musicbot/bot.py:1015
+#: musicbot/bot.py:1009
 #, python-format
 msgid "Guild (%(guild)s) wants a player, optional:  %(player)r"
 msgstr "%(player)r  :lanoitpo ,reyalp a stnaw )%(guild)s( dliuG"
 
 #. Used by: error
-#: musicbot/bot.py:1022
+#: musicbot/bot.py:1016
 msgid ""
 "[BUG] MusicPlayer is missing a VoiceClient somehow.  You should probably "
 "restart the bot."
@@ -357,24 +351,24 @@ msgstr ""
 "reyalPcisuM ]GUB["
 
 #. Used by: warning
-#: musicbot/bot.py:1027
+#: musicbot/bot.py:1021
 msgid "MusicPlayer has a VoiceClient that is not connected."
 msgstr ".detcennoc ton si taht tneilCecioV a sah reyalPcisuM"
 
 #. Used by: noise
-#: musicbot/bot.py:1028
+#: musicbot/bot.py:1022
 #, python-format
 msgid "MusicPlayer obj:  %r"
 msgstr "%r  :jbo reyalPcisuM"
 
 #. Used by: noise
-#: musicbot/bot.py:1029
+#: musicbot/bot.py:1023
 #, python-format
 msgid "VoiceClient obj:  %r"
 msgstr "%r  :jbo tneilCecioV"
 
 #. Used by: voicedebug
-#: musicbot/bot.py:1049
+#: musicbot/bot.py:1043
 #, python-format
 msgid ""
 "Getting a MusicPlayer for guild:  %(guild)s  In Channel:  %(channel)s  "
@@ -384,7 +378,7 @@ msgstr ""
 "%(guild)s  :dliug rof reyalPcisuM a gnitteG"
 
 #. Used by: voicedebug
-#: musicbot/bot.py:1066
+#: musicbot/bot.py:1060
 #, python-format
 msgid ""
 "Created player via deserialization for guild %(guild_id)s with %(number)s "
@@ -394,7 +388,7 @@ msgstr ""
 "detaerC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:1075
+#: musicbot/bot.py:1069
 msgid ""
 "The bot is not in a voice channel.\n"
 "Use the summon command to bring the bot to your voice channel."
@@ -403,79 +397,79 @@ msgstr ""
 ".lennahc eciov a ni ton si tob ehT"
 
 #. Used by: MusicbotException
-#: musicbot/bot.py:1087
+#: musicbot/bot.py:1081
 msgid "Something is wrong, we didn't get the VoiceClient."
 msgstr ".tneilCecioV eht teg t'ndid ew ,gnorw si gnihtemoS"
 
 #. Used by: debug
-#: musicbot/bot.py:1248
+#: musicbot/bot.py:1242
 msgid "Running on_player_play"
 msgstr "yalp_reyalp_no gninnuR"
 
 #. Used by: debug
-#: musicbot/bot.py:1270
+#: musicbot/bot.py:1264
 #, python-format
 msgid "Setting URL history guild %(guild_id)s == %(url)s"
 msgstr "%(url)s == %(guild_id)s dliug yrotsih LRU gnitteS"
 
 #. Used by: warning
-#: musicbot/bot.py:1219
+#: musicbot/bot.py:1213
 #, python-format
 msgid "No thumbnail set for entry with URL: %s"
 msgstr "%s :LRU htiw yrtne rof tes lianbmuht oN"
 
 #. Used by: debug
-#: musicbot/bot.py:1344
+#: musicbot/bot.py:1338
 msgid "no channel to put now playing message into"
 msgstr "otni egassem gniyalp won tup ot lennahc on"
 
 #. Used by: debug
-#: musicbot/bot.py:1356
+#: musicbot/bot.py:1350
 msgid "ignored now-playing message as it was already posted."
 msgstr ".detsop ydaerla saw ti sa egassem gniyalp-won derongi"
 
 #. Used by: debug
-#: musicbot/bot.py:1377
+#: musicbot/bot.py:1371
 msgid "Running on_player_resume"
 msgstr "emuser_reyalp_no gninnuR"
 
 #. Used by: debug
-#: musicbot/bot.py:1390
+#: musicbot/bot.py:1384
 msgid "Running on_player_pause"
 msgstr "esuap_reyalp_no gninnuR"
 
 #. Used by: debug
-#: musicbot/bot.py:1449
+#: musicbot/bot.py:1443
 msgid "Running on_player_stop"
 msgstr "pots_reyalp_no gninnuR"
 
 #. Used by: debug
-#: musicbot/bot.py:1465
+#: musicbot/bot.py:1459
 msgid "Running on_player_finished_playing"
 msgstr "gniyalp_dehsinif_reyalp_no gninnuR"
 
 #. Used by: debug
-#: musicbot/bot.py:1470 musicbot/bot.py:1505 musicbot/bot.py:1583
+#: musicbot/bot.py:1464 musicbot/bot.py:1499 musicbot/bot.py:1577
 msgid "Event loop is closed, nothing else to do here."
 msgstr ".ereh od ot esle gnihton ,desolc si pool tnevE"
 
 #. Used by: debug
-#: musicbot/bot.py:1474 musicbot/bot.py:1509 musicbot/bot.py:1587
+#: musicbot/bot.py:1468 musicbot/bot.py:1503 musicbot/bot.py:1581
 msgid "Logout under way, ignoring this event."
 msgstr ".tneve siht gnirongi ,yaw rednu tuogoL"
 
 #. Used by: info
-#: musicbot/bot.py:1493
+#: musicbot/bot.py:1487
 msgid "Player finished and queue is empty, leaving voice channel..."
 msgstr "...lennahc eciov gnivael ,ytpme si eueuq dna dehsinif reyalP"
 
 #. Used by: everything
-#: musicbot/bot.py:1501
+#: musicbot/bot.py:1495
 msgid "Looping over queue to expunge songs with missing author..."
 msgstr "...rohtua gnissim htiw sgnos egnupxe ot eueuq revo gnipooL"
 
 #. Used by: noise
-#: musicbot/bot.py:1540
+#: musicbot/bot.py:1534
 #, python-format
 msgid ""
 "Author `%(user)s` absent, skipped (deleted) entry from queue:  %(song)s"
@@ -483,247 +477,247 @@ msgstr ""
 "%(song)s  :eueuq morf yrtne )deteled( deppiks ,tnesba `%(user)s` rohtuA"
 
 #. Used by: debug
-#: musicbot/bot.py:1561
+#: musicbot/bot.py:1555
 msgid "No content in current autoplaylist. Filling with new music..."
 msgstr "...cisum wen htiw gnilliF .tsilyalpotua tnerruc ni tnetnoc oN"
 
 #. Used by: everything
-#: musicbot/bot.py:1571
+#: musicbot/bot.py:1565
 msgid "Looping over player autoplaylist..."
 msgstr "...tsilyalpotua reyalp revo gnipooL"
 
 #. Used by: error
-#: musicbot/bot.py:1620 musicbot/downloader.py:713
+#: musicbot/bot.py:1614 musicbot/downloader.py:713
 #, python-format
 msgid "Error while processing song \"%(url)s\":  %(raw_error)s"
 msgstr "%(raw_error)s  :\"%(url)s\" gnos gnissecorp elihw rorrE"
 
 #. Used by: error
-#: musicbot/bot.py:1628 musicbot/downloader.py:720
+#: musicbot/bot.py:1622 musicbot/downloader.py:720
 #, python-format
 msgid "Error extracting song \"%(url)s\": %(raw_error)s"
 msgstr "%(raw_error)s :\"%(url)s\" gnos gnitcartxe rorrE"
 
 #. Used by: info
-#: musicbot/bot.py:1666
+#: musicbot/bot.py:1660
 #, python-format
 msgid "Expanding auto playlist with entries extracted from:  %s"
 msgstr "%s  :morf detcartxe seirtne htiw tsilyalp otua gnidnapxE"
 
 #. Used by: error
-#: musicbot/bot.py:1694
+#: musicbot/bot.py:1688
 #, python-format
 msgid "Error adding song from autoplaylist: %s"
 msgstr "%s :tsilyalpotua morf gnos gnidda rorrE"
 
 #. Used by: debug
-#: musicbot/bot.py:1697
+#: musicbot/bot.py:1691
 msgid "Exception data for above error:"
 msgstr ":rorre evoba rof atad noitpecxE"
 
 #. Used by: debug
-#: musicbot/bot.py:1719
+#: musicbot/bot.py:1713
 msgid "Running on_player_entry_added"
 msgstr "dedda_yrtne_reyalp_no gninnuR"
 
 #. Used by: debug
-#: musicbot/bot.py:1729
+#: musicbot/bot.py:1723
 msgid "Automatically skipping auto-playlist entry for queued entry."
 msgstr ".yrtne deueuq rof yrtne tsilyalp-otua gnippiks yllacitamotuA"
 
 #. Used by: exception
-#: musicbot/bot.py:1749
+#: musicbot/bot.py:1743
 #, python-format
 msgid "MusicPlayer exception for entry: %r"
 msgstr "%r :yrtne rof noitpecxe reyalPcisuM"
 
 #. Used by: exception
-#: musicbot/bot.py:1755
+#: musicbot/bot.py:1749
 msgid "MusicPlayer exception."
 msgstr ".noitpecxe reyalPcisuM"
 
 #. Used by: info
-#: musicbot/bot.py:1783
+#: musicbot/bot.py:1777
 #, python-format
 msgid "Auto playlist track could not be played:  %r"
 msgstr "%r  :deyalp eb ton dluoc kcart tsilyalp otuA"
 
 #. Used by: debug
-#: musicbot/bot.py:1828
+#: musicbot/bot.py:1822
 msgid "Logout under way, ignoring status update event."
 msgstr ".tneve etadpu sutats gnirongi ,yaw rednu tuogoL"
 
 #. Used by: noise
-#: musicbot/bot.py:1841
+#: musicbot/bot.py:1835
 #, python-format
 msgid "Update bot status:  %(status)s -- %(activity)r"
 msgstr "%(activity)r -- %(status)s  :sutats tob etadpU"
 
 #. Used by: debug
-#: musicbot/bot.py:1897
+#: musicbot/bot.py:1891
 #, python-format
 msgid "Serializing queue for %s"
 msgstr "%s rof eueuq gnizilaireS"
 
 #. Used by: debug
-#: musicbot/bot.py:1926
+#: musicbot/bot.py:1920
 #, python-format
 msgid "Deserializing queue for %s"
 msgstr "%s rof eueuq gnizilaireseD"
 
 #. Used by: debug
-#: musicbot/bot.py:1944
+#: musicbot/bot.py:1938
 #, python-format
 msgid "Writing current song for %s"
 msgstr "%s rof gnos tnerruc gnitirW"
 
 #. Used by: error
-#: musicbot/bot.py:1972
+#: musicbot/bot.py:1966
 #, python-format
 msgid "Cannot send non-response object:  %r"
 msgstr "%r  :tcejbo esnopser-non dnes tonnaC"
 
 #. Used by: MusicbotException
-#: musicbot/bot.py:1977
+#: musicbot/bot.py:1971
 msgid "[Dev Bug] Tried sending an invalid response object."
 msgstr ".tcejbo esnopser dilavni na gnidnes deirT ]guB veD["
 
 #. Used by: debug
-#: musicbot/bot.py:2013
+#: musicbot/bot.py:2007
 #, python-format
 msgid "sending embed to: %s"
 msgstr "%s :ot debme gnidnes"
 
 #. Used by: debug
-#: musicbot/bot.py:2016
+#: musicbot/bot.py:2010
 #, python-format
 msgid "sending text to: %s"
 msgstr "%s :ot txet gnidnes"
 
 #. Used by: error
-#: musicbot/bot.py:2031
+#: musicbot/bot.py:2025
 #, python-format
 msgid "Cannot send message to \"%s\", no permission"
 msgstr "noissimrep on ,\"%s\" ot egassem dnes tonnaC"
 
 #. Used by: error
-#: musicbot/bot.py:2038
+#: musicbot/bot.py:2032
 #, python-format
 msgid "Cannot send message to \"%s\", invalid or deleted channel"
 msgstr "lennahc deteled ro dilavni ,\"%s\" ot egassem dnes tonnaC"
 
 #. Used by: error
-#: musicbot/bot.py:2046
+#: musicbot/bot.py:2040
 #, python-format
 msgid "Message is over the message size limit (%s)"
 msgstr ")%s( timil ezis egassem eht revo si egasseM"
 
 #. Used by: debug
-#: musicbot/bot.py:2024
+#: musicbot/bot.py:2018
 msgid "Could not send private message, sending in fallback channel instead."
 msgstr ".daetsni lennahc kcabllaf ni gnidnes ,egassem etavirp dnes ton dluoC"
 
 #. Used by: error
-#: musicbot/bot.py:2059 musicbot/bot.py:2102 musicbot/bot.py:2148
+#: musicbot/bot.py:2053 musicbot/bot.py:2096 musicbot/bot.py:2142
 msgid "Failed to send due to an HTTP error."
 msgstr ".rorre PTTH na ot eud dnes ot deliaF"
 
 #. Used by: warning
-#: musicbot/bot.py:2085
+#: musicbot/bot.py:2079
 #, python-format
 msgid "Cannot delete message \"%s\", no permission"
 msgstr "noissimrep on ,\"%s\" egassem eteled tonnaC"
 
 #. Used by: warning
-#: musicbot/bot.py:2090
+#: musicbot/bot.py:2084
 #, python-format
 msgid "Cannot delete message \"%s\", message not found"
 msgstr "dnuof ton egassem ,\"%s\" egassem eteled tonnaC"
 
 #. Used by: noise
-#: musicbot/bot.py:2097
+#: musicbot/bot.py:2091
 #, python-format
 msgid "Got HTTPException trying to delete message: %s"
 msgstr "%s :egassem eteled ot gniyrt noitpecxEPTTH toG"
 
 #. Used by: warning
-#: musicbot/bot.py:2133
+#: musicbot/bot.py:2127
 #, python-format
 msgid "Cannot edit message \"%s\", message not found"
 msgstr "dnuof ton egassem ,\"%s\" egassem tide tonnaC"
 
 #. Used by: warning
-#: musicbot/bot.py:2137
+#: musicbot/bot.py:2131
 msgid "Sending message instead"
 msgstr "daetsni egassem gnidneS"
 
 #. Used by: noise
-#: musicbot/bot.py:2143
+#: musicbot/bot.py:2137
 #, python-format
 msgid "Got HTTPException trying to edit message %s to: %s"
 msgstr "%s :ot %s egassem tide ot gniyrt noitpecxEPTTH toG"
 
 #. Used by: warning
-#: musicbot/bot.py:2207
+#: musicbot/bot.py:2201
 #, python-format
 msgid "Cancelled delete for message (ID: %(id)s):  %(content)s"
 msgstr "%(content)s  :)%(id)s :DI( egassem rof eteled dellecnaC"
 
 #. Used by: warning
-#: musicbot/bot.py:2269
+#: musicbot/bot.py:2263
 #, python-format
 msgid "Caught a signal from the OS: %s"
 msgstr "%s :SO eht morf langis a thguaC"
 
 #. Used by: exception
-#: musicbot/bot.py:2276
+#: musicbot/bot.py:2270
 msgid "Exception thrown while handling interrupt signal!"
 msgstr "!langis tpurretni gnildnah elihw nworht noitpecxE"
 
 #. Used by: warning
-#: musicbot/bot.py:2296
+#: musicbot/bot.py:2290
 msgid "Start up failed at login."
 msgstr ".nigol ta deliaf pu tratS"
 
 #. Used by: info
-#: musicbot/bot.py:2329
+#: musicbot/bot.py:2323
 msgid "Waiting for download threads to finish up..."
 msgstr "...pu hsinif ot sdaerht daolnwod rof gnitiaW"
 
 #. Used by: debug
-#: musicbot/bot.py:2352
+#: musicbot/bot.py:2346
 #, python-format
 msgid "Will wait for task:  %(name)s  (%(func)s)"
 msgstr ")%(func)s(  %(name)s  :ksat rof tiaw lliW"
 
 #. Used by: debug
-#: musicbot/bot.py:2359
+#: musicbot/bot.py:2353
 #, python-format
 msgid "Will try to cancel task:  %(name)s  (%(func)s)"
 msgstr ")%(func)s(  %(name)s  :ksat lecnac ot yrt lliW"
 
 #. Used by: debug
-#: musicbot/bot.py:2367
+#: musicbot/bot.py:2361
 msgid "Awaiting pending tasks..."
 msgstr "...sksat gnidnep gnitiawA"
 
 #. Used by: debug
-#: musicbot/bot.py:2373
+#: musicbot/bot.py:2367
 msgid "Closing HTTP Connector."
 msgstr ".rotcennoC PTTH gnisolC"
 
 #. Used by: debug
-#: musicbot/bot.py:2379
+#: musicbot/bot.py:2373
 msgid "Closing aiohttp session."
 msgstr ".noisses ptthoia gnisolC"
 
 #. Used by: noise
-#: musicbot/bot.py:2391
+#: musicbot/bot.py:2385
 msgid "Logout has been called."
 msgstr ".dellac neeb sah tuogoL"
 
 #. Used by: error
-#: musicbot/bot.py:2403
+#: musicbot/bot.py:2397
 #, python-format
 msgid ""
 "Exception in %(event)s:\n"
@@ -733,23 +727,23 @@ msgstr ""
 ":%(event)s ni noitpecxE"
 
 #. Used by: error
-#: musicbot/bot.py:2419
+#: musicbot/bot.py:2413
 #, python-format
 msgid "Exception in %s"
 msgstr "%s ni noitpecxE"
 
 #. Used by: debug
-#: musicbot/bot.py:2444
+#: musicbot/bot.py:2438
 msgid "Finish on_ready"
 msgstr "ydaer_no hsiniF"
 
 #. Used by: critical
-#: musicbot/bot.py:2454
+#: musicbot/bot.py:2448
 msgid "ClientUser is somehow none, we gotta bail..."
 msgstr "...liab attog ew ,enon wohemos si resUtneilC"
 
 #. Used by: info
-#: musicbot/bot.py:2474
+#: musicbot/bot.py:2468
 #, python-format
 msgid "Owner:     %(id)s/%(name)s#%(desc)s\n"
 msgstr ""
@@ -757,31 +751,31 @@ msgstr ""
 "%(desc)s#%(name)s/%(id)s     :renwO"
 
 #. Used by: info
-#: musicbot/bot.py:2482 musicbot/bot.py:2507
+#: musicbot/bot.py:2476 musicbot/bot.py:2501
 msgid "Guild List:"
 msgstr ":tsiL dliuG"
 
 #. Used by: info
 #. Used by: debug
-#: musicbot/bot.py:2486 musicbot/bot.py:2510 musicbot/bot.py:9250
+#: musicbot/bot.py:2480 musicbot/bot.py:2504 musicbot/bot.py:9246
 #, python-format
 msgid " - %s"
 msgstr "%s - "
 
 #. Used by: info
-#: musicbot/bot.py:2493
+#: musicbot/bot.py:2487
 #, python-format
 msgid "Left %s due to bot owner not found"
 msgstr "dnuof ton renwo tob ot eud %s tfeL"
 
 #. Used by: info
-#: musicbot/bot.py:2498
+#: musicbot/bot.py:2492
 #, python-format
 msgid "Not proceeding with checks in %s servers due to unavailability"
 msgstr "ytilibaliavanu ot eud srevres %s ni skcehc htiw gnideecorp toN"
 
 #. Used by: warning
-#: musicbot/bot.py:2504
+#: musicbot/bot.py:2498
 #, python-format
 msgid "Owner could not be found on any guild (id: %s)\n"
 msgstr ""
@@ -789,12 +783,12 @@ msgstr ""
 ")%s :di( dliug yna no dnuof eb ton dluoc renwO"
 
 #. Used by: warning
-#: musicbot/bot.py:2513
+#: musicbot/bot.py:2507
 msgid "Owner unknown, bot is not on any guilds."
 msgstr ".sdliug yna no ton si tob ,nwonknu renwO"
 
 #. Used by: warning
-#: musicbot/bot.py:2517
+#: musicbot/bot.py:2511
 #, python-format
 msgid ""
 "To make the bot join a guild, paste this link in your browser. \n"
@@ -808,446 +802,446 @@ msgstr ""
 " .resworb ruoy ni knil siht etsap ,dliug a nioj tob eht ekam oT"
 
 #. Used by: warning
-#: musicbot/bot.py:2533
+#: musicbot/bot.py:2527
 #, python-format
 msgid "Got None for bound channel with ID:  %d"
 msgstr "%d  :DI htiw lennahc dnuob rof enoN toG"
 
 #. Used by: warning
-#: musicbot/bot.py:2538
+#: musicbot/bot.py:2532
 #, python-format
 msgid "Cannot bind to non Messageable channel with ID:  %d"
 msgstr "%d  :DI htiw lennahc elbaegasseM non ot dnib tonnaC"
 
 #. Used by: info
-#: musicbot/bot.py:2548
+#: musicbot/bot.py:2542
 msgid "Bound to text channels:"
 msgstr ":slennahc txet ot dnuoB"
 
 #. Used by: _L
-#: musicbot/bot.py:2550
+#: musicbot/bot.py:2544
 msgid "Private Channel"
 msgstr "lennahC etavirP"
 
 #. Used by: _L
-#: musicbot/bot.py:2552
+#: musicbot/bot.py:2546
 msgid "Unknown User DM"
 msgstr "MD resU nwonknU"
 
 #. Used by: _L
-#: musicbot/bot.py:2554
+#: musicbot/bot.py:2548
 #, python-format
 msgid "User DM: %(name)s"
 msgstr "%(name)s :MD resU"
 
 #. Used by: _L
-#: musicbot/bot.py:2558
+#: musicbot/bot.py:2552
 msgid "Unknown Channel (Partial)"
 msgstr ")laitraP( lennahC nwonknU"
 
 #. Used by: _L
-#: musicbot/bot.py:2560
+#: musicbot/bot.py:2554
 #, python-format
 msgid "Unnamed Channel: %(id)s"
 msgstr "%(id)s :lennahC demannU"
 
 #. Used by: info
-#: musicbot/bot.py:2566 musicbot/bot.py:2602
+#: musicbot/bot.py:2560 musicbot/bot.py:2596
 #, python-format
 msgid " - %(guild)s/%(channel)s"
 msgstr "%(channel)s/%(guild)s - "
 
 #. Used by: info
-#: musicbot/bot.py:2574
+#: musicbot/bot.py:2568
 msgid "Not bound to any text channels"
 msgstr "slennahc txet yna ot dnuob toN"
 
 #. Used by: warning
-#: musicbot/bot.py:2585
+#: musicbot/bot.py:2579
 #, python-format
 msgid "Got None for auto join channel with ID:  %d"
 msgstr "%d  :DI htiw lennahc nioj otua rof enoN toG"
 
 #. Used by: warning
-#: musicbot/bot.py:2590
+#: musicbot/bot.py:2584
 #, python-format
 msgid "Cannot auto join to non-connectable channel with ID:  %d"
 msgstr "%d  :DI htiw lennahc elbatcennoc-non ot nioj otua tonnaC"
 
 #. Used by: info
-#: musicbot/bot.py:2599
+#: musicbot/bot.py:2593
 msgid "Auto joining voice channels:"
 msgstr ":slennahc eciov gninioj otuA"
 
 #. Used by: info
-#: musicbot/bot.py:2607 musicbot/bot.py:2610
+#: musicbot/bot.py:2601 musicbot/bot.py:2604
 msgid "Not auto joining any voice channels"
 msgstr "slennahc eciov yna gninioj otua toN"
 
 #. Used by: debug
-#: musicbot/bot.py:2664
+#: musicbot/bot.py:2658
 #, python-format
 msgid "Event on_ready has fired %s times"
 msgstr "semit %s derif sah ydaer_no tnevE"
 
 #. Used by: debug
-#: musicbot/bot.py:2683
+#: musicbot/bot.py:2677
 msgid "Getting application info."
 msgstr ".ofni noitacilppa gnitteG"
 
 #. Used by: debug
-#: musicbot/bot.py:2701
+#: musicbot/bot.py:2695
 msgid "Ensuring data folders exist"
 msgstr "tsixe sredlof atad gnirusnE"
 
 #. Used by: debug
-#: musicbot/bot.py:2716
+#: musicbot/bot.py:2710
 msgid "Validating config"
 msgstr "gifnoc gnitadilaV"
 
 #. Used by: debug
-#: musicbot/bot.py:2719
+#: musicbot/bot.py:2713
 msgid "Validating permissions config"
 msgstr "gifnoc snoissimrep gnitadilaV"
 
 #. Used by: _L
-#: musicbot/bot.py:2729
+#: musicbot/bot.py:2723
 msgid "Disabled"
 msgstr "delbasiD"
 
 #. Used by: _L
-#: musicbot/bot.py:2729
+#: musicbot/bot.py:2723
 msgid "Enabled"
 msgstr "delbanE"
 
 #. Used by: info
-#: musicbot/bot.py:2732
+#: musicbot/bot.py:2726
 msgid "Options:"
 msgstr ":snoitpO"
 
 #. Used by: info
-#: musicbot/bot.py:2734
+#: musicbot/bot.py:2728
 #, python-format
 msgid "  Command prefix: %s"
 msgstr "%s :xiferp dnammoC  "
 
 #. Used by: info
-#: musicbot/bot.py:2736
+#: musicbot/bot.py:2730
 #, python-format
 msgid "  Command by @mention: %s"
 msgstr "%s :noitnem@ yb dnammoC  "
 
 #. Used by: info
-#: musicbot/bot.py:2738
+#: musicbot/bot.py:2732
 #, python-format
 msgid "  Command aliases: %s"
 msgstr "%s :sesaila dnammoC  "
 
 #. Used by: info
-#: musicbot/bot.py:2739
+#: musicbot/bot.py:2733
 #, python-format
 msgid "  Default volume: %d%%"
 msgstr "%%%d :emulov tluafeD  "
 
 #. Used by: info
-#: musicbot/bot.py:2741
+#: musicbot/bot.py:2735
 #, python-format
 msgid "  Skip threshold: %(num)d votes or %(percent).0f%%"
 msgstr "%%%(percent).0f ro setov %(num)d :dlohserht pikS  "
 
 #. Used by: info
-#: musicbot/bot.py:2747
+#: musicbot/bot.py:2741
 #, python-format
 msgid "    Legacy skip: %s"
 msgstr "%s :piks ycageL    "
 
 #. Used by: info
-#: musicbot/bot.py:2749
+#: musicbot/bot.py:2743
 #, python-format
 msgid "    Author insta-skip: %s"
 msgstr "%s :piks-atsni rohtuA    "
 
 #. Used by: info
-#: musicbot/bot.py:2753
+#: musicbot/bot.py:2747
 #, python-format
 msgid "  Now Playing @mentions: %s"
 msgstr "%s :snoitnem@ gniyalP woN  "
 
 #. Used by: info
-#: musicbot/bot.py:2757
+#: musicbot/bot.py:2751
 #, python-format
 msgid "  Auto-join Owner's voice channel: %s"
 msgstr "%s :lennahc eciov s'renwO nioj-otuA  "
 
 #. Used by: info
-#: musicbot/bot.py:2760
+#: musicbot/bot.py:2754
 #, python-format
 msgid "  Auto-Playlist: %(status)s (order: %(order)s)"
 msgstr ")%(order)s :redro( %(status)s :tsilyalP-otuA  "
 
 #. Used by: _L
-#: musicbot/bot.py:2763
+#: musicbot/bot.py:2757
 msgid "random"
 msgstr "modnar"
 
 #. Used by: _L
-#: musicbot/bot.py:2763
+#: musicbot/bot.py:2757
 msgid "sequential"
 msgstr "laitneuqes"
 
 #. Used by: info
-#: musicbot/bot.py:2769
+#: musicbot/bot.py:2763
 #, python-format
 msgid "    Save per-server queue history: %s"
 msgstr "%s :yrotsih eueuq revres-rep evaS    "
 
 #. Used by: info
-#: musicbot/bot.py:2773
+#: musicbot/bot.py:2767
 #, python-format
 msgid "    Save global queue history: %s"
 msgstr "%s :yrotsih eueuq labolg evaS    "
 
 #. Used by: info
-#: musicbot/bot.py:2777
+#: musicbot/bot.py:2771
 #, python-format
 msgid "    Remove URLs on extraction error: %s"
 msgstr "%s :rorre noitcartxe no sLRU evomeR    "
 
 #. Used by: info
-#: musicbot/bot.py:2780
+#: musicbot/bot.py:2774
 #, python-format
 msgid "    Skip playlist for user requests: %s"
 msgstr "%s :stseuqer resu rof tsilyalp pikS    "
 
 #. Used by: info
-#: musicbot/bot.py:2783
+#: musicbot/bot.py:2777
 #, python-format
 msgid "  Auto-Pause: %s"
 msgstr "%s :esuaP-otuA  "
 
 #. Used by: info
-#: musicbot/bot.py:2785
+#: musicbot/bot.py:2779
 #, python-format
 msgid "  Delete Messages: %s"
 msgstr "%s :segasseM eteleD  "
 
 #. Used by: info
-#: musicbot/bot.py:2790
+#: musicbot/bot.py:2784
 #, python-format
 msgid "    Delete Invoking: %s"
 msgstr "%s :gnikovnI eteleD    "
 
 #. Used by: info
-#: musicbot/bot.py:2794
+#: musicbot/bot.py:2788
 #, python-format
 msgid "    Delete Now Playing: %s"
 msgstr "%s :gniyalP woN eteleD    "
 
 #. Used by: info
-#: musicbot/bot.py:2797
+#: musicbot/bot.py:2791
 #, python-format
 msgid "  Debug Mode: %s"
 msgstr "%s :edoM gubeD  "
 
 #. Used by: info
-#: musicbot/bot.py:2798
+#: musicbot/bot.py:2792
 #, python-format
 msgid "  Songs blocklist: %s"
 msgstr "%s :tsilkcolb sgnoS  "
 
 #. Used by: info
-#: musicbot/bot.py:2799
+#: musicbot/bot.py:2793
 #, python-format
 msgid "  Users blocklist: %s"
 msgstr "%s :tsilkcolb sresU  "
 
 #. Used by: info
-#: musicbot/bot.py:2801
+#: musicbot/bot.py:2795
 #, python-format
 msgid "  Downloaded songs will be %s"
 msgstr "%s eb lliw sgnos dedaolnwoD  "
 
 #. Used by: info
-#: musicbot/bot.py:2805
+#: musicbot/bot.py:2799
 #, python-format
 msgid "    Delete if unused for %d days"
 msgstr "syad %d rof desunu fi eteleD    "
 
 #. Used by: info
-#: musicbot/bot.py:2808
+#: musicbot/bot.py:2802
 #, python-format
 msgid "    Delete if cache exceeds %s"
 msgstr "%s sdeecxe ehcac fi eteleD    "
 
 #. Used by: info
-#: musicbot/bot.py:2811
+#: musicbot/bot.py:2805
 #, python-format
 msgid "  Pre-download next track: %s"
 msgstr "%s :kcart txen daolnwod-erP  "
 
 #. Used by: info
-#: musicbot/bot.py:2816
+#: musicbot/bot.py:2810
 #, python-format
 msgid "  Status message: %s"
 msgstr "%s :egassem sutatS  "
 
 #. Used by: info
-#: musicbot/bot.py:2818
+#: musicbot/bot.py:2812
 #, python-format
 msgid "  Write current song title to file: %s"
 msgstr "%s :elif ot eltit gnos tnerruc etirW  "
 
 #. Used by: info
-#: musicbot/bot.py:2821
+#: musicbot/bot.py:2815
 #, python-format
 msgid "  Respond with Embeds: %s"
 msgstr "%s :sdebmE htiw dnopseR  "
 
 #. Used by: info
-#: musicbot/bot.py:2824
+#: musicbot/bot.py:2818
 msgid "    Footer Text Disabled"
 msgstr "delbasiD txeT retooF    "
 
 #. Used by: info
-#: musicbot/bot.py:2826
+#: musicbot/bot.py:2820
 #, python-format
 msgid "    Footer Text:  %s"
 msgstr "%s  :txeT retooF    "
 
 #. Used by: info
-#: musicbot/bot.py:2828
+#: musicbot/bot.py:2822
 #, python-format
 msgid "  Spotify integration: %s"
 msgstr "%s :noitargetni yfitopS  "
 
 #. Used by: info
-#: musicbot/bot.py:2832
+#: musicbot/bot.py:2826
 #, python-format
 msgid "  Leave servers where Owner is not a member: %s"
 msgstr "%s :rebmem a ton si renwO erehw srevres evaeL  "
 
 #. Used by: info
-#: musicbot/bot.py:2836
+#: musicbot/bot.py:2830
 #, python-format
 msgid "  Disconnect from inactive channel: %s"
 msgstr "%s :lennahc evitcani morf tcennocsiD  "
 
 #. Used by: info
-#: musicbot/bot.py:2841
+#: musicbot/bot.py:2835
 #, python-format
 msgid "    Timeout: %s seconds"
 msgstr "sdnoces %s :tuoemiT    "
 
 #. Used by: info
-#: musicbot/bot.py:2845
+#: musicbot/bot.py:2839
 #, python-format
 msgid "  Disconnect at end of queue: %s"
 msgstr "%s :eueuq fo dne ta tcennocsiD  "
 
 #. Used by: info
-#: musicbot/bot.py:2849
+#: musicbot/bot.py:2843
 #, python-format
 msgid "  Disconnect when player idles: %s"
 msgstr "%s :seldi reyalp nehw tcennocsiD  "
 
 #. Used by: info
-#: musicbot/bot.py:2853
+#: musicbot/bot.py:2847
 #, python-format
 msgid "    Timeout: %d seconds"
 msgstr "sdnoces %d :tuoemiT    "
 
 #. Used by: info
-#: musicbot/bot.py:2854
+#: musicbot/bot.py:2848
 #, python-format
 msgid "  Self Deafen: %s"
 msgstr "%s :nefaeD fleS  "
 
 #. Used by: info
-#: musicbot/bot.py:2856
+#: musicbot/bot.py:2850
 #, python-format
 msgid "  Per-server command prefix: %s"
 msgstr "%s :xiferp dnammoc revres-reP  "
 
 #. Used by: info
-#: musicbot/bot.py:2859
+#: musicbot/bot.py:2853
 #, python-format
 msgid "  Search using reactions: %s"
 msgstr "%s :snoitcaer gnisu hcraeS  "
 
 #. Used by: info
-#: musicbot/bot.py:2860
+#: musicbot/bot.py:2854
 #, python-format
 msgid "    Results per search: %d"
 msgstr "%d :hcraes rep stluseR    "
 
 #. Used by: info
-#: musicbot/bot.py:2862
+#: musicbot/bot.py:2856
 #, python-format
 msgid "  Round Robin Queue: %s"
 msgstr "%s :eueuQ niboR dnuoR  "
 
 #. Used by: info
-#: musicbot/bot.py:2865
+#: musicbot/bot.py:2859
 #, python-format
 msgid "  Local media files: %s"
 msgstr "%s :selif aidem lacoL  "
 
 #. Used by: info
-#: musicbot/bot.py:2868
+#: musicbot/bot.py:2862
 #, python-format
 msgid "  Network checking ping tests: %s"
 msgstr "%s :stset gnip gnikcehc krowteN  "
 
 #. Used by: info
-#: musicbot/bot.py:2878
+#: musicbot/bot.py:2872
 #, python-format
 msgid "  Audio processed with: %s"
 msgstr "%s :htiw dessecorp oiduA  "
 
 #. Used by: info
-#: musicbot/bot.py:2881
+#: musicbot/bot.py:2875
 #, python-format
 msgid "  Equalize audio level per-track: %s"
 msgstr "%s :kcart-rep level oidua ezilauqE  "
 
 #. Used by: info
-#: musicbot/bot.py:2886
+#: musicbot/bot.py:2880
 #, python-format
 msgid "  HTTP Proxy set to:  %s"
 msgstr "%s  :ot tes yxorP PTTH  "
 
 #. Used by: info
-#: musicbot/bot.py:2888
+#: musicbot/bot.py:2882
 #, python-format
 msgid "  User Agent set to:  %s"
 msgstr "%s  :ot tes tnegA resU  "
 
 #. Used by: CommandError
-#: musicbot/bot.py:2917
+#: musicbot/bot.py:2911
 #, python-format
 msgid "The requested song `%(subject)s` is blocked by the song block list."
 msgstr ".tsil kcolb gnos eht yb dekcolb si `%(subject)s` gnos detseuqer ehT"
 
 #. Used by: warning
-#: musicbot/bot.py:2928
+#: musicbot/bot.py:2922
 msgid ""
 "Attempted to handle Voice Channel inactivity, but Bot is not in voice..."
 msgstr ""
 "...eciov ni ton si toB tub ,ytivitcani lennahC ecioV eldnah ot detpmettA"
 
 #. Used by: debug
-#: musicbot/bot.py:2935
+#: musicbot/bot.py:2929
 #, python-format
 msgid "Channel activity already waiting in guild: %s"
 msgstr "%s :dliug ni gnitiaw ydaerla ytivitca lennahC"
 
 #. Used by: _L
-#: musicbot/bot.py:2939
+#: musicbot/bot.py:2933
 msgid "Unknown Channel"
 msgstr "lennahC nwonknU"
 
 #. Used by: info
-#: musicbot/bot.py:2945
+#: musicbot/bot.py:2939
 #, python-format
 msgid ""
 "Channel activity waiting %(time)d seconds to leave channel: %(channel)s"
@@ -1255,31 +1249,31 @@ msgstr ""
 "%(channel)s :lennahc evael ot sdnoces %(time)d gnitiaw ytivitca lennahC"
 
 #. Used by: info
-#: musicbot/bot.py:2960
+#: musicbot/bot.py:2954
 #, python-format
 msgid "Channel activity timer for %s has expired. Disconnecting."
 msgstr ".gnitcennocsiD .deripxe sah %s rof remit ytivitca lennahC"
 
 #. Used by: info
-#: musicbot/bot.py:2966
+#: musicbot/bot.py:2960
 #, python-format
 msgid "Channel activity timer canceled for: %(channel)s in %(guild)s"
 msgstr "%(guild)s ni %(channel)s :rof delecnac remit ytivitca lennahC"
 
 #. Used by: debug
-#: musicbot/bot.py:2992
+#: musicbot/bot.py:2986
 #, python-format
 msgid "Ignoring player inactivity in auto-joined channel:  %s"
 msgstr "%s  :lennahc denioj-otua ni ytivitcani reyalp gnirongI"
 
 #. Used by: debug
-#: musicbot/bot.py:2999
+#: musicbot/bot.py:2993
 #, python-format
 msgid "Player activity timer already waiting in guild: %s"
 msgstr "%s :dliug ni gnitiaw ydaerla remit ytivitca reyalP"
 
 #. Used by: info
-#: musicbot/bot.py:3012
+#: musicbot/bot.py:3006
 #, python-format
 msgid ""
 "Player activity timer waiting %(time)d seconds to leave channel: %(channel)s"
@@ -1287,108 +1281,108 @@ msgstr ""
 "%(channel)s :lennahc evael ot sdnoces %(time)d gnitiaw remit ytivitca reyalP"
 
 #. Used by: info
-#: musicbot/bot.py:3035
+#: musicbot/bot.py:3029
 #, python-format
 msgid "Player activity timer for %s has expired. Disconnecting."
 msgstr ".gnitcennocsiD .deripxe sah %s rof remit ytivitca reyalP"
 
 #. Used by: info
-#: musicbot/bot.py:3041 musicbot/bot.py:3046
+#: musicbot/bot.py:3035 musicbot/bot.py:3040
 #, python-format
 msgid "Player activity timer canceled for: %(channel)s in %(guild)s"
 msgstr "%(guild)s ni %(channel)s :rof delecnac remit ytivitca reyalP"
 
 #. Used by: debug
-#: musicbot/bot.py:3063
+#: musicbot/bot.py:3057
 msgid "Player activity timer is being reset."
 msgstr ".teser gnieb si remit ytivitca reyalP"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3345
+#: musicbot/bot.py:3339
 msgid "No such command"
 msgstr "dnammoc hcus oN"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3421
+#: musicbot/bot.py:3415
 msgid "You must mention a user or provide their ID number."
 msgstr ".rebmun DI rieht edivorp ro resu a noitnem tsum uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3449
+#: musicbot/bot.py:3443
 msgid "The owner cannot be added to the block list."
 msgstr ".tsil kcolb eht ot dedda eb tonnac renwo ehT"
 
 #. Used by: info
-#: musicbot/bot.py:3454
+#: musicbot/bot.py:3448
 #, python-format
 msgid "Not adding user to block list, already blocked:  %(id)s/%(name)s"
 msgstr "%(name)s/%(id)s  :dekcolb ydaerla ,tsil kcolb ot resu gnidda toN"
 
 #. Used by: info
-#: musicbot/bot.py:3463
+#: musicbot/bot.py:3457
 #, python-format
 msgid "Not removing user from block list, not listed:  %(id)s/%(name)s"
 msgstr "%(name)s/%(id)s  :detsil ton ,tsil kcolb morf resu gnivomer toN"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3480
+#: musicbot/bot.py:3474
 msgid "Cannot add the users you listed, they are already added."
 msgstr ".dedda ydaerla era yeht ,detsil uoy sresu eht dda tonnaC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3569
+#: musicbot/bot.py:3563
 msgid "You must provide a song subject if no song is currently playing."
 msgstr ".gniyalp yltnerruc si gnos on fi tcejbus gnos a edivorp tsum uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3589
+#: musicbot/bot.py:3583
 #, python-format
 msgid "Subject `%(subject)s` is already in the song block list."
 msgstr ".tsil kcolb gnos eht ni ydaerla si `%(subject)s` tcejbuS"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3626
+#: musicbot/bot.py:3620
 msgid "The subject is not in the song block list and cannot be removed."
 msgstr ".devomer eb tonnac dna tsil kcolb gnos eht ni ton si tcejbus ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3730 musicbot/bot.py:4974
+#: musicbot/bot.py:3724 musicbot/bot.py:4968
 msgid "The supplied song link is invalid"
 msgstr "dilavni si knil gnos deilppus ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3795
+#: musicbot/bot.py:3789
 msgid "This song is already in the autoplaylist."
 msgstr ".tsilyalpotua eht ni ydaerla si gnos sihT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3816
+#: musicbot/bot.py:3810
 msgid "This song is not yet in the autoplaylist."
 msgstr ".tsilyalpotua eht ni tey ton si gnos sihT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3851
+#: musicbot/bot.py:3845
 msgid "You must provide a playlist filename."
 msgstr ".emanelif tsilyalp a edivorp tsum uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3750
+#: musicbot/bot.py:3744
 #, python-format
 msgid "No playlist file exists with the name: `%(playlist)s`"
 msgstr "`%(playlist)s` :eman eht htiw stsixe elif tsilyalp oN"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3893
+#: musicbot/bot.py:3887
 msgid "You must be in a voice channel to use this command."
 msgstr ".dnammoc siht esu ot lennahc eciov a ni eb tsum uoY"
 
 #. Used by: exception
-#: musicbot/bot.py:3917 musicbot/bot.py:4773
+#: musicbot/bot.py:3911 musicbot/bot.py:4767
 msgid "Issue with extract_info(): "
 msgstr " :)(ofni_tcartxe htiw eussI"
 
 #. Used by: CommandError
-#: musicbot/bot.py:3921 musicbot/bot.py:4777 musicbot/bot.py:5004
+#: musicbot/bot.py:3915 musicbot/bot.py:4771 musicbot/bot.py:4998
 #, python-format
 msgid ""
 "Failed to extract info due to error:\n"
@@ -1398,18 +1392,18 @@ msgstr ""
 ":rorre ot eud ofni tcartxe ot deliaF"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:4022
+#: musicbot/bot.py:4016
 msgid "You are not allowed to request playlists"
 msgstr "stsilyalp tseuqer ot dewolla ton era uoY"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:4030
+#: musicbot/bot.py:4024
 #, python-format
 msgid "Playlist has too many entries (%(songs)s but max is %(max)s)"
 msgstr ")%(max)s si xam tub %(songs)s( seirtne ynam oot sah tsilyalP"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:4041
+#: musicbot/bot.py:4035
 #, python-format
 msgid ""
 "The playlist entries will exceed your queue limit.\n"
@@ -1421,12 +1415,12 @@ msgstr ""
 ".timil eueuq ruoy deecxe lliw seirtne tsilyalp ehT"
 
 #. Used by: debug
-#: musicbot/bot.py:4065
+#: musicbot/bot.py:4059
 msgid "Ignoring auto-pause due to network outage."
 msgstr ".egatuo krowten ot eud esuap-otua gnirongI"
 
 #. Used by: voicedebug
-#: musicbot/bot.py:4070
+#: musicbot/bot.py:4064
 msgid ""
 "MusicPlayer has no VoiceClient or has no channel data, cannot process auto-"
 "pause."
@@ -1435,12 +1429,12 @@ msgstr ""
 "reyalPcisuM"
 
 #. Used by: debug
-#: musicbot/bot.py:4081
+#: musicbot/bot.py:4075
 msgid "Already processing auto-pause, ignoring this event."
 msgstr ".tneve siht gnirongi ,esuap-otua gnissecorp ydaerlA"
 
 #. Used by: warning
-#: musicbot/bot.py:4089
+#: musicbot/bot.py:4083
 #, python-format
 msgid ""
 "%sVoiceClient not connected, waiting %s seconds to handle auto-pause in "
@@ -1450,55 +1444,55 @@ msgstr ""
 "tneilCecioV%s"
 
 #. Used by: debug
-#: musicbot/bot.py:4097
+#: musicbot/bot.py:4091
 msgid "Auto-pause waiting was cancelled."
 msgstr ".dellecnac saw gnitiaw esuap-otuA"
 
 #. Used by: info
-#: musicbot/bot.py:4104
+#: musicbot/bot.py:4098
 msgid "A new MusicPlayer is being connected, ignoring old auto-pause event."
 msgstr ".tneve esuap-otua dlo gnirongi ,detcennoc gnieb si reyalPcisuM wen A"
 
 #. Used by: info
-#: musicbot/bot.py:4120
+#: musicbot/bot.py:4114
 #, python-format
 msgid "Playing in an empty voice channel, running auto pause for guild: %s"
 msgstr "%s :dliug rof esuap otua gninnur ,lennahc eciov ytpme na ni gniyalP"
 
 #. Used by: info
-#: musicbot/bot.py:4127
+#: musicbot/bot.py:4121
 #, python-format
 msgid "Previously auto paused player is unpausing for guild: %s"
 msgstr "%s :dliug rof gnisuapnu si reyalp desuap otua ylsuoiverP"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4358
+#: musicbot/bot.py:4352
 msgid "Cannot use seek if there is nothing playing."
 msgstr ".gniyalp gnihton si ereht fi kees esu tonnaC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4363
+#: musicbot/bot.py:4357
 msgid "Cannot use seek on current track, it has an unknown duration."
 msgstr ".noitarud nwonknu na sah ti ,kcart tnerruc no kees esu tonnaC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4369
+#: musicbot/bot.py:4363
 msgid "Seeking is not supported for streams."
 msgstr ".smaerts rof detroppus ton si gnikeeS"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4379
+#: musicbot/bot.py:4373
 msgid "Cannot use seek without a time to position playback."
 msgstr ".kcabyalp noitisop ot emit a tuohtiw kees esu tonnaC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4393 musicbot/bot.py:4405
+#: musicbot/bot.py:4387 musicbot/bot.py:4399
 #, python-format
 msgid "Could not convert `%(input)s` to a valid time in seconds."
 msgstr ".sdnoces ni emit dilav a ot `%(input)s` trevnoc ton dluoC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4418
+#: musicbot/bot.py:4412
 #, python-format
 msgid ""
 "Cannot seek to `%(input)s` (`%(seconds)s` seconds) in the current track with"
@@ -1508,52 +1502,52 @@ msgstr ""
 "`%(seconds)s`( `%(input)s` ot kees tonnaC"
 
 #. Used by: warning
-#: musicbot/bot.py:4595
+#: musicbot/bot.py:4589
 msgid ""
 "Could not prompt for playlist playback, no message to add reactions to."
 msgstr ""
 ".ot snoitcaer dda ot egassem on ,kcabyalp tsilyalp rof tpmorp ton dluoC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4695
+#: musicbot/bot.py:4689
 msgid "Local media playback is not enabled."
 msgstr ".delbane ton si kcabyalp aidem lacoL"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4741
+#: musicbot/bot.py:4735
 msgid "Spotify URL is invalid or not currently supported."
 msgstr ".detroppus yltnerruc ton ro dilavni si LRU yfitopS"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4745
+#: musicbot/bot.py:4739
 msgid "Detected a Spotify URL, but Spotify is not enabled."
 msgstr ".delbane ton si yfitopS tub ,LRU yfitopS a detceteD"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:4755 musicbot/bot.py:4984
+#: musicbot/bot.py:4749 musicbot/bot.py:4978
 #, python-format
 msgid "You have reached your enqueued song limit (%(max)s)"
 msgstr ")%(max)s( timil gnos deueuqne ruoy dehcaer evah uoY"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:3931 musicbot/bot.py:4761 musicbot/bot.py:4990
-#: musicbot/bot.py:5093
+#: musicbot/bot.py:3925 musicbot/bot.py:4755 musicbot/bot.py:4984
+#: musicbot/bot.py:5087
 msgid "Karaoke mode is enabled, please try again when its disabled!"
 msgstr "!delbasid sti nehw niaga yrt esaelp ,delbane si edom ekoaraK"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4783
+#: musicbot/bot.py:4777
 msgid "That video cannot be played. Try using the stream command."
 msgstr ".dnammoc maerts eht gnisu yrT .deyalp eb tonnac oediv tahT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4795
+#: musicbot/bot.py:4789
 #, python-format
 msgid "Search returned no results with %(extractor)s for:  %(url)s"
 msgstr "%(url)s  :rof %(extractor)s htiw stluser on denruter hcraeS"
 
 #. Used by: info
-#: musicbot/bot.py:4827
+#: musicbot/bot.py:4821
 #, python-format
 msgid ""
 "Processed %(number)d of %(total)d songs in %(time).3f seconds at "
@@ -1563,7 +1557,7 @@ msgstr ""
 " dessecorP"
 
 #. Used by: CommandError
-#: musicbot/bot.py:4838
+#: musicbot/bot.py:4832
 #, python-format
 msgid ""
 "No songs were added, all songs were over max duration (%(max)s seconds)"
@@ -1571,76 +1565,76 @@ msgstr ""
 ")sdnoces %(max)s( noitarud xam revo erew sgnos lla ,dedda erew sgnos oN"
 
 #. Used by: noise
-#: musicbot/bot.py:4854
+#: musicbot/bot.py:4848
 msgid "Extracted an entry with 'youtube:playlist' as extractor key"
 msgstr "yek rotcartxe sa 'tsilyalp:ebutuoy' htiw yrtne na detcartxE"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:4866
+#: musicbot/bot.py:4860
 #, python-format
 msgid "Song duration exceeds limit (%(length)s > %(max)s)"
 msgstr ")%(max)s > %(length)s( timil sdeecxe noitarud gnoS"
 
 #. Used by: debug
-#: musicbot/bot.py:4884
+#: musicbot/bot.py:4878
 #, python-format
 msgid "Added song(s) at position %s"
 msgstr "%s noitisop ta )s(gnos deddA"
 
 #. Used by: warning
-#: musicbot/bot.py:4936
+#: musicbot/bot.py:4930
 #, python-format
 msgid "Cannot estimate time until playing for position: %d"
 msgstr "%d :noitisop rof gniyalp litnu emit etamitse tonnaC"
 
 #. Used by: exception
-#: musicbot/bot.py:5002
+#: musicbot/bot.py:4996
 #, python-format
 msgid "Failed to get info from the stream request: %s"
 msgstr "%s :tseuqer maerts eht morf ofni teg ot deliaF"
 
 #. Used by: CommandError
-#: musicbot/bot.py:5010
+#: musicbot/bot.py:5004
 msgid "Streaming playlists is not yet supported."
 msgstr ".detroppus tey ton si stsilyalp gnimaertS"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5087 musicbot/slash/playback_options.py:281
+#: musicbot/bot.py:5081 musicbot/slash/playback_options.py:281
 #, python-format
 msgid "You have reached your playlist item limit (%(max)s)"
 msgstr ")%(max)s( timil meti tsilyalp ruoy dehcaer evah uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:5136
+#: musicbot/bot.py:5130
 #, python-format
 msgid "You cannot search for more than %(max)s videos"
 msgstr "soediv %(max)s naht erom rof hcraes tonnac uoY"
 
 #. Used by: debug
-#: musicbot/bot.py:5412
+#: musicbot/bot.py:5406
 #, python-format
 msgid "Waiting for summon lock: %s"
 msgstr "%s :kcol nommus rof gnitiaW"
 
 #. Used by: debug
-#: musicbot/bot.py:5415
+#: musicbot/bot.py:5409
 #, python-format
 msgid "Summon lock acquired for: %s"
 msgstr "%s :rof deriuqca kcol nommuS"
 
 #. Used by: CommandError
-#: musicbot/bot.py:5419
+#: musicbot/bot.py:5413
 msgid "You are not connected to voice. Try joining a voice channel!"
 msgstr "!lennahc eciov a gninioj yrT .eciov ot detcennoc ton era uoY"
 
 #. Used by: info
-#: musicbot/bot.py:5445
+#: musicbot/bot.py:5439
 #, python-format
 msgid "Joining %(guild)s/%(channel)s"
 msgstr "%(channel)s/%(guild)s gninioJ"
 
 #. Used by: error
-#: musicbot/bot.py:5616
+#: musicbot/bot.py:5610
 #, python-format
 msgid ""
 "Missing permissions to delete queue file for %(guild)s(%(id)s) at: %(path)s"
@@ -1648,13 +1642,13 @@ msgstr ""
 "%(path)s :ta )%(id)s(%(guild)s rof elif eueuq eteled ot snoissimrep gnissiM"
 
 #. Used by: exception
-#: musicbot/bot.py:5621
+#: musicbot/bot.py:5615
 #, python-format
 msgid "OS level error while trying to delete queue file: %(path)s"
 msgstr "%(path)s :elif eueuq eteled ot gniyrt elihw rorre level SO"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5715
+#: musicbot/bot.py:5709
 msgid ""
 "You do not have the permission to remove all the songs in the given range "
 "from the queue.\n"
@@ -1663,34 +1657,34 @@ msgstr ""
 ".eueuq eht morf egnar nevig eht ni sgnos eht lla evomer ot noissimrep eht evah ton od uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:5736
+#: musicbot/bot.py:5730
 #, python-format
 msgid "Nothing found in the queue from user `%(user)s`"
 msgstr "`%(user)s` resu morf eueuq eht ni dnuof gnihtoN"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5867
+#: musicbot/bot.py:5861
 msgid "You do not have permission to force skip a looped song."
 msgstr ".gnos depool a piks ecrof ot noissimrep evah ton od uoY"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5887
+#: musicbot/bot.py:5881
 msgid "You do not have permission to force skip."
 msgstr ".piks ecrof ot noissimrep evah ton od uoY"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5892
+#: musicbot/bot.py:5886
 msgid "You do not have permission to skip a looped song."
 msgstr ".gnos depool a piks ot noissimrep evah ton od uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6010
+#: musicbot/bot.py:6004
 #, python-format
 msgid "`%(new_volume)s` is not a valid number"
 msgstr "rebmun dilav a ton si `%(new_volume)s`"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6034
+#: musicbot/bot.py:6028
 #, python-format
 msgid ""
 "Unreasonable volume change provided: %(old_volume)s%(adjustment)s is %(new_volume)s.\n"
@@ -1700,7 +1694,7 @@ msgstr ""
 ".%(new_volume)s si %(adjustment)s%(old_volume)s :dedivorp egnahc emulov elbanosaernU"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6044
+#: musicbot/bot.py:6038
 #, python-format
 msgid ""
 "Unreasonable volume provided: %(volume)s. Provide a value between 1 and 100."
@@ -1708,7 +1702,7 @@ msgstr ""
 ".001 dna 1 neewteb eulav a edivorP .%(volume)s :dedivorp emulov elbanosaernU"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6073
+#: musicbot/bot.py:6067
 msgid ""
 "No track is playing, cannot set speed.\n"
 "Use the config command to set a default playback speed."
@@ -1717,28 +1711,28 @@ msgstr ""
 ".deeps tes tonnac ,gniyalp si kcart oN"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6081
+#: musicbot/bot.py:6075
 msgid "Speed cannot be applied to streamed media."
 msgstr ".aidem demaerts ot deilppa eb tonnac deepS"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6086
+#: musicbot/bot.py:6080
 msgid "You must provide a speed to set."
 msgstr ".tes ot deeps a edivorp tsum uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6095
+#: musicbot/bot.py:6089
 msgid "The speed you provided is invalid. Use a number between 0.5 and 100."
 msgstr ".001 dna 5.0 neewteb rebmun a esU .dilavni si dedivorp uoy deeps ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6143 musicbot/bot.py:6266 musicbot/bot.py:7239
+#: musicbot/bot.py:6137 musicbot/bot.py:6260 musicbot/bot.py:7233
 #, python-format
 msgid "Invalid option for command: `%(option)s`"
 msgstr "`%(option)s` :dnammoc rof noitpo dilavnI"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6161
+#: musicbot/bot.py:6155
 #, python-format
 msgid ""
 "Failed to save aliases due to error:\n"
@@ -1748,23 +1742,23 @@ msgstr ""
 ":rorre ot eud sesaila evas ot deliaF"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6168
+#: musicbot/bot.py:6162
 msgid "You must supply an alias and a command to alias"
 msgstr "saila ot dnammoc a dna saila na ylppus tsum uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6193
+#: musicbot/bot.py:6187
 msgid "You must supply an alias name to remove."
 msgstr ".evomer ot eman saila na ylppus tsum uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6198
+#: musicbot/bot.py:6192
 #, python-format
 msgid "The alias `%(alias)s` does not exist."
 msgstr ".tsixe ton seod `%(alias)s` saila ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6356
+#: musicbot/bot.py:6350
 #, python-format
 msgid ""
 "Unable to reload Config due to the following error:\n"
@@ -1774,7 +1768,7 @@ msgstr ""
 ":rorre gniwollof eht ot eud gifnoC daoler ot elbanU"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6378
+#: musicbot/bot.py:6372
 msgid ""
 "Could not resolve section name from option name. Please provide a valid "
 "section and option name."
@@ -1783,17 +1777,17 @@ msgstr ""
 "noitces evloser ton dluoC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6374
+#: musicbot/bot.py:6368
 msgid "The option given is ambiguous, please provide a section name."
 msgstr ".eman noitces a edivorp esaelp ,suougibma si nevig noitpo ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6384
+#: musicbot/bot.py:6378
 msgid "You must provide a section name and option name for this command."
 msgstr ".dnammoc siht rof eman noitpo dna eman noitces a edivorp tsum uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6396
+#: musicbot/bot.py:6390
 #, python-format
 msgid ""
 "The section `%(section)s` is not available.\n"
@@ -1803,77 +1797,77 @@ msgstr ""
 ".elbaliava ton si `%(section)s` noitces ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6404
+#: musicbot/bot.py:6398
 #, python-format
 msgid "The option `%(option)s` is not available."
 msgstr ".elbaliava ton si `%(option)s` noitpo ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6441
+#: musicbot/bot.py:6435
 #, python-format
 msgid "Option `%(option)s` is not editable. Cannot save to disk."
 msgstr ".ksid ot evas tonnaC .elbatide ton si `%(option)s` noitpO"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6450
+#: musicbot/bot.py:6444
 #, python-format
 msgid "Failed to save the option:  `%(option)s`"
 msgstr "`%(option)s`  :noitpo eht evas ot deliaF"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6465
+#: musicbot/bot.py:6459
 #, python-format
 msgid "Option `%(option)s` is not editable, value cannot be displayed."
 msgstr ".deyalpsid eb tonnac eulav ,elbatide ton si `%(option)s` noitpO"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6494
+#: musicbot/bot.py:6488
 #, python-format
 msgid "Option `%(option)s` is not editable. Cannot update setting."
 msgstr ".gnittes etadpu tonnaC .elbatide ton si `%(option)s` noitpO"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6500
+#: musicbot/bot.py:6494
 msgid "You must provide a section, option, and value for this sub command."
 msgstr ".dnammoc bus siht rof eulav dna ,noitpo ,noitces a edivorp tsum uoY"
 
 #. Used by: debug
-#: musicbot/bot.py:6504
+#: musicbot/bot.py:6498
 #, python-format
 msgid "Doing set with on %(config)s == %(value)s"
 msgstr "%(value)s == %(config)s no htiw tes gnioD"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6511
+#: musicbot/bot.py:6505
 #, python-format
 msgid "Option `%(option)s` was not updated!"
 msgstr "!detadpu ton saw `%(option)s` noitpO"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6528
+#: musicbot/bot.py:6522
 #, python-format
 msgid "Option `%(option)s` is not editable. Cannot reset to default."
 msgstr ".tluafed ot teser tonnaC .elbatide ton si `%(option)s` noitpO"
 
 #. Used by: debug
-#: musicbot/bot.py:6540
+#: musicbot/bot.py:6534
 #, python-format
 msgid "Resetting %(config)s to default %(value)s"
 msgstr "%(value)s tluafed ot %(config)s gnitteseR"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6547
+#: musicbot/bot.py:6541
 #, python-format
 msgid "Option `%(option)s` was not reset to default!"
 msgstr "!tluafed ot teser ton saw `%(option)s` noitpO"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6798
+#: musicbot/bot.py:6792
 msgid "Queue page argument must be a whole number."
 msgstr ".rebmun elohw a eb tsum tnemugra egap eueuQ"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6679
+#: musicbot/bot.py:6673
 #, python-format
 msgid ""
 "Requested page number is out of bounds.\n"
@@ -1883,12 +1877,12 @@ msgstr ""
 ".sdnuob fo tuo si rebmun egap detseuqeR"
 
 #. Used by: debug
-#: musicbot/bot.py:6721
+#: musicbot/bot.py:6715
 msgid "Skipped the current playlist entry."
 msgstr ".yrtne tsilyalp tnerruc eht deppikS"
 
 #. Used by: warning
-#: musicbot/bot.py:6747
+#: musicbot/bot.py:6741
 #, python-format
 msgid ""
 "You may have QueueLength set too high! The setting is %(option)d but we "
@@ -1898,27 +1892,27 @@ msgstr ""
 " tes htgneLeueuQ evah yam uoY"
 
 #. Used by: debug
-#: musicbot/bot.py:6827
+#: musicbot/bot.py:6821
 msgid "Not enough entries to paginate the queue."
 msgstr ".eueuq eht etanigap ot seirtne hguone toN"
 
 #. Used by: warning
-#: musicbot/bot.py:6831
+#: musicbot/bot.py:6825
 msgid "Could not post queue message, no message to add reactions to."
 msgstr ".ot snoitcaer dda ot egassem on ,egassem eueuq tsop ton dluoC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6932
+#: musicbot/bot.py:6926
 msgid "Cannot use purge on private DM channel."
 msgstr ".lennahc MD etavirp no egrup esu tonnaC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6964
+#: musicbot/bot.py:6958
 msgid "The given URL was not a valid URL."
 msgstr ".LRU dilav a ton saw LRU nevig ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6974
+#: musicbot/bot.py:6968
 #, python-format
 msgid ""
 "Could not extract info from input url\n"
@@ -1929,12 +1923,12 @@ msgstr ""
 "lru tupni morf ofni tcartxe ton dluoC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:6979
+#: musicbot/bot.py:6973
 msgid "This does not seem to be a playlist."
 msgstr ".tsilyalp a eb ot mees ton seod sihT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7148
+#: musicbot/bot.py:7142
 msgid ""
 "Invalid user ID or server nickname, please double-check the ID and try "
 "again."
@@ -1943,12 +1937,12 @@ msgstr ""
 "dilavnI"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7155
+#: musicbot/bot.py:7149
 msgid "Could not determine the discord User.  Try again."
 msgstr ".niaga yrT  .resU drocsid eht enimreted ton dluoC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7258
+#: musicbot/bot.py:7252
 #, python-format
 msgid ""
 "Unable to reload Permissions due to an error:\n"
@@ -1958,18 +1952,18 @@ msgstr ""
 ":rorre na ot eud snoissimreP daoler ot elbanU"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7294
+#: musicbot/bot.py:7288
 msgid "You must provide a group or option name for this command."
 msgstr ".dnammoc siht rof eman noitpo ro puorg a edivorp tsum uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7313
+#: musicbot/bot.py:7307
 #, python-format
 msgid "The %(option)s sub-command requires a group and permission name."
 msgstr ".eman noissimrep dna puorg a seriuqer dnammoc-bus %(option)s ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7330
+#: musicbot/bot.py:7324
 #, python-format
 msgid ""
 "The group `%(group)s` is not available.\n"
@@ -1979,47 +1973,47 @@ msgstr ""
 ".elbaliava ton si `%(group)s` puorg ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7341
+#: musicbot/bot.py:7335
 #, python-format
 msgid "The permission `%(option)s` is not available."
 msgstr ".elbaliava ton si `%(option)s` noissimrep ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7381
+#: musicbot/bot.py:7375
 #, python-format
 msgid "Cannot add group `%(group)s` it already exists."
 msgstr ".stsixe ydaerla ti `%(group)s` puorg dda tonnaC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7405
+#: musicbot/bot.py:7399
 msgid "Cannot remove built-in group."
 msgstr ".puorg ni-tliub evomer tonnaC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7423 musicbot/bot.py:7463
+#: musicbot/bot.py:7417 musicbot/bot.py:7457
 msgid "The owner group is not editable."
 msgstr ".elbatide ton si puorg renwo ehT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7431
+#: musicbot/bot.py:7425
 #, python-format
 msgid "Failed to save the group:  `%(group)s`"
 msgstr "`%(group)s`  :puorg eht evas ot deliaF"
 
 #. Used by: debug
-#: musicbot/bot.py:7467
+#: musicbot/bot.py:7461
 #, python-format
 msgid "Doing set on %(option)s with value: %(value)s"
 msgstr "%(value)s :eulav htiw %(option)s no tes gnioD"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7476
+#: musicbot/bot.py:7470
 #, python-format
 msgid "Permission `%(option)s` was not updated!"
 msgstr "!detadpu ton saw `%(option)s` noissimreP"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7517
+#: musicbot/bot.py:7511
 msgid ""
 "Failed to change username. Did you change names too many times?\n"
 "Remember name changes are limited to twice per hour.\n"
@@ -2029,7 +2023,7 @@ msgstr ""
 "?semit ynam oot seman egnahc uoy diD .emanresu egnahc ot deliaF"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7523
+#: musicbot/bot.py:7517
 #, python-format
 msgid ""
 "Failed to change username due to error:  \n"
@@ -2039,12 +2033,12 @@ msgstr ""
 "  :rorre ot eud emanresu egnahc ot deliaF"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7545
+#: musicbot/bot.py:7539
 msgid "Unable to change nickname: no permission."
 msgstr ".noissimrep on :emankcin egnahc ot elbanU"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7553
+#: musicbot/bot.py:7547
 #, python-format
 msgid ""
 "Failed to set nickname due to error:  \n"
@@ -2054,12 +2048,12 @@ msgstr ""
 "  :rorre ot eud emankcin tes ot deliaF"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7593
+#: musicbot/bot.py:7587
 msgid "Custom emoji must be from this server to use as a prefix."
 msgstr ".xiferp a sa esu ot revres siht morf eb tsum ijome motsuC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7610
+#: musicbot/bot.py:7604
 msgid ""
 "Prefix per server is not enabled!\n"
 "Use the config command to update the prefix instead."
@@ -2068,28 +2062,28 @@ msgstr ""
 "!delbane ton si revres rep xiferP"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7640
+#: musicbot/bot.py:7634
 msgid "This command can only be used in guilds."
 msgstr ".sdliug ni desu eb ylno nac dnammoc sihT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7645
+#: musicbot/bot.py:7639
 msgid "Invalid sub-command given. Use the help command for more information."
 msgstr ".noitamrofni erom rof dnammoc pleh eht esU .nevig dnammoc-bus dilavnI"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7670
+#: musicbot/bot.py:7665
 #, python-format
 msgid "Cannot set language to `%(locale)s` it is not available."
 msgstr ".elbaliava ton si ti `%(locale)s` ot egaugnal tes tonnaC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7717
+#: musicbot/bot.py:7713
 msgid "You must provide a URL or attach a file."
 msgstr ".elif a hcatta ro LRU a edivorp tsum uoY"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7727
+#: musicbot/bot.py:7723
 #, python-format
 msgid ""
 "Unable to change avatar due to error:  \n"
@@ -2099,52 +2093,52 @@ msgstr ""
 "  :rorre ot eud ratava egnahc ot elbanU"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7764
+#: musicbot/bot.py:7760
 #, python-format
 msgid "Not currently connected to server `%(guild)s`"
 msgstr "`%(guild)s` revres ot detcennoc yltnerruc toN"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7805
+#: musicbot/bot.py:7801
 msgid ""
 "Invalid option given, use one of:  soft, full, upgrade, uppip, or upgit"
 msgstr ""
 "tigpu ro ,pippu ,edargpu ,lluf ,tfos  :fo eno esu ,nevig noitpo dilavnI"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7912
+#: musicbot/bot.py:7908
 #, python-format
 msgid "No guild was found with the ID or name `%(input)s`"
 msgstr "`%(input)s` eman ro DI eht htiw dnuof saw dliug oN"
 
 #. Used by: critical
-#: musicbot/bot.py:7946
+#: musicbot/bot.py:7942
 #, python-format
 msgid "Activating debug breakpoint ID: %(uuid)s"
 msgstr "%(uuid)s :DI tniopkaerb gubed gnitavitcA"
 
 #. Used by: CommandError
-#: musicbot/bot.py:7986
+#: musicbot/bot.py:7982
 msgid "Could not import `objgraph`, is it installed?"
 msgstr "?dellatsni ti si ,`hpargjbo` tropmi ton dluoC"
 
 #. Used by: debug
-#: musicbot/bot.py:8062
+#: musicbot/bot.py:8058
 msgid "Debug code ran with eval()."
 msgstr ".)(lave htiw nar edoc gubeD"
 
 #. Used by: debug
-#: musicbot/bot.py:8072
+#: musicbot/bot.py:8068
 msgid "Debug code ran with exec()."
 msgstr ".)(cexe htiw nar edoc gubeD"
 
 #. Used by: exception
-#: musicbot/bot.py:8075
+#: musicbot/bot.py:8071
 msgid "Debug code failed to execute."
 msgstr ".etucexe ot deliaf edoc gubeD"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8077
+#: musicbot/bot.py:8073
 #, python-format
 msgid ""
 "Failed to execute debug code:\n"
@@ -2160,43 +2154,43 @@ msgstr ""
 ":edoc gubed etucexe ot deliaF"
 
 #. Used by: exception
-#: musicbot/bot.py:8142
+#: musicbot/bot.py:8138
 msgid "Failed while checking for updates via git command."
 msgstr ".dnammoc tig aiv setadpu rof gnikcehc elihw deliaF"
 
 #. Used by: debug
-#: musicbot/bot.py:8171
+#: musicbot/bot.py:8167
 msgid "Package missing meta in pip report."
 msgstr ".troper pip ni atem gnissim egakcaP"
 
 #. Used by: exception
-#: musicbot/bot.py:8186
+#: musicbot/bot.py:8182
 msgid "Failed to get pip update status due to some error."
 msgstr ".rorre emos ot eud sutats etadpu pip teg ot deliaF"
 
 #. Used by: debug
-#: musicbot/bot.py:8249
+#: musicbot/bot.py:8245
 msgid "Got a strange voice client entry."
 msgstr ".yrtne tneilc eciov egnarts a toG"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8359
+#: musicbot/bot.py:8355
 msgid "Cookies already enabled."
 msgstr ".delbane ydaerla seikooC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8366
+#: musicbot/bot.py:8362
 msgid "Cookies must be uploaded to be enabled. (Missing cookies file.)"
 msgstr ").elif seikooc gnissiM( .delbane eb ot dedaolpu eb tsum seikooC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8379
+#: musicbot/bot.py:8375
 #, python-format
 msgid "Could not enable cookies due to error:  %(raw_error)s"
 msgstr "%(raw_error)s  :rorre ot eud seikooc elbane ton dluoC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8393
+#: musicbot/bot.py:8389
 #, python-format
 msgid ""
 "Could not rename cookies file due to error:  %(raw_error)s\n"
@@ -2206,149 +2200,149 @@ msgstr ""
 "%(raw_error)s  :rorre ot eud elif seikooc emaner ton dluoC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8402
+#: musicbot/bot.py:8398
 msgid ""
 "No attached uploads were found, try again while uploading a cookie file."
 msgstr ""
 ".elif eikooc a gnidaolpu elihw niaga yrt ,dnuof erew sdaolpu dehcatta oN"
 
 #. Used by: warning
-#: musicbot/bot.py:8436
+#: musicbot/bot.py:8432
 #, python-format
 msgid "Could not remove old, disabled cookies file:  %(raw_error)s"
 msgstr "%(raw_error)s  :elif seikooc delbasid ,dlo evomer ton dluoC"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8419
+#: musicbot/bot.py:8415
 #, python-format
 msgid "Error downloading the cookies file from discord:  %(raw_error)s"
 msgstr "%(raw_error)s  :drocsid morf elif seikooc eht gnidaolnwod rorrE"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8424
+#: musicbot/bot.py:8420
 #, python-format
 msgid "Could not save cookies to disk:  %(raw_error)s"
 msgstr "%(raw_error)s  :ksid ot seikooc evas ton dluoC"
 
 #. Used by: debug
-#: musicbot/bot.py:8453
+#: musicbot/bot.py:8449
 #, python-format
 msgid "Got a message with no channel, somehow:  %s"
 msgstr "%s  :wohemos ,lennahc on htiw egassem a toG"
 
 #. Used by: warning
-#: musicbot/bot.py:8481
+#: musicbot/bot.py:8477
 #, python-format
 msgid "Ignoring command from myself (%s)"
 msgstr ")%s( flesym morf dnammoc gnirongI"
 
 #. Used by: warning
-#: musicbot/bot.py:8489
+#: musicbot/bot.py:8485
 #, python-format
 msgid "Ignoring command from other bot (%s)"
 msgstr ")%s( tob rehto morf dnammoc gnirongI"
 
 #. Used by: warning
-#: musicbot/bot.py:8497
+#: musicbot/bot.py:8493
 #, python-format
 msgid "Ignoring command from channel of type:  %s"
 msgstr "%s  :epyt fo lennahc morf dnammoc gnirongI"
 
 #. Used by: debug
-#: musicbot/bot.py:8571
+#: musicbot/bot.py:8567
 #, python-format
 msgid "Unbound channel (%s) in server:  %s"
 msgstr "%s  :revres ni )%s( lennahc dnuobnU"
 
 #. Used by: warning
-#: musicbot/bot.py:8579 musicbot/slash/context.py:59
+#: musicbot/bot.py:8575 musicbot/slash/context.py:59
 #, python-format
 msgid "User in block list: %(id)s/%(name)s  tried command: %(command)s"
 msgstr "%(command)s :dnammoc deirt  %(name)s/%(id)s :tsil kcolb ni resU"
 
 #. Used by: info
-#: musicbot/bot.py:8586
+#: musicbot/bot.py:8582
 #, python-format
 msgid "Message from %(id)s/%(name)s: %(message)s"
 msgstr "%(message)s :%(name)s/%(id)s morf egasseM"
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:8621 musicbot/slash/context.py:72
+#: musicbot/bot.py:8617 musicbot/slash/context.py:72
 #, python-format
 msgid "This command is not allowed for your permissions group:  %(group)s"
 msgstr "%(group)s  :puorg snoissimrep ruoy rof dewolla ton si dnammoc sihT"
 
 #. Used by: CommandError
-#: musicbot/bot.py:8659
+#: musicbot/bot.py:8655
 msgid "This command requires you to be in a Voice channel."
 msgstr ".lennahc ecioV a ni eb ot uoy seriuqer dnammoc sihT"
 
 #. Used by: debug
-#: musicbot/bot.py:8739
+#: musicbot/bot.py:8735
 #, python-format
 msgid "Invalid command usage, missing values for params: %(params)r"
 msgstr "%(params)r :smarap rof seulav gnissim ,egasu dnammoc dilavnI"
 
 #. Used by: error
-#: musicbot/bot.py:8777
+#: musicbot/bot.py:8773
 #, python-format
 msgid "Error in %(command)s: %(err_name)s: %(err_text)s"
 msgstr "%(err_text)s :%(err_name)s :%(command)s ni rorrE"
 
 #. Used by: error
-#: musicbot/bot.py:8800
+#: musicbot/bot.py:8796
 #, python-format
 msgid "Exception while handling command: %(command)s"
 msgstr "%(command)s :dnammoc gnildnah elihw noitpecxE"
 
 #. Used by: debug
-#: musicbot/bot.py:8836
+#: musicbot/bot.py:8832
 #, python-format
 msgid "Cannot generate help for missing command:  %s"
 msgstr "%s  :dnammoc gnissim rof pleh etareneg tonnaC"
 
 #. Used by: critical
-#: musicbot/bot.py:8840
+#: musicbot/bot.py:8836
 #, python-format
 msgid "Missing help data for command:  %s"
 msgstr "%s  :dnammoc rof atad pleh gnissiM"
 
 #. Used by: info
-#: musicbot/bot.py:8956
+#: musicbot/bot.py:8952
 #, python-format
 msgid "Leaving voice channel %s in %s due to inactivity."
 msgstr ".ytivitcani ot eud %s ni %s lennahc eciov gnivaeL"
 
 #. Used by: everything
-#: musicbot/bot.py:8974
+#: musicbot/bot.py:8970
 #, python-format
 msgid "Got a Socket Event:  %s"
 msgstr "%s  :tnevE tekcoS a toG"
 
 #. Used by: warning
-#: musicbot/bot.py:8990
+#: musicbot/bot.py:8986
 msgid "VoiceState updated before on_ready finished"
 msgstr "dehsinif ydaer_no erofeb detadpu etatSecioV"
 
 #. Used by: debug
-#: musicbot/bot.py:9077
+#: musicbot/bot.py:9073
 #, python-format
 msgid "No longer following user %s"
 msgstr "%s resu gniwollof regnol oN"
 
 #. Used by: debug
-#: musicbot/bot.py:9093
+#: musicbot/bot.py:9089
 #, python-format
 msgid "Following user `%(user)s` to channel:  %(channel)s"
 msgstr "%(channel)s  :lennahc ot `%(user)s` resu gniwolloF"
 
 #. Used by: debug
-#: musicbot/bot.py:9114
+#: musicbot/bot.py:9110
 msgid "VoiceState disconnect before.channel is None."
 msgstr ".enoN si lennahc.erofeb tcennocsid etatSecioV"
 
 #. Used by: info
-#: musicbot/bot.py:9141
+#: musicbot/bot.py:9137
 #, python-format
 msgid ""
 "Disconnected from voice by Discord API in: %(guild)s/%(channel)s (Code: "
@@ -2358,85 +2352,85 @@ msgstr ""
 "eciov morf detcennocsiD"
 
 #. Used by: error
-#: musicbot/bot.py:9161
+#: musicbot/bot.py:9157
 #, python-format
 msgid "Cannot use auto-join channel with type: %(type)s  in guild:  %(guild)s"
 msgstr ""
 "%(guild)s  :dliug ni  %(type)s :epyt htiw lennahc nioj-otua esu tonnaC"
 
 #. Used by: error
-#: musicbot/bot.py:9168
+#: musicbot/bot.py:9164
 #, python-format
 msgid "Cannot find the auto-joined channel, was it deleted?  Guild:  %s"
 msgstr "%s  :dliuG  ?deteled ti saw ,lennahc denioj-otua eht dnif tonnaC"
 
 #. Used by: info
-#: musicbot/bot.py:9174
+#: musicbot/bot.py:9170
 #, python-format
 msgid "Reconnecting to auto-joined guild on channel:  %s"
 msgstr "%s  :lennahc no dliug denioj-otua ot gnitcennoceR"
 
 #. Used by: warning
-#: musicbot/bot.py:688 musicbot/bot.py:9190
+#: musicbot/bot.py:690 musicbot/bot.py:9186
 #, python-format
 msgid "Cannot auto join channel:  %s"
 msgstr "%s  :lennahc nioj otua tonnaC"
 
 #. Used by: info
-#: musicbot/bot.py:9206
+#: musicbot/bot.py:9202
 #, python-format
 msgid "Bot has been added to guild: %s"
 msgstr "%s :dliug ot dedda neeb sah toB"
 
 #. Used by: info
-#: musicbot/bot.py:9224
+#: musicbot/bot.py:9220
 #, python-format
 msgid "Left guild '%s' due to bot owner not found."
 msgstr ".dnuof ton renwo tob ot eud '%s' dliug tfeL"
 
 #. Used by: debug
-#: musicbot/bot.py:9239
+#: musicbot/bot.py:9235
 #, python-format
 msgid "Creating data folder for guild %s"
 msgstr "%s dliug rof redlof atad gnitaerC"
 
 #. Used by: info
-#: musicbot/bot.py:9247
+#: musicbot/bot.py:9243
 #, python-format
 msgid "Bot has been removed from guild: %s"
 msgstr "%s :dliug morf devomer neeb sah toB"
 
 #. Used by: debug
-#: musicbot/bot.py:9248
+#: musicbot/bot.py:9244
 msgid "Updated guild list:"
 msgstr ":tsil dliug detadpU"
 
 #. Used by: info
-#: musicbot/bot.py:9263
+#: musicbot/bot.py:9259
 #, python-format
 msgid "Guild \"%s\" has become available."
 msgstr ".elbaliava emoceb sah \"%s\" dliuG"
 
 #. Used by: info
-#: musicbot/bot.py:9283
+#: musicbot/bot.py:9279
 #, python-format
 msgid "Guild \"%s\" has become unavailable."
 msgstr ".elbaliavanu emoceb sah \"%s\" dliuG"
 
 #. Used by: info
-#: musicbot/bot.py:9298
+#: musicbot/bot.py:9294
 #, python-format
 msgid "Guild update for:  %s"
 msgstr "%s  :rof etadpu dliuG"
 
 #. Used by: everything
-#: musicbot/bot.py:9304
+#: musicbot/bot.py:9300
 #, python-format
 msgid "Guild attribute %(attr)s is now: %(new)s  -- Was: %(old)s"
 msgstr "%(old)s :saW --  %(new)s :won si %(attr)s etubirtta dliuG"
 
 #. Used by: info
-#: musicbot/bot.py:9346
+#: musicbot/bot.py:9342
 #, python-format
 msgid "Channel update for:  %(channel)s  --  %(changes)s"
 msgstr "%(changes)s  --  %(channel)s  :rof etadpu lennahC"
@@ -4346,7 +4340,7 @@ msgid "Initializing DJ-Roomba %s"
 msgstr ""
 
 #. Used by: error
-#: musicbot/bot.py:476
+#: musicbot/bot.py:478
 #, python-format
 msgid ""
 "DJ-Roomba could not locate a `ping` command path.  Will attempt to use HTTP ping instead.\n"
@@ -4356,7 +4350,7 @@ msgid ""
 msgstr ""
 
 #. Used by: error
-#: musicbot/bot.py:486
+#: musicbot/bot.py:488
 #, python-format
 msgid ""
 "DJ-Roomba was denied permission to execute the `ping` command.  Will attempt to use HTTP ping instead.\n"
@@ -4366,7 +4360,7 @@ msgid ""
 msgstr ""
 
 #. Used by: error
-#: musicbot/bot.py:496
+#: musicbot/bot.py:498
 #, python-format
 msgid ""
 "Your environment may not allow the `ping` system command.  Will attempt to use HTTP ping instead.\n"
@@ -4376,113 +4370,113 @@ msgid ""
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:511
+#: musicbot/bot.py:513
 msgid "DJ-Roomba detected network is available again."
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:519
+#: musicbot/bot.py:521
 msgid "DJ-Roomba detected a network outage."
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:555
+#: musicbot/bot.py:557
 #, python-format
 msgid "Could not check the members of guild:  %s"
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:708
+#: musicbot/bot.py:710
 #, python-format
 msgid "DJ-Roomba may use up to %(rate).2f %(suffix)s of bandwidth."
 msgstr ""
 
 #. Used by: error
-#: musicbot/bot.py:789
+#: musicbot/bot.py:791
 #, python-format
 msgid "DJ-Roomba does not have permission to Connect in channel:  %s"
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:793
+#: musicbot/bot.py:795
 #, python-format
 msgid "DJ-Roomba does not have permission to Connect in channel:  `%(name)s`"
 msgstr ""
 
 #. Used by: error
-#: musicbot/bot.py:798
+#: musicbot/bot.py:800
 #, python-format
 msgid "DJ-Roomba does not have permission to Speak in channel:  %s"
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:802
+#: musicbot/bot.py:804
 #, python-format
 msgid "DJ-Roomba does not have permission to Speak in channel:  `%(name)s`"
 msgstr ""
 
 #. Used by: voicedebug
-#: musicbot/bot.py:851
+#: musicbot/bot.py:849
 msgid "DJ-Roomba has a VoiceClient now..."
 msgstr ""
 
 #. Used by: exception
-#: musicbot/bot.py:861
+#: musicbot/bot.py:859
 msgid "DJ-Roomba VoiceClient connection attempt was cancelled. No retry."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:864
+#: musicbot/bot.py:862
 msgid ""
 "DJ-Roomba connection to voice was cancelled. This is odd. Maybe restart?"
 msgstr ""
 
 #. Used by: critical
-#: musicbot/bot.py:868
+#: musicbot/bot.py:866
 #, python-format
 msgid "DJ-Roomba is unable to connect to the channel right now:  %(channel)s"
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:872
+#: musicbot/bot.py:870
 msgid ""
 "DJ-Roomba could not connect to the channel.\n"
 "Try again later, or restart the bot if this continues."
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:879 musicbot/bot.py:9055
+#: musicbot/bot.py:877 musicbot/bot.py:9051
 #, python-format
 msgid "DJ-Roomba is requesting to speak in channel: %s"
 msgstr ""
 
 #. Used by: PermissionsError
 #. Used by: exception
-#: musicbot/bot.py:884 musicbot/bot.py:9061
+#: musicbot/bot.py:882 musicbot/bot.py:9057
 msgid "DJ-Roomba does not have permission to speak."
 msgstr ""
 
 #. Used by: MusicbotException
 #. Used by: exception
-#: musicbot/bot.py:888 musicbot/bot.py:9063
+#: musicbot/bot.py:886 musicbot/bot.py:9059
 msgid "DJ-Roomba could not request to speak."
 msgstr ""
 
 #. Used by: debug
-#: musicbot/bot.py:909
+#: musicbot/bot.py:923
 msgid ""
 "DJ-Roomba has a VoiceProtocol that is not a VoiceClient. Disconnecting "
 "anyway..."
 msgstr ""
 
 #. Used by: exception
-#: musicbot/bot.py:1903
+#: musicbot/bot.py:1897
 #, python-format
 msgid "Failed to save the queue in guild:  %s"
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:992
+#: musicbot/bot.py:986
 #, python-format
 msgid ""
 "DJ-Roomba.voice_clients list contains a non-VoiceClient object?\n"
@@ -4490,27 +4484,27 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:1100
+#: musicbot/bot.py:1094
 msgid "The song was not added, because I left the voice channel."
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:1126
+#: musicbot/bot.py:1120
 msgid "Not connected to voice, the queue is on hold."
 msgstr ""
 
 #. Used by: debug
-#: musicbot/bot.py:1429
+#: musicbot/bot.py:1423
 msgid "Could not attach NowPlayingView to auto-NP message"
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:1558
+#: musicbot/bot.py:1552
 msgid "No playable songs in the Guild autoplaylist."
 msgstr ""
 
 #. Used by: error
-#: musicbot/bot.py:1577
+#: musicbot/bot.py:1571
 #, python-format
 msgid ""
 "Auto playlist stopped, %s songs in a row could not be loaded. No songs were "
@@ -4518,23 +4512,23 @@ msgid ""
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:1640
+#: musicbot/bot.py:1634
 #, python-format
 msgid "Skipped auto playlist song \"%(url)s\":  %(reason)s"
 msgstr ""
 
 #. Used by: exception
-#: musicbot/bot.py:1647 musicbot/downloader.py:741
+#: musicbot/bot.py:1641 musicbot/downloader.py:741
 msgid "DJ-Roomba needs to stop the auto playlist extraction and bail."
 msgstr ""
 
 #. Used by: exception
-#: musicbot/bot.py:1652
+#: musicbot/bot.py:1646
 msgid "DJ-Roomba got an unhandled exception in player finished event."
 msgstr ""
 
 #. Used by: error
-#: musicbot/bot.py:1796
+#: musicbot/bot.py:1790
 #, python-format
 msgid ""
 "Auto playlist stopped, %s songs in a row could not be played. No songs were "
@@ -4542,41 +4536,41 @@ msgid ""
 msgstr ""
 
 #. Used by: error
-#: musicbot/bot.py:2053
+#: musicbot/bot.py:2047
 #, python-format
 msgid "Failed to send message to \"%(channel)s\":  %(error)s"
 msgstr ""
 
 #. Used by: debug
-#: musicbot/bot.py:2161
+#: musicbot/bot.py:2155
 #, python-format
 msgid "Could not show that the bot is typing: %s"
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:2189
+#: musicbot/bot.py:2183
 msgid ""
 "I can't add the emojis to click on in this channel.\n"
 "I need the permissions `Add Reactions` and `Read Message History`."
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:2273
+#: musicbot/bot.py:2267
 msgid "Disconnecting and closing down DJ-Roomba..."
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:2289
+#: musicbot/bot.py:2283
 msgid "DJ-Roomba is now doing start up steps..."
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:2291
+#: musicbot/bot.py:2285
 msgid "DJ-Roomba is now doing shutdown steps..."
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/bot.py:2299
+#: musicbot/bot.py:2293
 msgid ""
 "Failed Discord API Login!\n"
 "\n"
@@ -4590,7 +4584,7 @@ msgid ""
 msgstr ""
 
 #. Used by: HelpfulError
-#: musicbot/bot.py:2314
+#: musicbot/bot.py:2308
 msgid ""
 "Discord did not allow the bot to start!\n"
 "\n"
@@ -4605,30 +4599,30 @@ msgid ""
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:2426
+#: musicbot/bot.py:2420
 msgid "DJ-Roomba resumed a session with discord."
 msgstr ""
 
 #. Used by: debug
-#: musicbot/bot.py:2451
+#: musicbot/bot.py:2445
 msgid "Logged in, now getting DJ-Roomba ready..."
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:2463
+#: musicbot/bot.py:2457
 #, python-format
 msgid "DJ-Roomba:  %(id)s/%(name)s#%(desc)s"
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:2571
+#: musicbot/bot.py:2565
 msgid ""
 "None of the channels in BindToChannels were found, but commands are still "
 "limited to them."
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:2623
+#: musicbot/bot.py:2617
 #, python-format
 msgid ""
 "Detected missing config options!\n"
@@ -4647,34 +4641,34 @@ msgid ""
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:2655 musicbot/bot.py:9212
+#: musicbot/bot.py:2649 musicbot/bot.py:9208
 #, python-format
 msgid "Synced slash commands to guild: %s"
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:2657 musicbot/bot.py:9214
+#: musicbot/bot.py:2651 musicbot/bot.py:9210
 #, python-format
 msgid "Failed to sync slash commands to %s: %s"
 msgstr ""
 
 #. Used by: debug
-#: musicbot/bot.py:3005
+#: musicbot/bot.py:2999
 msgid "Player is already playing, skipping inactivity timer."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3097
+#: musicbot/bot.py:3091
 msgid "Nothing is currently playing so the queue cannot be modified."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3104
+#: musicbot/bot.py:3098
 msgid "Nothing can be promoted since there are not enough songs in the queue."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3118
+#: musicbot/bot.py:3112
 #, python-format
 msgid ""
 "That's not a valid song position. Please choose a number between `2` and "
@@ -4682,12 +4676,12 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3125
+#: musicbot/bot.py:3119
 msgid "That song is already going to play next."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3130
+#: musicbot/bot.py:3124
 #, python-format
 msgid ""
 "I can't find that song in the queue. Please choose a number between `2` and "
@@ -4695,22 +4689,22 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3168
+#: musicbot/bot.py:3162
 msgid "You must be in a voice channel to stop the queue session."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3173 musicbot/bot.py:5524
+#: musicbot/bot.py:3167 musicbot/bot.py:5518
 msgid "I'm not playing anything right now."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3203
+#: musicbot/bot.py:3197
 msgid "I am not connected to a voice channel."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3427
+#: musicbot/bot.py:3421
 #, python-format
 msgid ""
 "Invalid sub-command given. Use `%(prefix)shelp blockuser` for usage "
@@ -4718,12 +4712,12 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3443
+#: musicbot/bot.py:3437
 msgid "I couldn't find the user(s) you specified."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3576
+#: musicbot/bot.py:3570
 #, python-format
 msgid ""
 "Invalid sub-command given. Use `%(prefix)shelp blocksong` for usage "
@@ -4731,13 +4725,13 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3487 musicbot/bot.py:3526 musicbot/bot.py:3611
-#: musicbot/bot.py:3633
+#: musicbot/bot.py:3481 musicbot/bot.py:3520 musicbot/bot.py:3605
+#: musicbot/bot.py:3627
 msgid "The block list file could not be changed, check logs for more info..."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3721
+#: musicbot/bot.py:3715
 #, python-format
 msgid ""
 "Invalid sub-command given. Use `%(prefix)shelp autoplaylist` for usage "
@@ -4745,39 +4739,39 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3766
+#: musicbot/bot.py:3760
 #, python-format
 msgid "The queue is empty. Add some songs with `%(prefix)splay`!"
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:3958
+#: musicbot/bot.py:3952
 msgid "The playlist could not be loaded, check logs for more info..."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:4466
+#: musicbot/bot.py:4460
 #, python-format
 msgid "Invalid sub-command. Use `%(prefix)shelp repeat` for usage examples."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:4482
+#: musicbot/bot.py:4476
 msgid "I'm not currently looping a song."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:4545 musicbot/bot.py:5687
+#: musicbot/bot.py:4539 musicbot/bot.py:5681
 msgid "Song positions must be whole numbers."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:4550
+#: musicbot/bot.py:4544
 msgid "That position is outside the queue range."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5099
+#: musicbot/bot.py:5093
 #, python-format
 msgid ""
 "Please specify a search query. Use `%(prefix)shelp search` for more "
@@ -4785,97 +4779,97 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5482
+#: musicbot/bot.py:5476
 msgid "I can only follow members of this server."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5600
+#: musicbot/bot.py:5594
 #, python-format
 msgid ""
 "There is nothing currently playing. Queue something with `%(prefix)splay`."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5673
+#: musicbot/bot.py:5667
 msgid "There's nothing in the queue to remove."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5692
+#: musicbot/bot.py:5686
 #, python-format
 msgid "Invalid positions. Use `%(prefix)squeue` to find queue positions."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5761 musicbot/bot.py:5767
+#: musicbot/bot.py:5755 musicbot/bot.py:5761
 #, python-format
 msgid "Invalid entry number. Use `%(prefix)squeue` to find queue positions."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5819
+#: musicbot/bot.py:5813
 msgid "I'm not playing anything to skip."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6151
+#: musicbot/bot.py:6145
 msgid "The aliases file could not be read. See the log for details."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6172
+#: musicbot/bot.py:6166
 #, python-format
 msgid "The command `%(command)s` does not exist."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6177
+#: musicbot/bot.py:6171
 #, python-format
 msgid "`%(alias)s` is a command, so it cannot be an alias."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6583
+#: musicbot/bot.py:6577
 msgid "Invalid option specified, use: info or clear"
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6630
+#: musicbot/bot.py:6624
 msgid ""
 "There is no storage limit, so no files are deleted.\n"
 "Set `StorageLimitBytes` or `StorageLimitDays` in the config first."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6668 musicbot/bot.py:6789
+#: musicbot/bot.py:6662 musicbot/bot.py:6783
 #, python-format
 msgid "There are no songs queued! Queue something with `%(prefix)splay`."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:6833
+#: musicbot/bot.py:6827
 msgid "I couldn't get a reference to the queue message. Please try again."
 msgstr ""
 
 #. Used by: debug
-#: musicbot/bot.py:6866
+#: musicbot/bot.py:6860
 msgid "No permission to clear the reactions of a queue message."
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:7752
+#: musicbot/bot.py:7748
 #, python-format
 msgid "DJ-Roomba found a %s with no guild!  This could be a problem."
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:8965
+#: musicbot/bot.py:8961
 msgid "DJ-Roomba has become connected."
 msgstr ""
 
 #. Used by: info
-#: musicbot/bot.py:8969
+#: musicbot/bot.py:8965
 msgid "DJ-Roomba has become disconnected."
 msgstr ""
 
@@ -5366,7 +5360,7 @@ msgid "DJ-Roomba is doing a full process restart..."
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:5748 musicbot/bot.py:5789
+#: musicbot/bot.py:5742 musicbot/bot.py:5783
 msgid ""
 "You do not have the permission to remove that entry from the queue.\n"
 "You must be the one who queued it or have the Remove permission."
@@ -5446,23 +5440,23 @@ msgid "Nothing is playing right now."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:7387
+#: musicbot/bot.py:7381
 #, python-format
 msgid "This name cannot be used:  `%(group)s`"
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5677
+#: musicbot/bot.py:5671
 msgid "Use one position, or the first and the last position of a range."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5998 musicbot/bot.py:6068
+#: musicbot/bot.py:5992 musicbot/bot.py:6062
 msgid "This cannot be changed while the option `UseOpusProbe` is enabled."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:7377
+#: musicbot/bot.py:7371
 msgid "Put a group name with spaces in quotes."
 msgstr ""
 
@@ -5480,19 +5474,19 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:8413
+#: musicbot/bot.py:8409
 #, python-format
 msgid "This is not a cookies file in Netscape format:  %(raw_error)s"
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:2095
+#: musicbot/bot.py:2089
 #, python-format
 msgid "Failed to delete message:  %s"
 msgstr ""
 
 #. Used by: warning
-#: musicbot/bot.py:2141
+#: musicbot/bot.py:2135
 #, python-format
 msgid "Failed to edit message:  %s"
 msgstr ""
@@ -5509,15 +5503,18 @@ msgid "Python 3.11 or higher is required. This version is %s"
 msgstr ""
 
 #. Used by: exception
-#: musicbot/bot.py:1950
+#: musicbot/bot.py:1944
 #, python-format
 msgid "Failed to save the current song:  %s"
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:5901
+#: musicbot/bot.py:5895
 msgid "Only users who are listening in my voice channel can vote to skip."
 msgstr ""
+
+#~ msgid "Disconnect failed or was cancelled?"
+#~ msgstr "?dellecnac saw ro deliaf tcennocsiD"
 
 #, python-format
 #~ msgid "Rate limited send message, retrying in %s seconds."
