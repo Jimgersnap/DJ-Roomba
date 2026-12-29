@@ -14,6 +14,7 @@ import run
 from musicbot.logs import set_logging_max_kept_logs, set_logging_rotate_date_format
 from update import check_bot_updates, get_bot_branch, update_deno
 
+ROOT = pathlib.Path(run.__file__).resolve().parent
 GIT = shutil.which("git") or ""
 BASH = shutil.which("bash") or ""
 
@@ -194,6 +195,29 @@ class StartCheckTest(unittest.TestCase):
             for _start in range(3):
                 run.main()
             respawn.assert_called_once()
+
+    @unittest.skipIf(os.name == "nt", "restarts in another way")
+    def test_restart_from_another_folder(self) -> None:
+        code = (
+            "import os, sys, time; from unittest.mock import MagicMock\n"
+            "import run; from musicbot.exceptions import RestartCode, RestartSignal\n"
+            "signal = RestartSignal(RestartCode.RESTART_FULL)\n"
+            "bot = MagicMock(MusicBot=MagicMock(side_effect=signal))\n"
+            "sys.modules['musicbot.bot'] = bot\n"
+            "run.sanity_checks = time.sleep = MagicMock()\n"
+            "os.execlp = lambda *_args: print('AT', os.getcwd())\n"
+            "run.main()\n"
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            result = subprocess.run(
+                [sys.executable, "-c", code, "--write-dir", "data"],
+                check=True,
+                cwd=folder,
+                env={**os.environ, "PYTHONPATH": str(ROOT)},
+                capture_output=True,
+                text=True,
+            )
+        self.assertIn(f"AT {os.path.realpath(folder)}\n", result.stdout)
 
     def test_failed_check_is_not_reported_as_up_to_date(self) -> None:
         git, pip = "run.GIT.check_updates", "run.PIP.run_install"

@@ -60,6 +60,7 @@ I18n()
 parse_write_base_arg()
 musicbot.logs.install_logger()
 log = logging.getLogger("musicbot.launcher")
+START_DIR = os.getcwd()
 
 
 class GIT:
@@ -934,6 +935,9 @@ def respawn_bot_process() -> None:
     shutdown_loggers()
     rotate_log_files()
 
+    # the arguments may have paths that start at this folder.
+    os.chdir(START_DIR)
+
     sys.stdout.flush()
     sys.stderr.flush()
     logging.shutdown()
@@ -1074,6 +1078,12 @@ def main() -> None:
     # Attempt to set console title.
     set_console_title()
 
+    # Use the folder of run.py, also for the logs, if it has the bot in it.
+    run_py_dir = pathlib.Path(__file__).resolve().parent
+    has_bot = all(run_py_dir.joinpath(d).is_dir() for d in ("musicbot", ".git"))
+    if has_bot:
+        os.chdir(run_py_dir)
+
     # take care of loggers right away
     setup_loggers()
 
@@ -1085,15 +1095,10 @@ def main() -> None:
     log.info("Log opened:  %s", time.ctime())
     log.info("Python version:  %s", sys.version)
 
-    # Check if run.py is in the current working directory.
-    run_py_dir = os.path.dirname(os.path.realpath(__file__))
-    if run_py_dir != os.getcwd():
-        # if not, verify musicbot and .git folders exists and change directory.
-        run_mb_dir = pathlib.Path(run_py_dir).joinpath("musicbot")
-        run_git_dir = pathlib.Path(run_py_dir).joinpath(".git")
-        if run_mb_dir.is_dir() and run_git_dir.is_dir():
+    # Check if run.py was started from another folder.
+    if str(run_py_dir) != START_DIR:
+        if has_bot:
             log.warning("Changing working directory to:  %s", run_py_dir)
-            os.chdir(run_py_dir)
         else:
             log.critical(
                 "Cannot start the bot!  You started `run.py` in the wrong directory"
