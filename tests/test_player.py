@@ -284,7 +284,9 @@ class ReconnectTest(BotTestCase):
         cast: Any = old.voice_client
         cast.disconnect = AsyncMock()
         cast.channel.guild = self.guild
-        voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)
+        voice = MagicMock(
+            spec=discord.VoiceClient, guild=self.guild, channel=MagicMock()
+        )
         error = exceptions.CommandError("cannot join")
         bot.get_voice_client = AsyncMock(side_effect=error)
         with patch("asyncio.sleep", AsyncMock()), patch.object(
@@ -319,7 +321,9 @@ class JoinAndLeaveTest(BotTestCase):
     async def test_join_waits_for_leaving(self) -> None:
         bot: Any = self.bot
         old: Any = self.make_player("A").voice_client
-        voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)
+        voice = MagicMock(
+            spec=discord.VoiceClient, guild=self.guild, channel=MagicMock()
+        )
         is_leaving, may_leave = asyncio.Event(), asyncio.Event()
 
         async def disconnect() -> None:
@@ -492,7 +496,9 @@ class JoinAndLeaveTest(BotTestCase):
 
     async def test_play_and_summon_use_one_player(self) -> None:
         bot: Any = self.bot
-        voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)
+        voice = MagicMock(
+            spec=discord.VoiceClient, guild=self.guild, channel=MagicMock()
+        )
 
         async def get_voice_client(_channel: Any) -> Any:
             await asyncio.sleep(0.01)
@@ -737,6 +743,13 @@ class RepeatTest(BotTestCase):
                 if volume == "80":
                     entry: Any = player.playlist.entries[0]
                     self.assertEqual(entry.start_time, 5.0)
+
+    async def test_bitrate_change_in_a_pause(self) -> None:
+        player = self.make_player("A", "B")
+        player.pause()
+        player.voice_client.channel.bitrate = 96000
+        await self.bot.cmd_resume(None, player)
+        self.assertEqual(self.queue_of(player), ["A", "B"])
 
     async def test_stop_clears_everything(self) -> None:
         for mode in ("repeatsong", "loopqueue"):

@@ -136,7 +136,8 @@ class MusicPlayer(EventEmitter, Serializable):
         self.waits_for_voice: bool = False
 
         self._volume = bot.config.default_volume
-        self._song_volume = self._volume  # the volume that FFmpeg uses now.
+        # the volume and the bitrate that FFmpeg uses now.
+        self._song_settings = (self._volume, voice_client.channel.bitrate)
         self._play_lock = asyncio.Lock()
         self._current_player: Optional[VoiceClient] = None
         self._current_entry: Optional[EntryTypes] = None
@@ -235,7 +236,8 @@ class MusicPlayer(EventEmitter, Serializable):
         # a later pause by a user must not end when listeners return.
         self.paused_auto = False
         if self.is_paused and self._current_player:
-            if self.bot.config.use_opus_audio and self._volume != self._song_volume:
+            settings = (self._volume, self.voice_client.channel.bitrate)
+            if self.bot.config.use_opus_audio and settings != self._song_settings:
                 self.restart_song()
                 return
             self._current_player.resume()
@@ -461,7 +463,7 @@ class MusicPlayer(EventEmitter, Serializable):
         """Create the FFmpeg process for `entry` and start to play it."""
         # In-case there was a player, kill it. RIP.
         self._kill_current_player()
-        self._song_volume = self._volume
+        self._song_settings = (self._volume, self.voice_client.channel.bitrate)
 
         boptions = "-nostdin"
         aoptions = "-vn -sn -dn"  # "-b:a 192k"

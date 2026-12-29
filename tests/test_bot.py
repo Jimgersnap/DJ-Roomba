@@ -1219,7 +1219,9 @@ class AutoJoinTest(BotTestCase):
         old.voice_client.disconnect = AsyncMock()
         channel = MagicMock(spec=discord.VoiceChannel, id=50, guild=self.guild)
         self.guild.get_channel = {50: channel}.get
-        voice = MagicMock(spec=discord.VoiceClient, guild=self.guild)
+        voice = MagicMock(
+            spec=discord.VoiceClient, guild=self.guild, channel=MagicMock()
+        )
         bot.get_voice_client = AsyncMock(return_value=voice)
         with patch.object(MusicBot, "guilds", [self.guild]), patch.object(
             MusicPlayer, "play"
