@@ -88,16 +88,13 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, option: str, url: str = ""
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        player = ctx.get_player_in()
         response = await bot.cmd_autoplaylist(
             ssd_=ctx.ssd,
             guild=ctx.require_guild(),
             author=ctx.author,
             channel=interaction.channel,
-            voice_channel=None,
             message=None,
-            _player=player,
-            player=player,
+            _player=ctx.get_player_in(),
             option=option,
             opt_url=url,
         )

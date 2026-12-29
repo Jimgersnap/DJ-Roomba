@@ -3755,10 +3755,8 @@ class MusicBot(discord.Client):
         guild: discord.Guild,
         author: discord.Member,
         channel: GuildMessageableChannels,
-        voice_channel: Optional[VoiceableChannel],
         message: discord.Message,
         _player: Optional[MusicPlayer],
-        player: MusicPlayer,
         option: str,
         opt_url: str = "",
     ) -> CommandResponse:
@@ -3938,10 +3936,13 @@ class MusicBot(discord.Client):
             )
 
         if option == "queue":
-            if not voice_channel:
+            if not author.voice or not author.voice.channel:
                 raise exceptions.CommandError(
                     "You must be in a voice channel to use this command."
                 )
+            permissions = self.permissions.for_user(author)
+            voice_channel = author.voice.channel
+            await self.get_player(voice_channel, create=permissions.summonplay)
             plname = _get_playlist_name()
 
             premsg = _D(
@@ -3971,12 +3972,8 @@ class MusicBot(discord.Client):
 
             entries: List[EntryTypes] = []
             if info:
-                _player = self.get_player_in(guild)
-                if _player is None:
-                    player = await self.get_player(voice_channel, create=True)
-                else:
-                    player = _player
-                permissions = self.permissions.for_user(author)
+                # the bot may have left the channel in the meantime.
+                player = await self.get_player(voice_channel, create=True)
                 if player.karaoke_mode and not permissions.bypass_karaoke_mode:
                     raise exceptions.PermissionsError(
                         "Karaoke mode is enabled, please try again when its disabled!",
@@ -5387,7 +5384,7 @@ class MusicBot(discord.Client):
     async def cmd_np(
         self,
         ssd_: Optional[GuildSpecificData],
-        player: MusicPlayer,
+        _player: Optional[MusicPlayer],
         channel: MessageableChannel,
         guild: discord.Guild,
     ) -> CommandResponse:
@@ -5396,11 +5393,11 @@ class MusicBot(discord.Client):
         """
         # TODO: this may still need more tweaks for better i18n support.
         # Something to address the fragmented nature of strings in embeds.
-        entry = player.current_entry
-        if entry:
-            content = self.make_np_message(ssd_, player, entry, show_progress=True)
+        if _player and _player.current_entry:
+            entry = _player.current_entry
+            content = self.make_np_message(ssd_, _player, entry, show_progress=True)
             await self._delete_np_message(guild)
-            await self._send_np_message(player, entry, channel, content)
+            await self._send_np_message(_player, entry, channel, content)
             return None
 
         return Response(
@@ -5412,33 +5409,33 @@ class MusicBot(discord.Client):
     async def cmd_nowplaying(
         self,
         ssd_: Optional[GuildSpecificData],
-        player: MusicPlayer,
+        _player: Optional[MusicPlayer],
         channel: MessageableChannel,
         guild: discord.Guild,
     ) -> CommandResponse:
         """
         Alias of cmd_np with DJ-Roomba branding.
         """
-        return await self.cmd_np(ssd_, player, channel, guild)
+        return await self.cmd_np(ssd_, _player, channel, guild)
 
     @command_helper(desc=_Dd("Shows a progress bar for the currently playing song."))
     async def cmd_songprogress(
         self,
         ssd_: Optional[GuildSpecificData],
-        player: MusicPlayer,
+        _player: Optional[MusicPlayer],
     ) -> CommandResponse:
         """
         Shows only the progress bar and timing for the current song.
         """
-        if not player.current_entry:
+        if not _player or not _player.current_entry:
             return Response(
                 _D("There are no songs queued! Queue something with `%(prefix)splay`.", ssd_)
                 % {"prefix": self._get_prefix(ssd_)}
             )
 
         return Response(
-            self._get_progress_text(player, player.current_entry),
-            title=_D(player.current_entry.title, ssd_)[:DISCORD_EMBED_TITLE_LIMIT],
+            self._get_progress_text(_player, _player.current_entry),
+            title=_D(_player.current_entry.title, ssd_)[:DISCORD_EMBED_TITLE_LIMIT],
         )
 
     @command_helper(desc=_Dd("Tell DJ-Roomba to join the channel you're in."))
@@ -6819,12 +6816,18 @@ class MusicBot(discord.Client):
         self,
         ssd_: Optional[GuildSpecificData],
         channel: MessageableChannel,
-        player: MusicPlayer,
+        _player: Optional[MusicPlayer],
         page: str = "1",
     ) -> CommandResponse:
         """
         Interactive display for player queue, which expires after inactivity.
         """
+
+        if not _player:
+            raise exceptions.CommandError(
+                "There are no songs queued! Queue something with `%(prefix)splay`.",
+                fmt_args={"prefix": self._get_prefix(ssd_)},
+            )
 
         # handle the page argument. Users count pages from 1, page_number is from 0.
         try:
@@ -6834,7 +6837,7 @@ class MusicBot(discord.Client):
                 "Queue page argument must be a whole number.",
             ) from e
 
-        await self._show_queue_page(ssd_, channel, player, page_number)
+        await self._show_queue_page(ssd_, channel, _player, page_number)
         return None
 
     async def _show_queue_page(

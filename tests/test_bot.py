@@ -86,6 +86,33 @@ class OnMessageTest(BotTestCase):
         send: Any = self.bot.safe_send_message
         self.assertIn("**B**", send.await_args.args[1].description)
 
+    async def test_display_commands_need_no_voice_channel(self) -> None:
+        bot: Any = self.bot
+        bot.get_player = AsyncMock()
+        send = bot.safe_send_message
+        no_songs = "There are no songs queued"
+        self.owner.voice = None
+        for songs in ([], ["A", "B"]):
+            if songs:
+                self.make_player(*songs)
+            for command, empty, expected in (
+                ("queue", no_songs, "**B**"),
+                ("np", no_songs, "A"),
+                ("nowplaying", no_songs, "A"),
+                ("songprogress", no_songs, "A"),
+                ("autoplaylist show", "Current Playlist", "Current Playlist"),
+            ):
+                send.reset_mock()
+                await self.ran(f"{bot.config.command_prefix}{command}")
+                answer = send.await_args.args[1]
+                text = f"{answer.title} {answer.description}"
+                self.assertIn(expected if songs else empty, text, command)
+        # the songs of a playlist are only added for someone who can hear them.
+        await self.ran(f"{bot.config.command_prefix}autoplaylist queue")
+        answer = send.await_args.args[1]
+        self.assertIn("must be in a voice channel", answer.description)
+        bot.get_player.assert_not_called()
+
     async def test_extra_spaces_do_no_harm(self) -> None:
         player = self.make_player("A")
         prefix = self.bot.config.command_prefix
@@ -1871,7 +1898,7 @@ class AutoPlaylistTest(BotTestCase):
         file.parent.mkdir(exist_ok=True)
         file.write_text("# my songs\nsong1\nsong2\n", encoding="utf8")
         await self.bot.cmd_autoplaylist(
-            None, self.guild, self.owner, *[None] * 5, option="clear", opt_url="other"
+            None, self.guild, self.owner, *[None] * 3, option="clear", opt_url="other"
         )
         self.assertEqual(
             file.read_text(encoding="utf8"),
@@ -1901,13 +1928,13 @@ class AutoPlaylistTest(BotTestCase):
         for songs in (["song1"], ["song1", "song2"]):
             file.write_text("\n".join(songs), encoding="utf8")
             await self.bot.cmd_autoplaylist(
-                *[None] * 8, option="reload", opt_url="edited"  # type: ignore
+                *[None] * 6, option="reload", opt_url="edited"  # type: ignore
             )
             self.assertEqual(list(playlist), songs)
         file.write_bytes(b"\xfcber\n")
         with self.assertRaises(exceptions.CommandError):
             await self.bot.cmd_autoplaylist(
-                *[None] * 8, option="reload", opt_url="edited"  # type: ignore
+                *[None] * 6, option="reload", opt_url="edited"  # type: ignore
             )
 
     async def test_playlist_name_with_capitals(self) -> None:
@@ -1926,12 +1953,12 @@ class AutoPlaylistTest(BotTestCase):
             for name in ("Rock", "rock", "ROCK.TXT"):
                 manager.get_playlist = MagicMock(wraps=manager.get_playlist)  # type: ignore
                 await self.bot.cmd_autoplaylist(
-                    *[None] * 8, option="reload", opt_url=name  # type: ignore
+                    *[None] * 6, option="reload", opt_url=name  # type: ignore
                 )
                 manager.get_playlist.assert_called_once_with("Rock.txt")
             with self.assertRaises(exceptions.CommandError):
                 await self.bot.cmd_autoplaylist(
-                    *[None] * 8, option="reload", opt_url="none"  # type: ignore
+                    *[None] * 6, option="reload", opt_url="none"  # type: ignore
                 )
 
     async def test_queue_respects_song_limits(self) -> None:
@@ -1949,9 +1976,7 @@ class AutoPlaylistTest(BotTestCase):
                 self.guild,
                 self.user,
                 MagicMock(),
-                MagicMock(),
                 None,  # type: ignore[arg-type]
-                player,
                 player,
                 option="queue",
                 opt_url="many",
