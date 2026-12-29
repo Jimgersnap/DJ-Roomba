@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from http.client import HTTPException
 from typing import Any, List, Optional, Tuple
 from urllib.request import urlopen
 
@@ -196,15 +197,17 @@ def check_for_process(proc_path: str) -> None:
         )
 
 
+def update_tools(cli_args: argparse.Namespace) -> None:
+    """Update deno and ffmpeg, and continue with the other updates if one fails."""
+    for name, update in (("Deno", update_deno), ("FFmpeg", update_ffmpeg)):
+        try:
+            update(cli_args)
+        # a download that was cut off gives one of the last two.
+        except (RuntimeError, OSError, HTTPException, zipfile.BadZipFile) as e:
+            print(f"{e}\n{name} was not updated.")
+
+
 def update_deno(cli_args: argparse.Namespace) -> None:
-    """Install or upgrade deno, and continue with the other updates if that fails."""
-    try:
-        _update_deno(cli_args)
-    except (RuntimeError, OSError) as e:
-        print(f"{e}\nDeno was not updated, continuing with the other updates.")
-
-
-def _update_deno(cli_args: argparse.Namespace) -> None:
     """
     Looks for and tries to run 'deno upgrade' at user discretion, if it is
     installed in user-space rather than globally.
@@ -790,8 +793,7 @@ def main() -> None:
             print("OK, skipping bot update via git pull.")
 
             update_deps(cli_args)
-            update_deno(cli_args)
-            update_ffmpeg(cli_args)
+            update_tools(cli_args)
             finalize()
             return
 
@@ -823,8 +825,7 @@ def main() -> None:
             )
 
     update_deps(cli_args)
-    update_deno(cli_args)
-    update_ffmpeg(cli_args)
+    update_tools(cli_args)
     finalize()
 
 

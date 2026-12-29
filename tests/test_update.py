@@ -8,11 +8,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from http.client import IncompleteRead
 from unittest.mock import MagicMock, patch
+from urllib.error import URLError
 
 import run
 from musicbot.logs import set_logging_max_kept_logs, set_logging_rotate_date_format
-from update import check_bot_updates, get_bot_branch, update_deno
+from update import check_bot_updates, get_bot_branch, update_tools
 
 ROOT = pathlib.Path(run.__file__).resolve().parent
 GIT = shutil.which("git") or ""
@@ -40,7 +42,7 @@ class DenoTest(unittest.TestCase):
         ), patch(
             "update.run_or_raise_error", run
         ):
-            update_deno(MagicMock())
+            update_tools(MagicMock())
             self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
         self.assertEqual(ran, ["exit 0"])
 
@@ -48,9 +50,26 @@ class DenoTest(unittest.TestCase):
         failed = subprocess.CalledProcessError(1, "deno")
         with patch("shutil.which", return_value="deno"), patch(
             "update.yes_or_no_input", return_value=True
-        ), patch("subprocess.check_call", side_effect=failed) as call:
-            update_deno(MagicMock())
+        ), patch("subprocess.check_call", side_effect=failed) as call, patch(
+            "update.update_ffmpeg"
+        ) as ffmpeg:
+            update_tools(MagicMock())
         call.assert_called_once_with(["deno", "upgrade"])
+        ffmpeg.assert_called_once()
+
+    def test_unreachable_ffmpeg_website_does_not_stop_the_update(self) -> None:
+        bundled = os.path.join(os.path.abspath("bin"), "ffmpeg.exe")
+        with patch("sys.platform", "win32"), patch(
+            "shutil.which", return_value=bundled
+        ), patch("update.check_ffmpeg_running"), patch("update.update_deno"), patch(
+            "update.get_local_ffmpeg_version", return_value="1"
+        ), patch(
+            "builtins.print"
+        ) as output:
+            for error in (URLError("no internet"), IncompleteRead(b"")):
+                with patch("update.urlopen", side_effect=error):
+                    update_tools(MagicMock())
+                self.assertIn("FFmpeg was not", output.call_args.args[0])
 
 
 @unittest.skipUnless(BASH and sys.platform != "win32", "needs bash")
