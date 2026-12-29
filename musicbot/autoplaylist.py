@@ -113,9 +113,6 @@ class AutoPlaylist(UserList[str]):
             song_subject = "[Removed all tracks]"
             self.data.clear()
 
-            if not self._removed_file.is_file():
-                self._removed_file.touch(exist_ok=True)
-
             try:
                 with open(self._removed_file, "a", encoding="utf8") as f:
                     ctime = time.ctime()
@@ -177,9 +174,6 @@ class AutoPlaylist(UserList[str]):
                     "Removing song from playlist, %(playlist)s: %(track)s",
                     {"playlist": self._file.name, "track": song_subject},
                 )
-
-            if not self._removed_file.is_file():
-                self._removed_file.touch(exist_ok=True)
 
             try:
                 with open(self._removed_file, "a", encoding="utf8") as f:

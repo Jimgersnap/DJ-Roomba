@@ -2031,6 +2031,19 @@ class AutoPlaylistTest(BotTestCase):
         await playlist.add_track("song3")
         self.assertEqual(file.read_bytes(), b"\xfcber\n")
 
+    async def test_songs_are_removed_without_the_log_file(self) -> None:
+        file = pathlib.Path("config/playlists/no_log.txt")
+        file.parent.mkdir(exist_ok=True)
+        file.write_text("song1\nsong2\n", encoding="utf8")
+        playlist = self.bot.playlist_mgr.get_playlist("no_log.txt")
+        playlist._removed_file = file / "not_possible"
+        await playlist.load()
+        await playlist.remove_track("song1", delete_from_ap=True)
+        await playlist.clear_all_tracks("test")
+        self.assertEqual(
+            file.read_text(encoding="utf8"), "# Removed # song1\n# Removed # song2\n"
+        )
+
     async def test_reload_reads_the_file_again(self) -> None:
         file = pathlib.Path("config/playlists/edited.txt")
         file.parent.mkdir(exist_ok=True)
