@@ -3277,6 +3277,8 @@ class MusicBot(discord.Client):
             )
 
         voice_channel = player.voice_client.channel
+        # a song that starts for nobody is paused again, a pause by a user must stay.
+        was_paused = player.is_paused and not player.paused_auto
         # if it cannot join now, the next player gets the songs.
         saved_entries = self._keep_songs(player, guild)
         await self.disconnect_voice_client(guild)
@@ -3291,8 +3293,12 @@ class MusicBot(discord.Client):
         inactivity_event.clear()
 
         new_player = await self.get_player(voice_channel, create=True)
-        if saved_entries:
+        if saved_entries and not was_paused:
             new_player.play()
+        else:
+            self.create_task(
+                self.handle_player_inactivity(new_player), name="MB_HandleInactivePlayer"
+            )
 
         return Response(
             f"Reconnected to `{voice_channel.name}`."

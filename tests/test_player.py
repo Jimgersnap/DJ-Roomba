@@ -316,6 +316,36 @@ class ReconnectTest(BotTestCase):
         self.assertEqual(self.queue_of(bot.players[self.guild.id]), ["A", "B"])
         self.assertIsNone(bot.server_data[self.guild.id].closed_player)
 
+    async def test_paused_song_stays_paused(self) -> None:
+        bot: Any = self.bot
+        bot.handle_player_inactivity = AsyncMock()
+        for state, is_automatic, plays in (
+            (MusicPlayerState.PLAYING, False, True),
+            (MusicPlayerState.PAUSED, True, True),
+            (MusicPlayerState.PAUSED, False, False),
+        ):
+            old = self.make_player("A", "B")
+            old.state, old.paused_auto = state, is_automatic
+            cast: Any = old.voice_client
+            cast.disconnect = AsyncMock()
+            cast.channel.guild = self.guild
+            bot.get_voice_client = AsyncMock(
+                return_value=MagicMock(spec=discord.VoiceClient, channel=MagicMock())
+            )
+            bot.handle_player_inactivity.reset_mock()
+            with patch("asyncio.sleep", AsyncMock()), patch.object(
+                MusicPlayer, "play"
+            ) as play:
+                await bot.cmd_reconnect(None, self.guild)
+                new = bot.players[self.guild.id]
+                self.assertEqual(play.called, plays)
+                self.assertEqual(self.queue_of(new), ["A", "B"])
+                if not plays:
+                    # it may leave after a while, and goes on with "resume".
+                    bot.handle_player_inactivity.assert_called_once_with(new)
+                    await bot.cmd_resume(None, new)
+                    play.assert_called_once()
+
 
 class JoinAndLeaveTest(BotTestCase):
     async def test_join_waits_for_leaving(self) -> None:
