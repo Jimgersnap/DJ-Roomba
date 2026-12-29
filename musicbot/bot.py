@@ -7629,7 +7629,8 @@ class MusicBot(discord.Client):
                 )
                 % {
                     "locale": get_language(ssd_),
-                    "languages": ", ".join(available_langs),
+                    # "xx" is only for testing, its texts are reversed.
+                    "languages": ", ".join(sorted(available_langs - {"xx"})),
                 }
             )
 

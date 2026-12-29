@@ -1174,6 +1174,17 @@ class LanguageTest(BotTestCase):
             runpy.run_path(str(ROOT / "musicbot/constants.py"))
         self.assertEqual({c.kwargs.get("cwd") for c in git.mock_calls}, {ROOT})
 
+    async def test_test_language_is_not_offered(self) -> None:
+        files = [
+            pathlib.Path("i18n", name, "LC_MESSAGES", "musicbot_messages.mo")
+            for name in ("xx", "sv_SE", "en_US")
+        ]
+        with patch("pathlib.Path.glob", return_value=files):
+            answer: Any = await self.bot.cmd_language(
+                self.bot.server_data[self.guild.id]
+            )
+        self.assertIn("```\nen_US, sv_SE```", answer.description)
+
     async def test_answers_name_the_language_in_use(self) -> None:
         ssd = self.bot.server_data[self.guild.id]
         header = "Content-Type: text/plain\nLanguage: sv_SE\n"
