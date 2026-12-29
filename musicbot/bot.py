@@ -9355,9 +9355,14 @@ class MusicBot(discord.Client):
             if before.bitrate != after.bitrate:
                 changes += f" bitrate = {after.bitrate}"
 
-                # if we have a player playing we should update bitrate.
+                # only FFmpeg uses the bitrate, and only of the channel we are in.
                 player = self.get_player_in(after.guild)
-                if player and player.is_playing and player.current_entry:
+                if (
+                    (self.config.use_opus_audio or self.config.use_opus_probe)
+                    and player
+                    and player.is_playing
+                    and player.voice_client.channel.id == after.id
+                ):
                     player.restart_song()
 
             if before.user_limit != after.user_limit:

@@ -78,6 +78,22 @@ class BitrateTest(BotTestCase):
                 await player._play()
                 self.assertEqual(source.call_args.kwargs["bitrate"], used)
 
+    async def test_change_restarts_the_song_only_if_needed(self) -> None:
+        for channel, opus, queue in (
+            (50, True, ["A", "B"]),
+            (777, True, ["B"]),
+            (50, False, ["B"]),
+        ):
+            self.bot.config.use_opus_audio = opus
+            player = self.make_player("A", "B")
+            before, after = (
+                MagicMock(spec=discord.VoiceChannel, id=channel, bitrate=rate)
+                for rate in (64000, 96000)
+            )
+            after.guild = self.guild
+            await self.bot.on_guild_channel_update(before, after)
+            self.assertEqual(self.queue_of(player), queue)
+
 
 class StreamTest(BotTestCase):
     async def test_volume_filter_of_a_stream(self) -> None:
