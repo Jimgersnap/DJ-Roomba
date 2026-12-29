@@ -82,6 +82,11 @@ class SourcePlaybackCounter(AudioSource):
         )
         self._source.cleanup()
 
+    def jump_to(self, start_time: float) -> None:
+        """Count from `start_time` on, for a song that continues there later."""
+        self._start_time = start_time
+        self._num_reads = 0
+
     @property
     def frames(self) -> int:
         """
@@ -136,8 +141,8 @@ class MusicPlayer(EventEmitter, Serializable):
         self.waits_for_voice: bool = False
 
         self._volume = bot.config.default_volume
-        # the volume and the bitrate that FFmpeg uses now.
-        self._song_settings = (self._volume, voice_client.channel.bitrate)
+        # True if the settings of a paused song were changed.
+        self._restart_on_resume: bool = False
         self._play_lock = asyncio.Lock()
         self._current_player: Optional[VoiceClient] = None
         self._current_entry: Optional[EntryTypes] = None
@@ -195,9 +200,15 @@ class MusicPlayer(EventEmitter, Serializable):
         """
         Start the current song again with the settings of now.
         It continues where it is, unless `start_time` is given.
+        A paused song stays paused, and does this in resume().
         """
         entry = self._current_entry
         if entry is None:
+            return
+        if self.is_paused and self._source:
+            if start_time is not None:
+                self._source.jump_to(start_time)
+            self._restart_on_resume = True
             return
         if isinstance(entry, (URLPlaylistEntry, LocalFilePlaylistEntry)):
             entry.set_start_time(self.progress if start_time is None else start_time)
@@ -236,12 +247,11 @@ class MusicPlayer(EventEmitter, Serializable):
         # a later pause by a user must not end when listeners return.
         self.paused_auto = False
         if self.is_paused and self._current_player:
-            settings = (self._volume, self.voice_client.channel.bitrate)
-            if self.bot.config.use_opus_audio and settings != self._song_settings:
+            self.state = MusicPlayerState.PLAYING
+            if self._restart_on_resume:
                 self.restart_song()
                 return
             self._current_player.resume()
-            self.state = MusicPlayerState.PLAYING
             self.emit("resume", player=self, entry=self.current_entry)
             return
 
@@ -463,7 +473,7 @@ class MusicPlayer(EventEmitter, Serializable):
         """Create the FFmpeg process for `entry` and start to play it."""
         # In-case there was a player, kill it. RIP.
         self._kill_current_player()
-        self._song_settings = (self._volume, self.voice_client.channel.bitrate)
+        self._restart_on_resume = False
 
         boptions = "-nostdin"
         aoptions = "-vn -sn -dn"  # "-b:a 192k"

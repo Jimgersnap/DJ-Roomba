@@ -6060,12 +6060,7 @@ class MusicBot(discord.Client):
         if 0 < int_volume <= 100:
             player.volume = int_volume / 100.0
 
-            if (
-                self.config.use_opus_audio
-                and player.current_entry
-                and player.is_playing
-            ):
-                # a paused song gets the new volume in player.resume().
+            if self.config.use_opus_audio and int_volume != old_volume:
                 player.restart_song()
 
             return Response(
@@ -9367,7 +9362,6 @@ class MusicBot(discord.Client):
                 if (
                     (self.config.use_opus_audio or self.config.use_opus_probe)
                     and player
-                    and player.is_playing
                     and player.voice_client.channel.id == after.id
                 ):
                     player.restart_song()

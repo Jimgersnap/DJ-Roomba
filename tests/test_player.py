@@ -774,10 +774,36 @@ class RepeatTest(BotTestCase):
                     entry: Any = player.playlist.entries[0]
                     self.assertEqual(entry.start_time, 5.0)
 
+    async def test_seek_and_speed_in_a_pause(self) -> None:
+        for command, args, start in (
+            ("seek", ([], "70"), 70.0),
+            ("speed", ("2",), 5.0),
+        ):
+            player = self.make_player("A", "B")
+            player._source = SourcePlaybackCounter(MagicMock(), start_time=5.0)
+            player.pause()
+            await getattr(self.bot, f"cmd_{command}")(None, self.guild, player, *args)
+            self.assertTrue(player.is_paused)
+            self.assertEqual(self.queue_of(player), ["B"])
+            self.assertEqual(player.progress, start)
+            # the changed song starts again now.
+            await self.bot.cmd_resume(None, player)
+            self.assertEqual(self.queue_of(player), ["A", "B"])
+            self.assertEqual(player.playlist.entries[0].start_time, start)
+
     async def test_bitrate_change_in_a_pause(self) -> None:
+        self.bot.config.use_opus_audio = True
         player = self.make_player("A", "B")
         player.pause()
-        player.voice_client.channel.bitrate = 96000
+        channel: Any = player.voice_client.channel
+        channel.guild = self.guild
+        before, after = (
+            MagicMock(spec=discord.VoiceChannel, id=channel.id, bitrate=rate)
+            for rate in (64000, 96000)
+        )
+        after.guild = self.guild
+        await self.bot.on_guild_channel_update(before, after)
+        self.assertEqual(self.queue_of(player), ["B"])
         await self.bot.cmd_resume(None, player)
         self.assertEqual(self.queue_of(player), ["A", "B"])
 
