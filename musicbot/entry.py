@@ -12,6 +12,7 @@ from typing import (
     List,
     Optional,
     Set,
+    Tuple,
     Union,
     get_args,
 )
@@ -38,6 +39,11 @@ GuildMessageableChannels = Union[
 ]
 
 log = logging.getLogger(__name__)
+
+# The equalizer brings all songs to this loudness, but keeps their peaks below the maximum.
+TARGET_LUFS: float = -24.0
+MAX_PEAK_DB: float = -2.0
+SILENCE_LUFS: float = -70.0  # what ffmpeg reports if there is nothing to hear.
 
 # optionally using pymediainfo instead of ffprobe if presents
 try:
@@ -452,7 +458,7 @@ class FilePlaylistEntry(BasePlaylistEntry):
 
         if self.playlist.bot.config.use_experimental_equalization:
             try:
-                await self.get_mean_volume(self.filename)
+                await self._equalize()
 
             # Unfortunate evil that we abide for now...
             except Exception:  # pylint: disable=broad-exception-caught
@@ -462,85 +468,46 @@ class FilePlaylistEntry(BasePlaylistEntry):
                     exc_info=True,
                 )
 
-    async def get_mean_volume(self, input_file: str) -> None:
-        """
-        Attempt to calculate the mean volume of the `input_file` by using
-        output from ffmpeg to provide values which can be used by command
-        arguments sent to ffmpeg during playback.
-        """
-        log.debug("Calculating mean volume of:  %s", input_file)
-        ffmpeg_bin = shutil.which("ffmpeg")
-        if not ffmpeg_bin:
-            log.error("Could not locate ffmpeg on your path!")
+    async def _equalize(self) -> None:
+        """Make this song play about as loud as all others."""
+        loudness, peak = await self._measure_volume()
+        if loudness <= SILENCE_LUFS:
             return
+        gain = min(TARGET_LUFS - loudness, MAX_PEAK_DB - peak)
+        # the name keeps it apart from the volume that users can change.
+        self.set_audio_filter("volume@equalizer", f"{gain:.2f}dB")
 
-        # NOTE: this command should contain JSON, but I have no idea how to make
-        # ffmpeg spit out only the JSON.
-        ffmpeg_cmd = [
-            ffmpeg_bin,
-            "-i",
-            input_file,
-            "-af",
-            "loudnorm=I=-24.0:LRA=7.0:TP=-2.0:linear=true:print_format=json",
-            "-f",
-            "null",
-            "/dev/null",
-            "-hide_banner",
-            "-nostats",
-        ]
-
-        raw_output = await run_command(ffmpeg_cmd)
-        output = raw_output.decode("utf-8")
-
-        i_matches = re.findall(r'"input_i" : "(-?([0-9]*\.[0-9]+))",', output)
-        if i_matches:
-            # log.debug("i_matches=%s", i_matches[0][0])
-            i_value = float(i_matches[0][0])
-        else:
-            log.debug("Could not parse 'I' in normalize json.")
-            i_value = float(0)
-
-        lra_matches = re.findall(r'"input_lra" : "(-?([0-9]*\.[0-9]+))",', output)
-        if lra_matches:
-            # log.debug("lra_matches=%s", lra_matches[0][0])
-            lra_value = float(lra_matches[0][0])
-        else:
-            log.debug("Could not parse 'LRA' in normalize json.")
-            lra_value = float(0)
-
-        tp_matches = re.findall(r'"input_tp" : "(-?([0-9]*\.[0-9]+))",', output)
-        if tp_matches:
-            # log.debug("tp_matches=%s", tp_matches[0][0])
-            tp_value = float(tp_matches[0][0])
-        else:
-            log.debug("Could not parse 'TP' in normalize json.")
-            tp_value = float(0)
-
-        thresh_matches = re.findall(r'"input_thresh" : "(-?([0-9]*\.[0-9]+))",', output)
-        if thresh_matches:
-            # log.debug("thresh_matches=%s", thresh_matches[0][0])
-            thresh = float(thresh_matches[0][0])
-        else:
-            log.debug("Could not parse 'thresh' in normalize json.")
-            thresh = float(0)
-
-        offset_matches = re.findall(r'"target_offset" : "(-?([0-9]*\.[0-9]+))', output)
-        if offset_matches:
-            # log.debug("offset_matches=%s", offset_matches[0][0])
-            offset = float(offset_matches[0][0])
-        else:
-            log.debug("Could not parse 'offset' in normalize json.")
-            offset = float(0)
-
-        loudnorm_opts = (
-            "I=-24.0:LRA=7.0:TP=-2.0:linear=true:"
-            f"measured_I={i_value}:"
-            f"measured_LRA={lra_value}:"
-            f"measured_TP={tp_value}:"
-            f"measured_thresh={thresh}:"
-            f"offset={offset}"
+    async def _measure_volume(self) -> Tuple[float, float]:
+        """
+        Let ffmpeg read the whole file to find its loudness (LUFS) and its peak (dB).
+        The loudnorm filter could do this too, but it needs about 8 times longer.
+        """
+        log.debug("Measuring the volume of:  %s", self.filename)
+        raw_output = await run_command(
+            [
+                shutil.which("ffmpeg") or "ffmpeg",
+                "-nostdin",
+                "-hide_banner",
+                "-nostats",
+                "-i",
+                self.filename,
+                "-vn",
+                "-sn",
+                "-dn",
+                "-af",
+                "ebur128=peak=sample:framelog=verbose",
+                "-f",
+                "null",
+                "-",
+            ]
         )
-        self.set_audio_filter("loudnorm", loudnorm_opts)
+        output = raw_output.decode("utf8", errors="replace")
+        match = re.search(
+            r"Summary:.*?\sI:\s+(\S+) LUFS.*?\sPeak:\s+(\S+) dBFS", output, re.DOTALL
+        )
+        if not match:
+            raise ValueError(f"FFmpeg did not measure the volume:\n{output}")
+        return float(match[1]), float(match[2])
 
 
 class URLPlaylistEntry(FilePlaylistEntry):

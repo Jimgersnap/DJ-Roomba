@@ -37,6 +37,24 @@ from musicbot.playlist import Playlist
 
 from .helpers import BotTestCase, FakeTyping, make_entry, make_info, make_member
 
+# What ffmpeg writes about the volume of a file.
+FFMPEG_VOLUME = """
+[Parsed_ebur128_0 @ 0x5555f2bf1dc0] Summary:
+
+  Integrated loudness:
+    I:         %s LUFS
+    Threshold: -25.8 LUFS
+
+  Loudness range:
+    LRA:        11.1 LU
+    Threshold: -35.8 LUFS
+    LRA low:   -23.5 LUFS
+    LRA high:  -12.4 LUFS
+
+  Sample peak:
+    Peak:       %s dBFS
+"""
+
 
 class PlaybackEndTest(BotTestCase):
     async def test_events_run_in_the_event_loop(self) -> None:
@@ -1155,6 +1173,43 @@ class SaveQueueTest(BotTestCase):
                 self.assertEqual(
                     (loaded.author, loaded.channel, loaded.filename), expected
                 )
+
+
+class EqualizerTest(BotTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.bot.config.use_experimental_equalization = True
+
+    def make_song(self) -> LocalFilePlaylistEntry:
+        info = make_info("A", __expected_filename=__file__)
+        return LocalFilePlaylistEntry(self.make_player().playlist, info)
+
+    async def test_volume_of_songs(self) -> None:
+        for loudness, peak, expected in (
+            ("-15.4", "-2.5", "-af volume@equalizer=-8.60dB"),
+            ("-30.0", "-10.0", "-af volume@equalizer=6.00dB"),
+            # more would distort the loudest parts.
+            ("-30.0", "-5.0", "-af volume@equalizer=3.00dB"),
+            ("-70.0", "-inf", ""),
+        ):
+            output = FFMPEG_VOLUME % (loudness, peak)
+            with (
+                self.subTest(loudness=loudness, peak=peak),
+                patch("musicbot.entry.run_command", return_value=output.encode()),
+            ):
+                song = self.make_song()
+                await song.get_ready_future()
+                self.assertEqual(song.aoptions, expected)
+
+    async def test_song_plays_if_the_volume_is_unknown(self) -> None:
+        song = self.make_song()
+        with (
+            patch("musicbot.entry.run_command", return_value=b"Invalid data"),
+            patch("musicbot.entry.log.error") as log,
+        ):
+            await song.get_ready_future()
+        log.assert_called_once()
+        self.assertEqual(song.aoptions, "")
 
 
 class SkipVoteTest(BotTestCase):
