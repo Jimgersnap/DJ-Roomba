@@ -1899,7 +1899,10 @@ class MusicBot(discord.Client):
         async with self.aiolocks["queue_serialization" + ":" + str(guild.id)]:
             log.debug("Serializing queue for %s", guild.id)
 
-            write_file(path, player.serialize(sort_keys=True))
+            try:
+                write_file(path, player.serialize(sort_keys=True))
+            except OSError:  # the music must go on.
+                log.exception("Failed to save the queue:  %s", path)
 
     async def deserialize_queue(
         self,
@@ -1942,8 +1945,11 @@ class MusicBot(discord.Client):
         async with self.aiolocks["current_song:" + str(guild.id)]:
             log.debug("Writing current song for %s", guild.id)
 
-            with open(path, "w", encoding="utf8") as f:
-                f.write(entry.title)
+            try:
+                with open(path, "w", encoding="utf8") as f:
+                    f.write(entry.title)
+            except (OSError, UnicodeError):
+                log.exception("Failed to save the current song:  %s", path)
 
     #######################################################################################################################
 

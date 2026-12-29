@@ -979,6 +979,22 @@ class SaveQueueTest(BotTestCase):
             await self.bot.serialize_queue(self.guild)
         self.assertEqual(files, {f.name: f.read_text() for f in folder.iterdir()})
 
+    async def test_music_goes_on_after_a_failed_save(self) -> None:
+        self.use_real_save()
+        self.guild.id = 404  # it has no folder.
+        self.bot.config.write_current_song = True
+        player = self.make_player("song1", "song2")
+        song = player.current_entry
+        player.play = MagicMock()  # type: ignore[method-assign]
+        player.serialize = MagicMock(return_value="")  # type: ignore[method-assign]
+        with patch("musicbot.bot.log.exception") as log:
+            await self.bot.on_player_play(player, song)
+            self.assertEqual(log.call_count, 2)
+            player._current_entry = None
+            await self.bot.on_player_finished_playing(player, song)
+        self.bot.safe_send_message.assert_awaited_once()  # type: ignore
+        player.play.assert_called_once()
+
     async def test_queue_is_loaded(self) -> None:
         player = self.make_player()
         player.playlist.entries.extend(
