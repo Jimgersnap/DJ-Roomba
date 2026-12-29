@@ -939,10 +939,7 @@ class MusicBot(discord.Client):
 
         log.info("Disconnecting a MusicPlayer in guild:  %s", guild)
         # save changes since the song started, like moved or removed songs.
-        try:
-            await self.serialize_queue(guild)
-        except Exception:  # pylint: disable=broad-exception-caught
-            log.exception("Failed to save the queue in guild:  %s", guild)
+        await self.serialize_queue(guild)
         player = self.players.pop(guild.id)
 
         await self.reset_player_inactivity(player)
@@ -1901,8 +1898,9 @@ class MusicBot(discord.Client):
 
             try:
                 write_file(path, player.serialize(sort_keys=True))
-            except OSError:  # the music must go on.
-                log.exception("Failed to save the queue:  %s", path)
+            # the music must go on, and the bot must still be able to leave.
+            except Exception:  # pylint: disable=broad-exception-caught
+                log.exception("Failed to save the queue in guild:  %s", guild)
 
     async def deserialize_queue(
         self,

@@ -976,8 +976,7 @@ class SaveQueueTest(BotTestCase):
         files = {f.name: f.read_text() for f in folder.iterdir()}
         self.assertIn(DATA_GUILD_FILE_QUEUE, files)
         player.serialize = MagicMock(side_effect=TypeError)  # type: ignore
-        with self.assertRaises(TypeError):
-            await self.bot.serialize_queue(self.guild)
+        await self.bot.serialize_queue(self.guild)
         self.assertEqual(files, {f.name: f.read_text() for f in folder.iterdir()})
 
     async def test_music_goes_on_after_a_failed_save(self) -> None:
