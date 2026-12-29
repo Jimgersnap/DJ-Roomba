@@ -619,6 +619,15 @@ class ButtonTest(BotTestCase):
         await self.press(view, view.skip_btn, self.owner)
         self.assertIsNone(player.current_entry)
 
+    async def test_buttons_do_not_summon_the_bot(self) -> None:
+        view = NowPlayingView(self.bot, self.make_player("A"))
+        self.bot.players.clear()
+        with patch.object(self.bot, "get_player", AsyncMock()) as get_player:
+            for button in (view.pause_resume_btn, view.skip_btn, view.repeat_btn):
+                inter = await self.press(view, button, self.owner)
+                self.assertEqual(inter.sent, ["Nothing is playing right now."])
+        get_player.assert_not_called()
+
     async def test_buttons_check_permissions(self) -> None:
         player = self.make_player("A", "B")
         view = NowPlayingView(self.bot, player)

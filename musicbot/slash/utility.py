@@ -100,6 +100,9 @@ class NowPlayingView(discord.ui.View):
         """Raise an error unless the user could use `command` right now."""
         ctx = SlashContext(interaction, self.bot)
         ctx.check_allowed(command)
+        # the message may stay after the bot left, but its buttons must not summon.
+        if not ctx.get_player_in():
+            raise exceptions.CommandError("Nothing is playing right now.")
         # this raises if the user is not in a voice channel.
         await ctx.get_player()
         return ctx
