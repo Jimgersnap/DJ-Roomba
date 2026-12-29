@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-397-g584599e\n"
+"Project-Id-Version: v2.1.0-399-g453adfc\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-05-02 07:00-0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -3366,7 +3366,7 @@ msgstr ".tsixe ton seod tsilyalp ehT"
 
 #. TRANSLATORS: Placeholder for empty track title.
 #. Used by: _X
-#: musicbot/entry.py:355 musicbot/entry.py:749
+#: musicbot/entry.py:355 musicbot/entry.py:727
 msgid "Unknown"
 msgstr "nwonknU"
 
@@ -3377,13 +3377,13 @@ msgid "Cannot download Spotify links, processing error with type: %(type)s"
 msgstr "%(type)s :epyt htiw rorre gnissecorp ,sknil yfitopS daolnwod tonnaC"
 
 #. Used by: ExtractionError
-#: musicbot/entry.py:681
+#: musicbot/entry.py:659
 #, python-format
 msgid "Download failed due to a yt-dlp error: %(raw_error)s"
 msgstr "%(raw_error)s :rorre pld-ty a ot eud deliaf daolnwoD"
 
 #. Used by: MusicbotException
-#: musicbot/entry.py:696
+#: musicbot/entry.py:674
 #, python-format
 msgid "Download failed due to an unhandled exception: %(raw_error)s"
 msgstr "%(raw_error)s :noitpecxe deldnahnu na ot eud deliaf daolnwoD"

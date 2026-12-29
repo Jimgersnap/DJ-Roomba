@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-397-g584599e\n"
+"Project-Id-Version: v2.1.0-399-g453adfc\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-11-11 16:38-0800\n"
 "PO-Revision-Date: 2024-11-12 00:41\n"
@@ -3174,23 +3174,13 @@ msgstr ""
 "il tipo: %(type)s"
 
 #. Used by: debug
-#: musicbot/entry.py:610 musicbot/entry.py:768 musicbot/entry.py:821
+#: musicbot/entry.py:610 musicbot/entry.py:746 musicbot/entry.py:799
 #, python-format
 msgid "Getting ready for entry:  %r"
 msgstr "Preparazione per l'ingresso:  %r"
 
-#. Used by: warning
-#: musicbot/entry.py:632
-msgid "Download cached with different extension..."
-msgstr "Scarica la cache con diverse estensioni..."
-
 #. Used by: debug
-#: musicbot/entry.py:641
-msgid "Local size different from remote size. Re-downloading..."
-msgstr "Dimensione locale diversa dalla dimensione remota. Ricaricamento..."
-
-#. Used by: debug
-#: musicbot/entry.py:646
+#: musicbot/entry.py:628
 #, python-format
 msgid "Download already cached at:  %s"
 msgstr "Download già memorizzato in:  %s"
@@ -3225,7 +3215,7 @@ msgstr ""
 "funzionare, ma significa che le tue tracce non saranno equalizzate."
 
 #. Used by: error
-#: musicbot/entry.py:664 musicbot/entry.py:835
+#: musicbot/entry.py:642 musicbot/entry.py:813
 msgid "Exception while checking entry data."
 msgstr "Eccezione durante il controllo dei dati di inserimento."
 
@@ -3262,68 +3252,68 @@ msgid "ffprobe could not be executed for some reason."
 msgstr "ffprobe non può essere eseguito per qualche ragione."
 
 #. Used by: info
-#: musicbot/entry.py:674
+#: musicbot/entry.py:652
 #, python-format
 msgid "Download started:  %r"
 msgstr "Download avviato:  %r"
 
 #. Used by: ExtractionError
-#: musicbot/entry.py:681
+#: musicbot/entry.py:659
 #, python-format
 msgid "Download failed due to a yt-dlp error: %(raw_error)s"
 msgstr "Download fallito a causa di un errore yt-dlp: %(raw_error)s"
 
 #. Used by: error
-#: musicbot/entry.py:692
+#: musicbot/entry.py:670
 msgid "Extraction encountered an unhandled exception."
 msgstr "L'estrazione ha incontrato un'eccezione non gestita."
 
 #. Used by: MusicbotException
-#: musicbot/entry.py:696
+#: musicbot/entry.py:674
 #, python-format
 msgid "Download failed due to an unhandled exception: %(raw_error)s"
 msgstr "Download fallito a causa di un'eccezione non gestita: %(raw_error)s"
 
 #. Used by: info
-#: musicbot/entry.py:700
+#: musicbot/entry.py:678
 #, python-format
 msgid "Download complete:  %r"
 msgstr "Download completato:  %r"
 
 #. Used by: warning
-#: musicbot/filecache.py:163
+#: musicbot/filecache.py:143
 #, python-format
 msgid "Failed to delete cache file:  %s"
 msgstr "Eliminazione del file cache non riuscita:  %s"
 
 #. Used by: debug
-#: musicbot/filecache.py:173
+#: musicbot/filecache.py:153
 msgid "Audio cache directory has been removed."
 msgstr "La directory della cache audio è stata rimossa."
 
 #. Used by: debug
-#: musicbot/filecache.py:180
+#: musicbot/filecache.py:160
 msgid "Audio cache directory could not be removed or renamed."
 msgstr "La directory della cache audio non può essere rimossa o rinominata."
 
 #. Used by: debug
-#: musicbot/filecache.py:187
+#: musicbot/filecache.py:167
 msgid "Audio cache directory could not be removed."
 msgstr "La directory della cache audio non può essere rimossa."
 
 #. Used by: debug
-#: musicbot/filecache.py:196
+#: musicbot/filecache.py:176
 msgid "Audio cache has no limits set, nothing to delete."
 msgstr "La cache audio non ha limiti impostati, niente da eliminare."
 
 #. Used by: debug
-#: musicbot/filecache.py:268
+#: musicbot/filecache.py:248
 #, python-format
 msgid "Audio cache deleted %(number)s file(s), total of %(size)s removed."
 msgstr "Cache audio cancellato %(number)s file(s), totale %(size)s rimosso."
 
 #. Used by: debug
-#: musicbot/filecache.py:276
+#: musicbot/filecache.py:256
 #, python-format
 msgid ""
 "Audio cached retained %(number)s file(s) from autoplaylist, total of "
@@ -3333,51 +3323,51 @@ msgstr ""
 " %(size)s mantenuto."
 
 #. Used by: debug
-#: musicbot/filecache.py:284
+#: musicbot/filecache.py:264
 #, python-format
 msgid "Audio cache is now %(size)s over %(number)s file(s)."
 msgstr "La cache audio ora è %(size)s su %(number)s file."
 
 #. Used by: debug
-#: musicbot/filecache.py:300
+#: musicbot/filecache.py:280
 msgid "Audio cache directory is missing, nothing to delete."
 msgstr "Manca la directory della cache audio, niente da eliminare."
 
 #. Used by: debug
-#: musicbot/filecache.py:324
+#: musicbot/filecache.py:304
 #, python-format
 msgid "Cache level requires cleanup. %s"
 msgstr "Il livello della cache richiede la pulizia. %s"
 
 #. Used by: debug
-#: musicbot/filecache.py:345
+#: musicbot/filecache.py:325
 msgid "Auto playlist has no cache map, moving on."
 msgstr "La playlist automatica non ha mappa cache, in movimento."
 
 #. Used by: info
-#: musicbot/filecache.py:353
+#: musicbot/filecache.py:333
 #, python-format
 msgid "Loaded auto playlist cache map with %s entries."
 msgstr "Mappa cache playlist automatica caricata con voci %s."
 
 #. Used by: exception
-#: musicbot/filecache.py:357
+#: musicbot/filecache.py:337
 msgid "Failed to load auto playlist cache map."
 msgstr "Impossibile caricare la mappa della cache della playlist automatica."
 
 #. Used by: debug
-#: musicbot/filecache.py:375
+#: musicbot/filecache.py:355
 #, python-format
 msgid "Saved auto playlist cache map with %s entries."
 msgstr "Mappa della cache della scaletta automatica salvata con voci %s."
 
 #. Used by: exception
-#: musicbot/filecache.py:379
+#: musicbot/filecache.py:359
 msgid "Failed to save auto playlist cache map."
 msgstr "Impossibile salvare la mappa della cache della playlist automatica."
 
 #. Used by: warning
-#: musicbot/filecache.py:397
+#: musicbot/filecache.py:377
 #, python-format
 msgid ""
 "Auto playlist cache map conflict on Key: %(file)s  Old: %(old)s  New: "
@@ -4526,7 +4516,7 @@ msgstr ""
 
 #. TRANSLATORS: Placeholder for empty track title.
 #. Used by: _X
-#: musicbot/entry.py:355 musicbot/entry.py:749
+#: musicbot/entry.py:355 musicbot/entry.py:727
 msgid "Unknown"
 msgstr ""
 
@@ -5317,7 +5307,7 @@ msgid "Deserialized entry cannot find author with ID:  %s"
 msgstr ""
 
 #. Used by: debug
-#: musicbot/filecache.py:201
+#: musicbot/filecache.py:181
 msgid "A song is about to start, so no files are deleted now."
 msgstr ""
 
@@ -5685,14 +5675,20 @@ msgid "Measuring the volume of:  %s"
 msgstr ""
 
 #. Used by: exception
-#: musicbot/filecache.py:60
+#: musicbot/filecache.py:59
 msgid "Failed to load the volumes of songs."
 msgstr ""
 
 #. Used by: exception
-#: musicbot/filecache.py:112
+#: musicbot/filecache.py:92
 msgid "Failed to save the volumes of songs."
 msgstr ""
+
+#~ msgid "Download cached with different extension..."
+#~ msgstr "Scarica la cache con diverse estensioni..."
+
+#~ msgid "Local size different from remote size. Re-downloading..."
+#~ msgstr "Dimensione locale diversa dalla dimensione remota. Ricaricamento..."
 
 #, python-format
 #~ msgid "Calculating mean volume of:  %s"

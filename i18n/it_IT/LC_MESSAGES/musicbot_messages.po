@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-397-g584599e\n"
+"Project-Id-Version: v2.1.0-399-g453adfc\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-11-11 16:38-0800\n"
 "PO-Revision-Date: 2024-11-12 00:39\n"
@@ -2208,7 +2208,7 @@ msgstr "Nessuna gilda trovata con l'ID o il nome `%(input)s`"
 
 #. TRANSLATORS: Placeholder for empty track title.
 #. Used by: _X
-#: musicbot/entry.py:355 musicbot/entry.py:749
+#: musicbot/entry.py:355 musicbot/entry.py:727
 msgid "Unknown"
 msgstr "Sconosciuto"
 
@@ -3562,13 +3562,13 @@ msgstr ""
 "il tipo: %(type)s"
 
 #. Used by: ExtractionError
-#: musicbot/entry.py:681
+#: musicbot/entry.py:659
 #, python-format
 msgid "Download failed due to a yt-dlp error: %(raw_error)s"
 msgstr "Download fallito a causa di un errore yt-dlp: %(raw_error)s"
 
 #. Used by: MusicbotException
-#: musicbot/entry.py:696
+#: musicbot/entry.py:674
 #, python-format
 msgid "Download failed due to an unhandled exception: %(raw_error)s"
 msgstr "Download fallito a causa di un'eccezione non gestita: %(raw_error)s"
