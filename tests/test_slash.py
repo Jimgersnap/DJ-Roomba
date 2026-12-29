@@ -328,6 +328,27 @@ class QueueCommandTest(BotTestCase):
         self.assertIsNone(player.current_entry)
 
 
+class MessageMenuTest(BotTestCase):
+    async def test_link_with_brackets_or_markdown(self) -> None:
+        link = "https://example.com/list?id=a_b*c"
+        menu: Any = self.bot.tree.get_command(
+            "Add to Queue", type=discord.AppCommandType.message
+        )
+        for text in (
+            f"listen to {link}.",
+            f"<{link}>",
+            f"[song]({link})",
+            f"[song](<{link}>), good",
+            f"**{link}**",
+            f"||{link}||",
+        ):
+            with patch("musicbot.slash.context.SlashContext.play") as play:
+                message = MagicMock(content=text)
+                inter = make_interaction(self.bot, self.user, self.guild, {})
+                await menu.callback(inter, message)
+            self.assertEqual(play.call_args.args, (link,), text)
+
+
 class PermissionTest(BotTestCase):
     async def check(self, name: str, user: Any, **data: Any) -> bool:
         inter = make_interaction(self.bot, user, self.guild, {"name": name, **data})

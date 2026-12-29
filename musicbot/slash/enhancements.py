@@ -20,7 +20,8 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-_URL_RE = re.compile(r"https?://\S+")
+# people write <link> to hide the preview.
+_URL_RE = re.compile(r"https?://[^\s<>]+")
 
 
 # ------------------------------------------------------------------ #
@@ -48,7 +49,7 @@ def register(bot: "MusicBot") -> None:
             )
             return
 
-        url = match.group(0).rstrip(".,;!?)")  # strip common trailing punctuation
+        url = match.group(0).rstrip(".,;!?)*|")  # strip punctuation and Markdown
         await ctx.play(url, head=False)
 
     # ---------------------------------------------------------------- #
