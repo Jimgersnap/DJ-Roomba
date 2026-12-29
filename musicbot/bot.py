@@ -5894,15 +5894,21 @@ class MusicBot(discord.Client):
                 "You do not have permission to skip a looped song.",
             )
 
+        if not count_members_in_voice(
+            voice_channel,
+            include_only=[author.id],
+            include_bots=self.config.bot_exception_ids,
+        ):
+            raise exceptions.CommandError(
+                "Only users who are listening in my voice channel can vote to skip."
+            )
+
         # get the number of users in the channel who are not deaf, exclude bots with exceptions.
         num_voice = count_members_in_voice(
             voice_channel,
             # make sure we include bot exceptions.
             include_bots=self.config.bot_exception_ids,
         )
-        # If all users are deaf, avoid ZeroDivisionError
-        if num_voice == 0:
-            num_voice = 1
 
         # add the current skipper id so we can count it.
         player.skip_state.add_skipper(author.id)

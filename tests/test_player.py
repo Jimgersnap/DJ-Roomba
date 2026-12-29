@@ -1054,6 +1054,31 @@ class SaveQueueTest(BotTestCase):
                 )
 
 
+class SkipVoteTest(BotTestCase):
+    async def test_only_listeners_can_vote(self) -> None:
+        bot: Any = self.bot
+        bot.config.skips_required = 2
+        bot.config.skip_ratio_required = 1.0
+        player = self.make_player("song")
+        channel = player.voice_client.channel
+        deaf, listener = make_member(3), make_member(4)
+        deaf.voice.self_deaf = True
+        channel.members = [self.user, deaf, listener]
+
+        async def vote(member: Any) -> str:
+            response = await bot.cmd_skip(
+                None, self.guild, player, member, MagicMock(instaskip=False), channel
+            )
+            return str(response.description)
+
+        for member in (make_member(5), deaf):
+            with self.assertRaises(exceptions.CommandError):
+                await vote(member)
+        self.assertFalse(player.skip_state.skippers)
+        self.assertIn("Need **1** more", await vote(self.user))
+        self.assertIn("has been passed", await vote(listener))
+
+
 class AddSongTest(BotTestCase):
     async def test_playlist_of_a_video_link_is_shuffled(self) -> None:
         player = self.make_player("now")
