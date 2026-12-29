@@ -64,8 +64,8 @@ class PermissionsDefaults:
     grant_to_roles: Set[int] = set()
     user_list: Set[int] = set()
 
-    max_songs: int = 8
-    max_song_length: int = 210
+    max_songs: int = 20
+    max_song_length: int = 480
     max_playlist_length: int = 0
     max_search_items: int = 10
 

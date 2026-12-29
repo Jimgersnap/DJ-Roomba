@@ -731,7 +731,7 @@ class SettingsTest(BotTestCase):
         await setperms("add", "DJ")
         self.assertIn("`DJ`", await setperms("list"))
         # the default, and not the 0 of the removed group.
-        self.assertEqual(permissions.groups["DJ"].max_songs, 8)
+        self.assertEqual(permissions.groups["DJ"].max_songs, 20)
         for option, group in (("save", "unknown"), ("add", "DEFAULT")):
             with self.assertRaises(exceptions.CommandError):
                 await setperms(option, group)
@@ -832,6 +832,10 @@ class SettingsTest(BotTestCase):
         self.assertEqual(
             example.default_group.command_blacklist,
             PermissionsDefaults.command_blacklist,
+        )
+        self.assertEqual(example.default_group.max_songs, PermissionsDefaults.max_songs)
+        self.assertEqual(
+            example.default_group.max_song_length, PermissionsDefaults.max_song_length
         )
         self.assertTrue(example.groups["MusicMaster"].can_use_command("shutdown"))
 
