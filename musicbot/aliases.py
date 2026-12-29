@@ -5,8 +5,10 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, DefaultDict, Dict, List, Tuple
 
+from . import bundled_path, write_path
 from .constants import DEFAULT_COMMAND_ALIAS_FILE, EXAMPLE_COMMAND_ALIAS_FILE
 from .exceptions import HelpfulError
+from .utils import write_file
 
 log = logging.getLogger(__name__)
 
@@ -38,18 +40,21 @@ class Aliases:
         # File Path used to locate and load the alias json.
         self.aliases_file: Path = aliases_file
         # "raw" dict from json file.
-        self.aliases_seed: RawAliasJSON = AliasesDefault.aliases_seed
+        self.aliases_seed: RawAliasJSON = {}
         # Simple aliases
-        self.aliases: AliasesDict = AliasesDefault.complex_aliases
+        self.aliases: AliasesDict = {}
         # Reverse lookup list generated when loading aliases.
         self.cmd_aliases: CommandDict = defaultdict(list)
 
         # find aliases file
         if not self.aliases_file.is_file():
-            example_aliases = Path(EXAMPLE_COMMAND_ALIAS_FILE)
-            if example_aliases.is_file():
-                shutil.copy(str(example_aliases), str(self.aliases_file))
-                log.warning("Aliases file not found, copying example_aliases.json")
+            # version 2.1.0 and older kept the aliases in the install folder.
+            source = bundled_path(DEFAULT_COMMAND_ALIAS_FILE)
+            if not source.is_file():
+                source = bundled_path(EXAMPLE_COMMAND_ALIAS_FILE)
+            if source.is_file():
+                shutil.copy(source, self.aliases_file)
+                log.warning("Aliases file not found, copying from:  %s", source)
             else:
                 raise HelpfulError(
                     # fmt: off
@@ -60,7 +65,7 @@ class Aliases:
                     "\n"
                     "Solution:\n"
                     "  Replace the alias config file(s) or copy them from:\n"
-                    "    https://github.com/Just-Some-Bots/MusicBot/",
+                    "    https://github.com/Jimgersnap/DJ-Roomba",
                     # fmt: on
                 )
 
@@ -71,29 +76,34 @@ class Aliases:
         """
         Attempt to load/decode JSON and determine which version of aliases we have.
         """
+        self.is_loaded = False
         # parse json
         try:
-            with self.aliases_file.open() as f:
+            # some editors add an invisible mark, which "utf-8-sig" removes.
+            with self.aliases_file.open(encoding="utf-8-sig") as f:
                 self.aliases_seed = json.load(f)
+            if not isinstance(self.aliases_seed, dict):
+                raise ValueError("The file must start with { and end with }")
         except OSError as e:
             log.error(
                 "Failed to load aliases file:  %s",
                 self.aliases_file,
                 exc_info=e,
             )
-            self.aliases_seed = AliasesDefault.aliases_seed
+            self.aliases_seed = {}
             return
-        except json.JSONDecodeError as e:
+        except ValueError as e:  # not valid JSON, or not UTF-8.
             log.error(
                 "Failed to parse aliases file:  %s\n"
                 "Ensure the file contains valid JSON and restart the bot.",
                 self.aliases_file,
                 exc_info=e,
             )
-            self.aliases_seed = AliasesDefault.aliases_seed
+            self.aliases_seed = {}
             return
 
         # clear aliases data
+        self.is_loaded = True
         self.aliases.clear()
         self.cmd_aliases.clear()
 
@@ -104,13 +114,9 @@ class Aliases:
                 continue
 
             # check for spaces, and handle args in cmd alias if they exist.
-            cmd_args = ""
-            if " " in cmd:
-                cmd_bits = cmd.split(" ", maxsplit=1)
-                if len(cmd_bits) > 1:
-                    cmd = cmd_bits[0]
-                    cmd_args = cmd_bits[1].strip()
-                cmd = cmd.strip()
+            cmd, _, cmd_args = cmd.strip().partition(" ")
+            cmd = cmd.lower()
+            cmd_args = cmd_args.strip()
 
             # ensure command name is valid.
             if self.nat_cmds and cmd not in self.nat_cmds:
@@ -121,7 +127,7 @@ class Aliases:
                 continue
 
             # ensure alias data uses valid types.
-            if not isinstance(cmd, str) or not isinstance(aliases, list):
+            if not isinstance(aliases, list):
                 log.error(
                     "Alias(es) skipped for invalid alias data:  %(command)s  ->  %(aliases)s",
                     {"command": cmd, "aliases": aliases},
@@ -130,6 +136,13 @@ class Aliases:
 
             # Loop over given aliases and associate them.
             for alias in aliases:
+                if not isinstance(alias, str):
+                    log.error(
+                        "Alias(es) skipped for invalid alias data:  %(command)s  ->  %(aliases)s",
+                        {"command": cmd, "aliases": alias},
+                    )
+                    continue
+
                 alias = alias.lower()
                 if alias in self.aliases:
                     log.error(
@@ -146,13 +159,18 @@ class Aliases:
         Save the aliases in memory to the disk.
 
         :raises: OSError if open for write fails.
-        :raises: RuntimeError if something fails to encode.
+        :raises: RuntimeError if something fails to encode, or if the file has
+            aliases that could not be loaded. Saving would delete them.
         """
+        if not self.is_loaded:
+            raise RuntimeError(
+                "The aliases file could not be read. Fix the file and load it again."
+            )
         try:
-            with self.aliases_file.open(mode="w") as f:
-                json.dump(self.aliases_seed, f, indent=4, sort_keys=True)
+            text = json.dumps(self.aliases_seed, indent=4, sort_keys=True)
         except (ValueError, TypeError, RecursionError) as e:
             raise RuntimeError("JSON could not be saved.") from e
+        write_file(self.aliases_file, text)
 
     def from_alias(self, alias_name: str) -> Tuple[str, str]:
         """
@@ -190,15 +208,10 @@ class Aliases:
         ct = (cmd_name, cmd_args)
         cmd_seed = " ".join(list(ct)).strip()
 
-        if self.exists(alias_name):
-            existing_seed = " ".join(list(self.aliases[alias_name])).strip()
-            masks = list(self.aliases_seed[existing_seed])
-            if len(masks) == 1:
-                del self.aliases_seed[existing_seed]
-            elif len(masks) > 1:
-                self.aliases_seed[existing_seed].remove(alias_name)
+        self.remove_alias(alias_name)
 
-        if cmd_seed in self.aliases_seed:
+        # a file written by hand may have something else than a list.
+        if isinstance(self.aliases_seed.get(cmd_seed), list):
             self.aliases_seed[cmd_seed].append(alias_name)
         else:
             self.aliases_seed[cmd_seed] = [alias_name]
@@ -220,13 +233,18 @@ class Aliases:
             if cmd_alias in self.cmd_aliases[cmd]:
                 self.cmd_aliases[cmd].remove(cmd_alias)
 
-        # remove from alias seed data.
-        if alias_name in self.aliases_seed:
-            del self.aliases_seed[alias_name]
+        # remove from alias seed data, which is {"cmd args": [alias, ...]}
+        # a file written by hand may use other spaces or upper case letters.
+        for seed, names in list(self.aliases_seed.items()):
+            if seed.lower().startswith("--comment") or not isinstance(names, list):
+                continue
+            left = [n for n in names if str(n).lower() != alias_name]
+            if left:
+                self.aliases_seed[seed] = left
+            elif names:
+                del self.aliases_seed[seed]
         del self.aliases[alias_name]
 
 
 class AliasesDefault:
-    aliases_file: Path = Path(DEFAULT_COMMAND_ALIAS_FILE)
-    aliases_seed: RawAliasJSON = {}
-    complex_aliases: AliasesDict = {}
+    aliases_file: Path = write_path(DEFAULT_COMMAND_ALIAS_FILE)

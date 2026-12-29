@@ -121,11 +121,11 @@ There are some important things to remember when changing strings in source code
 
    1. All `log.*()` methods mark strings as translatable in the log domain.  
       Translation is deferred until output time in the logger itself.
-   2. Functions `_L` and `_Ln` mark and immediately translate in the log domain.
+   2. Function `_L` marks and immediately translates in the log domain.
    3. Exceptions based on `MusicbotException` provide marking in both domains, but translation in a specific domain must be explicitly called when the exception is handled.  
    4. Function `_X` only marks in both domains, similar to Exceptions above.
-   5. Functions `_D` and `_Dn` mark and immediately translate in the discord domain. While `_Dd` will only mark for deferred translation.
-   6. The `_D` and `_Dn` functions require an optional `GuildSpecificData` to enable per-server language selection.
+   5. Function `_D` marks and immediately translates in the discord domain. While `_Dd` will only mark for deferred translation.
+   6. The `_D` function requires an optional `GuildSpecificData` to enable per-server language selection.
 
 4. Finally, all changes and additional strings need to be extracted before they can be translated.  
    Developers should make sure to run `lang.py -u` to update the `.pot` and existing `.po` files when they make changes.  
@@ -196,10 +196,6 @@ The script provides these command line flags:
   Update all existing translation files (PO & POT) from source-code.  
   Existing translation files will have new strings to translate.  
   This requires the `polib` python package.
-
-- `-A`  
-  Update all missing translations in PO files with Argos-translate machine translations.  
-  This requires the `polib` as well as `argostranslate` and `marko` python packages.  
 
 - `--new [LOCALE]`  
   Create a new language with code LOCALE.  

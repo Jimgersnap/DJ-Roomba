@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" role="img" aria-label="DJ Roomba, a Discord music bot">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1f3b"/><stop offset="1" stop-color="#3b2a63"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5068"/><stop offset="1" stop-color="#262a3a"/></linearGradient>
+    <clipPath id="edge"><rect width="1200" height="340" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)">
+  <rect width="1200" height="340" fill="url(#bg)"/>
+  <!-- floor and the clean track behind the robot -->
+  <rect y="270" width="1200" height="70" fill="#151830" opacity=".55"/>
+  <rect x="0" y="282" width="200" height="16" rx="8" fill="#7289da" opacity=".45"/>
+  <!-- robot vacuum -->
+  <ellipse cx="290" cy="296" rx="165" ry="12" fill="#000" opacity=".35"/>
+  <circle cx="220" cy="282" r="14" fill="#12141f"/><circle cx="360" cy="282" r="14" fill="#12141f"/>
+  <path d="M135 246q0-20 20-20h270q20 0 20 20v16q0 20-20 20H155q-20 0-20-20z" fill="url(#body)"/>
+  <path d="M135 252h310v6H135z" fill="#7289da"/>
+  <circle cx="418" cy="241" r="5" fill="#57f287"/>
+  <!-- speaker -->
+  <rect x="215" y="96" width="150" height="130" rx="16" fill="#12141f"/>
+  <circle cx="290" cy="172" r="40" fill="#2b3047"/><circle cx="290" cy="172" r="26" fill="#7289da"/><circle cx="290" cy="172" r="9" fill="#12141f"/>
+  <circle cx="290" cy="116" r="11" fill="#7289da"/>
+  <!-- straps -->
+  <path d="M226 226v-8h16v8zM338 226v-8h16v8z" fill="#7289da"/>
+  <!-- notes -->
+  <g fill="#fee75c"><path d="M412 90v52a15 11 0 1 1-8-10V78l40-10v56a15 11 0 1 1-8-10V84z"/></g>
+  <g fill="#eb8fd0"><path d="M172 92v50a14 10 0 1 1-8-9V74q22 6 22 32-5-11-14-14z"/></g>
+  <g fill="#57f287"><path d="M118 172v34a11 8 0 1 1-6-7v-41q17 5 17 24-4-8-11-10z"/></g>
+  <g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif">
+    <text x="520" y="172" font-size="92" font-weight="800" fill="#fff">DJ Roomba</text>
+    <text x="524" y="222" font-size="27" textLength="600" fill="#c9cdf0">A music bot for Discord that cleans up after itself</text>
+  </g>
+  </g>
+</svg>

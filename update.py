@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from http.client import HTTPException
 from typing import Any, List, Optional, Tuple
 from urllib.request import urlopen
 
@@ -129,52 +130,35 @@ def check_bot_updates(git_bin: str, branch_name: str) -> Optional[Tuple[str, str
     Attempt a dry-run with git fetch to detect updates on remote.
     Falls back to status -b to check if the current branch is behind.
     Returns a tuple of commit IDs if an update is detected, or None otherwise.
+
+    :raises: RuntimeError if git could not check, for example without internet.
     """
     try:
-        updates = (
-            subprocess.check_output(
-                [git_bin, "fetch", "--dry-run"], stderr=subprocess.STDOUT
-            )
-            .decode("utf8")
-            .split("\n")
-        )
+        # git prints this to stderr.
+        fetched = subprocess.check_output(
+            [git_bin, "fetch", "--dry-run"], stderr=subprocess.STDOUT
+        ).decode("utf8")
+        for line in fetched.split("\n"):
+            # The line looks like:  1a2b3c4..5d6e7f8  main  -> origin/main
+            # After a forced push it is:  + 1a2b3c4...5d6e7f8 main -> origin/main
+            parts = line.lstrip(" +").split()
+            if branch_name in parts and ".." in parts[0]:
+                commit_at, commit_to = parts[0].replace("...", "..").split("..")
+                return (commit_at, commit_to)
 
         # in case 'git fetch' has already been run, but pull still hasn't been done.
-        if (len(updates) == 1 and not updates[0]) or not updates:
-            updates = (
-                subprocess.check_output([git_bin, "status", "-b", "--porcelain"])
+        status = subprocess.check_output(
+            [git_bin, "status", "-b", "--porcelain"]
+        ).decode("utf8")
+        if "behind" in status.split("\n", maxsplit=1)[0]:
+            commit_at, commit_to = (
+                subprocess.check_output([git_bin, "rev-parse", "@", "@{u}"])
                 .decode("utf8")
-                .split("\n")
+                .split()
             )
-            is_behind = False
-            for line in updates:
-                if branch_name in line and "behind" in line:
-                    is_behind = True
-                    break
-            if is_behind:
-                commit_at = (
-                    subprocess.check_output([git_bin, "rev-parse", "@"])
-                    .decode("utf8")
-                    .strip()
-                )
-                commit_to = (
-                    subprocess.check_output([git_bin, "rev-parse", "@{u}"])
-                    .decode("utf8")
-                    .strip()
-                )
-                return (commit_at, commit_to)
-            return None
-
-        for line in updates:
-            parts = line.split()
-            if branch_name in parts:
-                commits = line.strip().split(" ", maxsplit=1)[0]
-                commit_at, commit_to = commits.split("..")
-                return (commit_at, commit_to)
-
-        return None
+            return (commit_at, commit_to)
     except (subprocess.SubprocessError, OSError, ValueError) as e:
-        print(f"Failed checking for updates due to:  {str(e)}")
+        raise RuntimeError(f"Failed checking for updates due to:  {str(e)}") from e
     return None
 
 
@@ -213,12 +197,23 @@ def check_for_process(proc_path: str) -> None:
         )
 
 
+def update_tools(cli_args: argparse.Namespace) -> None:
+    """Update deno and ffmpeg, and continue with the other updates if one fails."""
+    for name, update in (("Deno", update_deno), ("FFmpeg", update_ffmpeg)):
+        try:
+            update(cli_args)
+        # a download that was cut off gives one of the last two.
+        except (RuntimeError, OSError, HTTPException, zipfile.BadZipFile) as e:
+            print(f"{e}\n{name} was not updated.")
+
+
 def update_deno(cli_args: argparse.Namespace) -> None:
     """
     Looks for and tries to run 'deno upgrade' at user discretion, if it is
     installed in user-space rather than globally.
     If deno is not found, this will notify the user to install it, and continue.
-    If deno fails to upgrade, the user is informed but the script continues.
+
+    :raises: RuntimeError or OSError  if deno could not be installed or upgraded.
     """
     # look for deno, make temp adjustments to PATH if needed.
     deno_bin = shutil.which("deno")
@@ -253,7 +248,7 @@ def update_deno(cli_args: argparse.Namespace) -> None:
                 )
             elif sys.platform.startswith("darwin"):  # mac OS
                 run_or_raise_error(
-                    ["homebrew", "install", "deno"],
+                    ["brew", "install", "deno"],
                     "Failed to install deno using homebrew.",
                 )
             else:  # some *nix/other os
@@ -271,10 +266,13 @@ def update_deno(cli_args: argparse.Namespace) -> None:
                 with urlopen("https://deno.land/install.sh") as denodl:
                     with open(deno_install, "w", encoding="utf8") as tmp:
                         tmp.write(denodl.read().decode("utf8"))
-                run_or_raise_error(
-                    ["sh", f"{deno_install}", "-y"],
-                    "Failed to install deno.",
-                )
+                try:
+                    run_or_raise_error(
+                        ["sh", f"{deno_install}", "-y"],
+                        "Failed to install deno.",
+                    )
+                finally:
+                    deno_install.unlink()
         return
 
     if not deno_bin:
@@ -284,7 +282,9 @@ def update_deno(cli_args: argparse.Namespace) -> None:
     print("It is recommended to use the latest version of deno.")
     do_deno = yes_or_no_input("Would you like to run deno upgrade?", cli_args.q_deno)
     if do_deno:
-        run_or_raise_error([str(deno_bin), "upgrade"], "NoOp")
+        run_or_raise_error(
+            [str(deno_bin), "upgrade"], "The command `deno upgrade` failed."
+        )
     else:
         print("Skipped deno upgrade.")
 
@@ -368,6 +368,7 @@ def get_remote_ffmpeg_version() -> Optional[Tuple[str, str]]:
 def dl_windows_ffmpeg() -> None:
     """Handle fetching and extracting ffmpeg binaries."""
     bins_path = os.path.abspath("bin")
+    os.makedirs(bins_path, exist_ok=True)
     lp_ffmpeg = os.path.join(bins_path, "ffmpeg.exe")
     lp_ffprobe = os.path.join(bins_path, "ffprobe.exe")
     print(
@@ -438,10 +439,15 @@ def update_ffmpeg(cli_args: argparse.Namespace) -> None:
     ffmpeg_bin = shutil.which("ffmpeg")
     if not ffmpeg_bin:
         print("Could not locate ffmpeg in your environment.")
-    else:
-        localver = get_local_ffmpeg_version(ffmpeg_bin)
-        print(f"Found FFmpeg EXE at:  {ffmpeg_bin}")
-        print(f"Current {localver}")
+        if yes_or_no_input(
+            "Should we download FFmpeg into the bin folder? [Y/n]", cli_args.q_ffmpeg
+        ):
+            dl_windows_ffmpeg()
+        return
+
+    localver = get_local_ffmpeg_version(ffmpeg_bin)
+    print(f"Found FFmpeg EXE at:  {ffmpeg_bin}")
+    print(f"Current {localver}")
 
     # only query remote version if we are updating bundled exe.
     if ffmpeg_bin.lower() == bundle_ffmpeg_bin.lower():
@@ -789,8 +795,7 @@ def main() -> None:
             print("OK, skipping bot update via git pull.")
 
             update_deps(cli_args)
-            update_deno(cli_args)
-            update_ffmpeg(cli_args)
+            update_tools(cli_args)
             finalize()
             return
 
@@ -804,10 +809,14 @@ def main() -> None:
 
     # Check for bot git updates.
     print("Checking remote repo for bot updates...")
-    updates = check_bot_updates(git_bin, branch_name)
-    if not updates:
-        print("No updates found for bot source code.")
-    else:
+    updates = None
+    try:
+        updates = check_bot_updates(git_bin, branch_name)
+        if not updates:
+            print("No updates found for bot source code.")
+    except RuntimeError as e:
+        print(e)
+    if updates:
         print(f"Updates are available, latest commit ID is:  {updates[1]}")
         do_bot_upgrade = yes_or_no_input("Would you like to update?", cli_args.q_bot)
         if do_bot_upgrade:
@@ -818,8 +827,7 @@ def main() -> None:
             )
 
     update_deps(cli_args)
-    update_deno(cli_args)
-    update_ffmpeg(cli_args)
+    update_tools(cli_args)
     finalize()
 
 

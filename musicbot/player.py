@@ -2,11 +2,8 @@ import asyncio
 import io
 import json
 import logging
-import os
-import sys
 import time
 from enum import Enum
-from threading import Thread
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
 from discord import (
@@ -20,16 +17,12 @@ from discord import (
 from .constants import MUSICBOT_VOICE_MAX_KBITRATE
 from .constructs import Serializable, Serializer, SkipState
 from .entry import LocalFilePlaylistEntry, StreamPlaylistEntry, URLPlaylistEntry
-from .exceptions import FFmpegError, FFmpegWarning
+from .exceptions import FFmpegError
 from .lib.event_emitter import EventEmitter
 
 if TYPE_CHECKING:
     from .bot import MusicBot
     from .playlist import Playlist
-
-    AsyncFuture = asyncio.Future[Any]
-else:
-    AsyncFuture = asyncio.Future
 
 # Type alias
 EntryTypes = Union[URLPlaylistEntry, StreamPlaylistEntry, LocalFilePlaylistEntry]
@@ -42,9 +35,6 @@ class MusicPlayerState(Enum):
     STOPPED = 0  # When the player isn't playing anything
     PLAYING = 1  # The player is actively playing music.
     PAUSED = 2  # The player is paused on a song.
-    WAITING = (
-        3  # The player has finished its song but is still downloading the next one
-    )
     DEAD = 4  # The player has been killed.
 
     def __str__(self) -> str:
@@ -71,6 +61,9 @@ class SourcePlaybackCounter(AudioSource):
         self._start_time: float = start_time
         self._playback_speed: float = playback_speed
         self._is_opus_audio: bool = isinstance(source, FFmpegOpusAudio)
+        # True if the source ended by itself without giving any audio.
+        # That is normal after a jump to the very end, so it's not set for those.
+        self.is_broken: bool = False
 
     def is_opus(self) -> bool:
         return self._is_opus_audio
@@ -79,6 +72,8 @@ class SourcePlaybackCounter(AudioSource):
         res = self._source.read()
         if res:
             self._num_reads += 1
+        elif not self._num_reads and not self._start_time:
+            self.is_broken = True
         return res
 
     def cleanup(self) -> None:
@@ -87,13 +82,10 @@ class SourcePlaybackCounter(AudioSource):
         )
         self._source.cleanup()
 
-    @property
-    def frames(self) -> int:
-        """
-        Number of read frames since this source was opened.
-        This is not the total playback time.
-        """
-        return self._num_reads
+    def jump_to(self, start_time: float) -> None:
+        """Count from `start_time` on, for a song that continues there later."""
+        self._start_time = start_time
+        self._num_reads = 0
 
     @property
     def session_progress(self) -> float:
@@ -131,17 +123,21 @@ class MusicPlayer(EventEmitter, Serializable):
         self.voice_client: VoiceClient = voice_client
         self.playlist: Playlist = playlist
         self.autoplaylist: List[str] = []
+        self.autoplaylist_failures: int = 0  # songs in a row that didn't play.
         self.state: MusicPlayerState = MusicPlayerState.STOPPED
         self.skip_state: SkipState = SkipState()
         self.karaoke_mode: bool = False
         self.guild_or_net_unavailable: bool = False
         self.paused_auto: bool = False
+        self.paused_outage: bool = False
+        self.waits_for_voice: bool = False
 
         self._volume = bot.config.default_volume
+        # True if the settings of a paused song were changed.
+        self._restart_on_resume: bool = False
         self._play_lock = asyncio.Lock()
         self._current_player: Optional[VoiceClient] = None
         self._current_entry: Optional[EntryTypes] = None
-        self._stderr_future: Optional[AsyncFuture] = None
 
         self._source: Optional[SourcePlaybackCounter] = None
 
@@ -192,6 +188,27 @@ class MusicPlayer(EventEmitter, Serializable):
         )
         self._kill_current_player()
 
+    def restart_song(self, start_time: Optional[float] = None) -> None:
+        """
+        Start the current song again with the settings of now.
+        It continues where it is, unless `start_time` is given.
+        A paused song stays paused, and does this in resume().
+        """
+        entry = self._current_entry
+        if entry is None:
+            return
+        if self.is_paused and self._source:
+            if start_time is not None:
+                self._source.jump_to(start_time)
+            self._restart_on_resume = True
+            return
+        if isinstance(entry, (URLPlaylistEntry, LocalFilePlaylistEntry)):
+            entry.set_start_time(self.progress if start_time is None else start_time)
+        self.playlist.insert_entry_at_index(0, entry)
+        # it has not ended, so it does not belong in the history yet.
+        self.bot.server_data[self.voice_client.guild.id].current_playing_url = ""
+        self.skip()
+
     def stop(self) -> None:
         """
         Immediately halt playback, killing current player source, setting
@@ -219,9 +236,14 @@ class MusicPlayer(EventEmitter, Serializable):
         log.noise(  # type: ignore[attr-defined]
             "MusicPlayer.resume() is called:  %s", repr(self)
         )
+        # a later pause by a user must not end when listeners return.
+        self.paused_auto = False
         if self.is_paused and self._current_player:
-            self._current_player.resume()
             self.state = MusicPlayerState.PLAYING
+            if self._restart_on_resume:
+                self.restart_song()
+                return
+            self._current_player.resume()
             self.emit("resume", player=self, entry=self.current_entry)
             return
 
@@ -253,6 +275,25 @@ class MusicPlayer(EventEmitter, Serializable):
 
         raise ValueError(f"Cannot pause a MusicPlayer in state {self.state}")
 
+    def begin_outage(self) -> None:
+        """Pause and refuse to play until end_outage() is called."""
+        if self.is_playing:
+            log.info("Pausing player until it is available again:  %r", self)
+            self.pause()
+            self.paused_outage = True
+        self.guild_or_net_unavailable = True
+
+    def end_outage(self) -> None:
+        """Allow playback again, and resume it if the outage paused it."""
+        self.guild_or_net_unavailable = False
+        if self.paused_outage and self.is_paused:
+            log.info("Resuming player after an outage:  %r", self)
+            self.resume()
+        elif self.is_stopped and self.playlist.entries:
+            log.info("Starting the queue after an outage:  %r", self)
+            self.play()
+        self.paused_outage = False
+
     def kill(self) -> None:
         """
         Set the state of the bot to Dead, clear all events and playlists,
@@ -276,22 +317,23 @@ class MusicPlayer(EventEmitter, Serializable):
 
         :param: error:  An exception, if any, raised by playback.
         """
-        # Ensure the stderr stream reader for ffmpeg is exited.
-        if (
-            isinstance(self._stderr_future, asyncio.Future)
-            and not self._stderr_future.done()
-        ):
-            self._stderr_future.set_result(True)
-
         entry = self._current_entry
         if entry is None:
             log.debug("Playback finished, but _current_entry is None.")
             return
 
-        if self.repeatsong:
-            self.playlist.entries.appendleft(entry)
-        elif self.loopqueue:
-            self.playlist.entries.append(entry)
+        # commands like seek and volume put the entry back before they skip.
+        # a broken song would only fail again, as fast as it can.
+        if entry in self.playlist.entries or (self._source and self._source.is_broken):
+            pass
+        elif self.repeatsong or self.loopqueue:
+            # seek or a restart may have started it in the middle.
+            if not isinstance(entry, StreamPlaylistEntry):
+                entry.set_start_time(0)
+            if self.repeatsong:
+                self.playlist.entries.appendleft(entry)
+            else:
+                self.playlist.entries.append(entry)
 
         # TODO: investigate if this is cruft code or not.
         if self._current_player:
@@ -303,29 +345,16 @@ class MusicPlayer(EventEmitter, Serializable):
         self._source = None
         self.stop()
 
+        # delete the file after use, even if it could not be played.
+        if not self.bot.config.save_videos:
+            self.bot.create_task(
+                self._handle_file_cleanup(entry), name="MB_CacheCleanup"
+            )
+
         # if an error was set, report it and return...
         if error:
             self.emit("error", player=self, entry=entry, ex=error)
             return
-
-        # if a exception is found in the ffmpeg stderr stream, report it and return...
-        if (
-            isinstance(self._stderr_future, asyncio.Future)
-            and self._stderr_future.done()
-            and self._stderr_future.exception()
-        ):
-            # I'm not sure that this would ever not be done if it gets to this point
-            # unless ffmpeg is doing something highly questionable
-            self.emit(
-                "error", player=self, entry=entry, ex=self._stderr_future.exception()
-            )
-            return
-
-        # ensure file cleanup is handled if nothing was wrong with playback.
-        if not self.bot.config.save_videos and entry:
-            self.bot.create_task(
-                self._handle_file_cleanup(entry), name="MB_CacheCleanup"
-            )
 
         # finally, tell the rest of MusicBot that playback is done.
         self.emit("finished-playing", player=self, entry=entry)
@@ -362,6 +391,11 @@ class MusicPlayer(EventEmitter, Serializable):
             "MusicPlayer.play() is called:  %s", repr(self)
         )
         self.bot.create_task(self._play(_continue=_continue), name="MB_Play")
+
+    @property
+    def is_starting(self) -> bool:
+        """True while the next song is taken from the queue, until it plays."""
+        return self._play_lock.locked()
 
     async def _play(self, _continue: bool = False) -> None:
         """
@@ -409,147 +443,144 @@ class MusicPlayer(EventEmitter, Serializable):
                     self.stop()
                     return
 
-                # In-case there was a player, kill it. RIP.
-                self._kill_current_player()
-
-                boptions = "-nostdin"
-                aoptions = "-vn -sn -dn"  # "-b:a 192k"
-                if isinstance(entry, (URLPlaylistEntry, LocalFilePlaylistEntry)):
-                    if self.bot.config.use_opus_audio:
-                        entry.set_audio_filter("volume", f"{self.volume:.2f}")
-                    # check for after-options, usually filters for speed and EQ.
-                    if entry.aoptions and not self.bot.config.use_opus_probe:
-                        aoptions += f" {entry.aoptions}"
-                    # check for before options, currently just -ss here.
-                    if entry.boptions:
-                        boptions += f" {entry.boptions}"
-                elif (
-                    isinstance(entry, StreamPlaylistEntry)
-                    and self.bot.config.use_opus_audio
-                ):
-                    entry.set_audio_filter("volume", f"{self.volume:.2f}")
-                    aoptions += f" {entry.get_audio_filters()}"
-
-                stderr_io = io.BytesIO()
-
-                if self.bot.config.use_opus_probe or self.bot.config.use_opus_audio:
-                    # Note: ffmpeg filters require encoding to work.
-                    # So copy codec will not allow speed, volume or other filters.
-                    if (
-                        self.bot.config.use_opus_probe and not entry.probed_codec
-                    ) or not entry.probed_bitrate:
-                        codec, bitrate = await FFmpegOpusAudio.probe(
-                            entry.filename,
-                            method="native",
+                try:
+                    await self._start(entry)
+                except Exception as e:  # pylint: disable=broad-exception-caught
+                    log.warning("Failed to start playback.", exc_info=e)
+                    self._source = None
+                    if not self.voice_client.is_connected():
+                        # the song is fine, so keep it until we are connected.
+                        self.playlist.entries.appendleft(entry)
+                    elif not self.bot.config.save_videos:
+                        self.bot.create_task(
+                            self._handle_file_cleanup(entry), name="MB_CacheCleanup"
                         )
-                        log.everything(  # type: ignore[attr-defined]
-                            "Probed codec and bitrate: %(name)s at %(rate)s kbps",
-                            {"name": codec, "rate": bitrate},
-                        )
-                    if self.bot.config.use_opus_probe and not entry.probed_codec:
-                        # If the probe returned opus, libopus, or copy, copy is used.
-                        entry.probed_codec = codec
-
-                    if not entry.probed_bitrate:
-                        entry.probed_bitrate = bitrate
-
-                    # Determine bitrate to use based on probe, channel setting, and bot limit.
-                    vc_kbitrate = self.voice_client.channel.bitrate / 1000
-                    kbitrate = min(vc_kbitrate, entry.probed_bitrate)
-                    kbitrate = min(kbitrate, MUSICBOT_VOICE_MAX_KBITRATE)
-                    source: FFmpegSources = FFmpegOpusAudio(
-                        entry.filename,
-                        codec=entry.probed_codec,
-                        bitrate=kbitrate,
-                        before_options=boptions,
-                        options=aoptions,
-                        stderr=stderr_io,
-                    )
-                else:
-                    source = PCMVolumeTransformer(
-                        FFmpegPCMAudio(
-                            entry.filename,
-                            before_options=boptions,
-                            options=aoptions,
-                            stderr=stderr_io,
-                        ),
-                        self.volume,
-                    )
-
-                self._source = SourcePlaybackCounter(
-                    source,
-                    start_time=entry.start_time,
-                    playback_speed=entry.playback_speed,
-                )
-                log.ffmpeg(  # type: ignore[attr-defined]
-                    "Creating player with options: ffmpeg %(before)s -i %(input)s %(after)s",
-                    {"before": boptions, "input": entry.filename, "after": aoptions},
-                )
-                log.voicedebug(  # type: ignore[attr-defined]
-                    "Playing %(source)r using %(client)r",
-                    {"source": self._source, "client": self.voice_client},
-                )
-                self.voice_client.play(self._source, after=self._playback_finished)
-
-                self._current_player = self.voice_client
-
-                # I need to add ytdl hooks
-                self.state = MusicPlayerState.PLAYING
-                self._current_entry = entry
-
-                self._stderr_future = asyncio.Future()
-
-                stderr_thread = Thread(
-                    target=filter_stderr,
-                    args=(stderr_io, self._stderr_future),
-                    name="MB_FFmpegStdErrReader",
-                )
-
-                stderr_thread.start()
+                    self.stop()
+                    self.emit("error", player=self, entry=entry, ex=e)
+                    return
 
                 self.emit("play", player=self, entry=entry)
 
+    async def _start(self, entry: EntryTypes) -> None:
+        """Create the FFmpeg process for `entry` and start to play it."""
+        # In-case there was a player, kill it. RIP.
+        self._kill_current_player()
+        self._restart_on_resume = False
+
+        boptions = "-nostdin"
+        aoptions = "-vn -sn -dn"  # "-b:a 192k"
+        if isinstance(entry, (URLPlaylistEntry, LocalFilePlaylistEntry)):
+            if self.bot.config.use_opus_audio:
+                entry.set_audio_filter("volume", f"{self.volume:.2f}")
+            # check for after-options, usually filters for speed and EQ.
+            if entry.aoptions and not self.bot.config.use_opus_probe:
+                aoptions += f" {entry.aoptions}"
+            # check for before options, currently just -ss here.
+            if entry.boptions:
+                boptions += f" {entry.boptions}"
+        elif (
+            isinstance(entry, StreamPlaylistEntry)
+            and self.bot.config.use_opus_audio
+            # FFmpeg refuses to start with a filter if it only copies the audio.
+            and not self.bot.config.use_opus_probe
+        ):
+            entry.set_audio_filter("volume", f"{self.volume:.2f}")
+            aoptions += f" {entry.get_audio_filters()}"
+
+        stderr_io = io.BytesIO()
+
+        if self.bot.config.use_opus_probe or self.bot.config.use_opus_audio:
+            # Note: ffmpeg filters require encoding to work.
+            # So copy codec will not allow speed, volume or other filters.
+            if (
+                self.bot.config.use_opus_probe and not entry.probed_codec
+            ) or not entry.probed_bitrate:
+                codec, bitrate = await FFmpegOpusAudio.probe(
+                    entry.filename,
+                    method="native",
+                )
+                log.everything(  # type: ignore[attr-defined]
+                    "Probed codec and bitrate: %(name)s at %(rate)s kbps",
+                    {"name": codec, "rate": bitrate},
+                )
+            if self.bot.config.use_opus_probe and not entry.probed_codec:
+                # If the probe returned opus, libopus, or copy, copy is used.
+                entry.probed_codec = codec
+
+            if not entry.probed_bitrate:
+                # the probe finds nothing for some songs and streams.
+                entry.probed_bitrate = bitrate or MUSICBOT_VOICE_MAX_KBITRATE
+
+            # Determine bitrate to use based on probe, channel setting, and bot limit.
+            vc_kbitrate = self.voice_client.channel.bitrate / 1000
+            kbitrate = min(vc_kbitrate, entry.probed_bitrate)
+            kbitrate = min(kbitrate, MUSICBOT_VOICE_MAX_KBITRATE)
+            source: FFmpegSources = FFmpegOpusAudio(
+                entry.filename,
+                codec=entry.probed_codec,
+                bitrate=kbitrate,
+                before_options=boptions,
+                options=aoptions,
+                stderr=stderr_io,
+            )
+        else:
+            source = PCMVolumeTransformer(
+                FFmpegPCMAudio(
+                    entry.filename,
+                    before_options=boptions,
+                    options=aoptions,
+                    stderr=stderr_io,
+                ),
+                self.volume,
+            )
+
+        counter = SourcePlaybackCounter(
+            source,
+            start_time=entry.start_time,
+            playback_speed=entry.playback_speed,
+        )
+        self._source = counter
+        log.ffmpeg(  # type: ignore[attr-defined]
+            "Creating player with options: ffmpeg %(before)s -i %(input)s %(after)s",
+            {"before": boptions, "input": entry.filename, "after": aoptions},
+        )
+        log.voicedebug(  # type: ignore[attr-defined]
+            "Playing %(source)r using %(client)r",
+            {"source": self._source, "client": self.voice_client},
+        )
+        # discord.py calls `after` from its audio thread, but events and
+        # tasks may only be made from the thread of the event loop.
+        self.voice_client.play(
+            self._source,
+            after=lambda error: self.loop.call_soon_threadsafe(
+                self._playback_finished,
+                error or get_ffmpeg_error(counter, stderr_io, entry.filename),
+            ),
+        )
+
+        self._current_player = self.voice_client
+
+        # I need to add ytdl hooks
+        self.state = MusicPlayerState.PLAYING
+        self._current_entry = entry
+
     async def _handle_file_cleanup(self, entry: EntryTypes) -> None:
         """
-        A helper used to clean up media files via call-later, when file
-        cache is not enabled.
+        Deletes downloads after use, when the file cache is not enabled.
+        This includes the files of failed downloads and of removed songs.
+        Only downloads are deleted. Local files belong to the bot owner.
         """
-        if not isinstance(entry, StreamPlaylistEntry):
-            if any(entry.filename == e.filename for e in self.playlist.entries):
-                log.debug(
-                    "Skipping deletion of '%s', found song in queue",
-                    entry.filename,
-                )
-            else:
-                log.debug("Deleting file:  %s", os.path.relpath(entry.filename))
-                filename = entry.filename
-                for _ in range(3):
-                    try:
-                        os.unlink(filename)
-                        log.debug("File deleted:  %s", filename)
-                        break
-                    except PermissionError as e:
-                        if e.errno == 32:  # File is in use
-                            log.warning("Cannot delete file, it is currently in use.")
-                        else:
-                            log.warning(
-                                "Cannot delete file due to a permission error.",
-                                exc_info=True,
-                            )
-                    except FileNotFoundError:
-                        log.warning(
-                            "Cannot delete file, it was not found.",
-                            exc_info=True,
-                        )
-                        break
-                    except (OSError, IsADirectoryError):
-                        log.warning(
-                            "Error while trying to delete file.",
-                            exc_info=True,
-                        )
-                        break
-                else:
-                    log.debug("Could not delete file, giving up and moving on")
+        if not isinstance(entry, URLPlaylistEntry):
+            return
+
+        filecache = self.bot.filecache
+        in_use = filecache.get_names_in_use()
+        if in_use is None:
+            return  # the next cleanup looks at all files again.
+
+        for file in filecache.get_files():
+            if file.name not in in_use and filecache.delete_file(file):
+                log.debug("File deleted:  %s", file)
 
     def __json__(self) -> Dict[str, Any]:
         return self._enclose_json(
@@ -668,111 +699,28 @@ class MusicPlayer(EventEmitter, Serializable):
         return 0
 
 
-# TODO: I need to add a check if the event loop is closed?
-
-
-def filter_stderr(stderr: io.BytesIO, future: AsyncFuture) -> None:
+def get_ffmpeg_error(
+    source: SourcePlaybackCounter, stderr: io.BytesIO, filename: str
+) -> Optional[FFmpegError]:
     """
-    Consume a `stderr` bytes stream and check it for errors or warnings.
-    Set the given `future` with either an error found in the stream or
-    set the future with a successful result.
+    Find out why ffmpeg gave no audio for `filename`, or return None if it did.
+    This runs in the audio thread, where it can wait for the last messages.
     """
-    last_ex = None
-    while not future.done():
-        data = stderr.readline()
-        if data:
-            log.ffmpeg(  # type: ignore[attr-defined]
-                "Data from ffmpeg: %s",
-                repr(data),
-            )
-            try:
-                if check_stderr(data):
-                    sys.stderr.buffer.write(data)
-                    sys.stderr.buffer.flush()
+    if source.is_broken:
+        for _ in range(10):
+            if stderr.getvalue():
+                break
+            time.sleep(0.1)
 
-            except FFmpegError as e:
-                log.ffmpeg(  # type: ignore[attr-defined]
-                    "Error from ffmpeg: %s", str(e).strip()
-                )
-                last_ex = e
-                if not future.done():
-                    future.set_exception(e)
+    messages = stderr.getvalue().decode("utf8", "replace").strip()
+    if messages:
+        log.ffmpeg("Messages from ffmpeg:\n%s", messages)  # type: ignore[attr-defined]
 
-            except FFmpegWarning as e:
-                log.ffmpeg(  # type: ignore[attr-defined]
-                    "Warning from ffmpeg:  %s", str(e).strip()
-                )
-        else:
-            time.sleep(0.5)
+    if not source.is_broken:
+        return None
 
-    if not future.done():
-        if last_ex:
-            future.set_exception(last_ex)
-        else:
-            future.set_result(True)
-
-
-def check_stderr(data: bytes) -> bool:
-    """
-    Inspect `data` from a subprocess call's stderr output for specific
-    messages and raise them as a suitable exception.
-
-    :returns:  True if nothing was detected or nothing could be detected.
-
-    :raises: musicbot.exceptions.FFmpegWarning
-        If a warning level message was detected in the `data`
-    :raises: musicbot.exceptions.FFmpegError
-        If an error message was detected in the `data`
-    """
-    ddata = ""
-    try:
-        ddata = data.decode("utf8")
-    except UnicodeDecodeError:
-        log.ffmpeg(  # type: ignore[attr-defined]
-            "Unknown error decoding message from ffmpeg", exc_info=True
-        )
-        return True  # fuck it
-
-    log.ffmpeg("Decoded data from ffmpeg: %s", ddata)  # type: ignore[attr-defined]
-
-    # TODO: Regex
-    warnings = [
-        "Header missing",
-        "Estimating duration from birate, this may be inaccurate",
-        "Using AVStream.codec to pass codec parameters to muxers is deprecated, use AVStream.codecpar instead.",
-        "Application provided invalid, non monotonically increasing dts to muxer in stream",
-        "Last message repeated",
-        "Failed to send close message",
-        "decode_band_types: Input buffer exhausted before END element found",
-    ]
-    errors = [
-        "Invalid data found when processing input",  # need to regex this properly, its both a warning and an error
-    ]
-
-    if any(msg in ddata for msg in warnings):
-        raise FFmpegWarning(ddata)
-
-    if any(msg in ddata for msg in errors):
-        raise FFmpegError(ddata)
-
-    return True
-
-
-# if redistributing ffmpeg is an issue, it can be downloaded from here:
-#  - http://ffmpeg.zeranoe.com/builds/win32/static/ffmpeg-latest-win32-static.7z
-#  - http://ffmpeg.zeranoe.com/builds/win64/static/ffmpeg-latest-win64-static.7z
-#
-# Extracting bin/ffmpeg.exe, bin/ffplay.exe, and bin/ffprobe.exe should be fine
-# However, the files are in 7z format so meh
-# I don't know if we can even do this for the user, at most we open it in the browser
-# I can't imagine the user is so incompetent that they can't pull 3 files out of it...
-# ...
-# ...right?
-
-# Get duration with ffprobe
-#   ffprobe.exe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 -sexagesimal filename.mp3
-# This is also how I fix the format checking issue for now
-# ffprobe -v quiet -print_format json -show_format stream
-
-# Normalization filter
-# -af dynaudnorm
+    # the file name can contain private paths or links.
+    reason = messages.split("\n")[-1].replace(filename, "file")
+    return FFmpegError(
+        "FFmpeg could not play this song. %(reason)s", fmt_args={"reason": reason}
+    )

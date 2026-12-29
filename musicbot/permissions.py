@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Type, Union
 import configupdater
 import discord
 
-from . import write_path
+from . import bundled_path, write_path
 from .config import ConfigOption, ConfigOptionRegistry, ExtendedConfigParser, RegTypes
 from .constants import (
     DEFAULT_OWNER_GROUP_NAME,
@@ -17,6 +17,7 @@ from .constants import (
 )
 from .exceptions import HelpfulError, PermissionsError
 from .i18n import _Dd
+from .utils import write_file
 
 if TYPE_CHECKING:
     from .bot import MusicBot
@@ -34,14 +35,37 @@ class PermissionsDefaults:
     """
 
     command_whitelist: Set[str] = set()
-    command_blacklist: Set[str] = set()
+    # the commands that manage the bot itself, as in the example permissions.
+    command_blacklist: Set[str] = {
+        "autoplaylist_add",
+        "autoplaylist_clear",
+        "autoplaylist_remove",
+        "autoplaylist_set",
+        "blockuser",
+        "blocksong",
+        "cache",
+        "config",
+        "language",
+        "leaveserver",
+        "pldump",
+        "resetplaylist",
+        "restart",
+        "setalias",
+        "setavatar",
+        "setcookies",
+        "setname",
+        "setnick",
+        "setperms",
+        "setprefix",
+        "shutdown",
+    }
     advanced_commandlists: bool = False
     ignore_non_voice: Set[str] = set()
     grant_to_roles: Set[int] = set()
     user_list: Set[int] = set()
 
-    max_songs: int = 8
-    max_song_length: int = 210
+    max_songs: int = 20
+    max_song_length: int = 480
     max_playlist_length: int = 0
     max_search_items: int = 10
 
@@ -113,8 +137,8 @@ class Permissions:
         self.register = PermissionOptionRegistry(self, self.config)
         self.groups: Dict[str, PermissionGroup] = {}
 
-        if not self.config.read(self.perms_file, encoding="utf-8"):
-            example_file = PermissionsDefaults.example_perms_file
+        if not self.config.read(self.perms_file):
+            example_file = bundled_path(EXAMPLE_PERMS_FILE)
             if example_file.is_file():
                 log.warning(
                     "Permissions file not found, copying from:  %s",
@@ -123,7 +147,7 @@ class Permissions:
 
                 try:
                     shutil.copy(example_file, self.perms_file)
-                    self.config.read(self.perms_file, encoding="utf-8")
+                    self.config.read(self.perms_file)
                 except Exception as e:
                     log.exception(
                         "Error copying example permissions file:  %s", example_file
@@ -165,7 +189,7 @@ class Permissions:
                 ex_file = PermissionsDefaults.example_perms_file
                 self.register.write_default_ini(ex_file)
                 shutil.copy(ex_file, self.perms_file)
-                self.config.read(self.perms_file, encoding="utf-8")
+                self.config.read(self.perms_file)
             except OSError as e:
                 raise HelpfulError(
                     # fmt: off
@@ -180,6 +204,25 @@ class Permissions:
                     # fmt: on
                     fmt_args={"raw_error": e},
                 ) from e
+
+        # the example file of version 2.1.0 and older did not deny any command.
+        open_commands = [
+            command
+            for command in ("config", "restart", "setperms", "shutdown")
+            if self.default_group.can_use_command(command)
+        ]
+        if open_commands:
+            log.warning(
+                "Everyone can use these admin commands:  %(commands)s\n"
+                "To deny them, open this file:\n"
+                "  %(perms_file)s\n"
+                "and replace the CommandBlacklist line below [Default] with the one from:\n"
+                "  config/example_permissions.ini",
+                {
+                    "commands": " ".join(open_commands),
+                    "perms_file": self.perms_file,
+                },
+            )
 
     def _generate_default_group(self, name: str) -> "PermissionGroup":
         """Generate a group with `name` using PermissionDefaults."""
@@ -248,6 +291,8 @@ class Permissions:
         """
         Creates a permission group, but does nothing to the parser.
         """
+        # forget the values of a removed group with the same name.
+        self.config.remove_section(name)
         self.groups[name] = self._generate_default_group(name)
 
     def remove_group(self, name: str) -> None:
@@ -264,7 +309,7 @@ class Permissions:
         try:
             cu = configupdater.ConfigUpdater()
             cu.optionxform = str  # type: ignore
-            cu.read(self.perms_file, encoding="utf8")
+            cu.read(self.perms_file, encoding="utf-8-sig")
 
             opts = self.register.get_option_dict(group)
             # update/delete existing
@@ -272,8 +317,12 @@ class Permissions:
                 # update
                 if group in self.groups:
                     log.debug("Updating group in permissions file:  %s", group)
-                    for option in set(cu[group].keys()):
-                        cu[group][option].value = self.register.to_ini(opts[option])
+                    for name, opt in opts.items():
+                        value = self.register.to_ini(opt)
+                        if name in cu[group]:
+                            cu[group][name].value = value
+                        elif value != self.register.to_ini(opt, use_default=True):
+                            cu[group][name] = value
 
                 # delete
                 else:
@@ -298,7 +347,8 @@ class Permissions:
                 cu.add_section(new_section[group].detach())
 
             log.debug("Saving permissions file now.")
-            cu.update_file()
+            cu.validate_format()
+            write_file(self.perms_file, str(cu))
             return True
 
         # except configparser.MissingSectionHeaderError:
@@ -316,7 +366,7 @@ class Permissions:
         Uses option data to parse the given value and update its associated permission.
         No data is saved to file however.
         """
-        tparser = ExtendedConfigParser()
+        tparser = ExtendedConfigParser(strict_values=True)
         tparser.read_dict({option.section: {option.option: value}})
 
         try:
@@ -330,7 +380,17 @@ class Permissions:
                     "Dev Bug! Permission has invalid type, getter and default must be the same type."
                 )
                 return False
-            setattr(self.groups[option.section], option.dest, new_conf_val)
+            group = self.groups[option.section]
+            old_conf_val = getattr(group, option.dest)
+            setattr(group, option.dest, new_conf_val)
+            group.validate()
+            allows_all = (
+                isinstance(new_conf_val, set)
+                and PERMS_ALLOW_ALL_EXTRACTOR_NAME in new_conf_val
+            )
+            if getattr(group, option.dest) != new_conf_val and not allows_all:
+                setattr(group, option.dest, old_conf_val)
+                return False
             return True
         except (HelpfulError, ValueError, TypeError):
             return False
@@ -366,7 +426,7 @@ class PermissionGroup:
                 "List of command names allowed for use, separated by spaces.\n"
                 "Sub-command access can be controlled by adding _ and the sub-command name.\n"
                 "That is `config_set` grants only the `set` sub-command of the config command.\n"
-                "This option overrides CommandBlacklist if set.\n"
+                "Commands that are also in CommandBlacklist are still denied.\n"
             ),
             empty_display_val="(All allowed)",
         )
@@ -375,10 +435,12 @@ class PermissionGroup:
             option="CommandBlacklist",
             dest="command_blacklist",
             default=defaults.command_blacklist,
-            getter="getstrset",
+            getter="getcmdset",
             comment=_Dd(
                 "List of command names denied from use, separated by spaces.\n"
-                "Will not work if CommandWhitelist is set!"
+                "They are denied even if they are in CommandWhitelist.\n"
+                "Without this line, the commands that manage the bot itself are denied. When empty, no command is denied.\n"
+                "Slash commands use the prefix command names:  clear for /clearqueue, remove for /removequeue, shuffle for /shufflequeue.\n"
             ),
             empty_display_val="(None denied)",
         )
@@ -389,8 +451,7 @@ class PermissionGroup:
             getter="getboolean",
             default=defaults.advanced_commandlists,
             comment=_Dd(
-                "When enabled, CommandBlacklist and CommandWhitelist are used together.\n"
-                "Only commands in the whitelist are allowed, however sub-commands may be denied by the blacklist.\n"
+                "When enabled, a sub-command in CommandWhitelist is allowed even if its command is in CommandBlacklist.\n"
             ),
         )
         self.ignore_non_voice = self._mgr.register.init_option(
@@ -414,7 +475,7 @@ class PermissionGroup:
             default=defaults.grant_to_roles,
             comment=_Dd(
                 "List of Discord server role IDs that are granted this permission group.\n"
-                "This option is ignored if UserList is set."
+                "Groups that list the member in UserList are used first."
             ),
             invisible=True,
         )
@@ -426,7 +487,7 @@ class PermissionGroup:
             default=defaults.user_list,
             comment=_Dd(
                 "List of Discord member IDs that are granted permissions in this group.\n"
-                "This option overrides GrantToRoles."
+                "This is checked before the GrantToRoles option of any group."
             ),
             invisible=True,
         )
@@ -540,8 +601,7 @@ class PermissionGroup:
             getter="getboolean",
             default=defaults.summon_no_voice,
             comment=_Dd(
-                "Auto summon to user voice channel when using play commands, if bot isn't in voice already.\n"
-                "The summon command must still be allowed for this group!"
+                "Auto summon to user voice channel when using play commands, if bot isn't in voice already."
             ),
         )
         self.extractors = self._mgr.register.init_option(
@@ -583,15 +643,6 @@ class PermissionGroup:
             self.user_list.clear()
             self.granted_to_roles.clear()
 
-    def add_user(self, uid: int) -> None:
-        """Add given discord User ID to the user list."""
-        self.user_list.add(uid)
-
-    def remove_user(self, uid: int) -> None:
-        """Remove given discord User ID from the user list."""
-        if uid in self.user_list:
-            self.user_list.remove(uid)
-
     def can_use_command(self, command: str, sub: str = "") -> bool:
         """
         Test if the group can use the given command or sub-command.
@@ -601,12 +652,14 @@ class PermissionGroup:
 
         :returns:  boolean:  False if not allowed, True otherwise.
         """
-        csub = f"{command}_{sub}"
+        # commands ignore the case of sub-commands, so this must too.
+        csub = f"{command}_{sub.lower()}"
         terms = [command]
         if sub:
             terms.append(csub)
 
-        if not self.advanced_commandlists:
+        # without a whitelist, only the blacklist can deny a command.
+        if not (self.advanced_commandlists and self.command_whitelist):
             if self.command_whitelist and all(
                 c not in self.command_whitelist for c in terms
             ):
@@ -618,9 +671,7 @@ class PermissionGroup:
                 return False
 
         else:
-            if self.command_whitelist and all(
-                x not in self.command_whitelist for x in terms
-            ):
+            if all(x not in self.command_whitelist for x in terms):
                 return False
 
             if (
@@ -706,11 +757,6 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
             msg += "\n".join(errors)
             raise RuntimeError(msg)
 
-    @property
-    def distinct_options(self) -> Set[str]:
-        """Unique Permission names for Permission groups."""
-        return self._distinct_options
-
     def get_option_dict(self, group: str) -> Dict[str, ConfigOption]:
         """Get only ConfigOptions for the group, in a dict by option name."""
         return {opt.option: opt for opt in self.option_list if opt.section == group}
@@ -720,9 +766,11 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
         new_opts = []
         for opt in self.option_list:
             if opt.section == group:
+                self._options.discard(str(opt))
                 continue
             new_opts.append(opt)
         self._option_list = new_opts
+        self._sections.discard(group)
 
     def get_values(self, opt: ConfigOption) -> Tuple[RegTypes, str, str]:
         """
@@ -764,19 +812,6 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
 
         return (config_value, parser_value, display_config_value)
 
-    def get_parser_value(self, opt: ConfigOption) -> RegTypes:
-        """returns the parser's parsed value for the given option."""
-        getter = getattr(self._parser, opt.getter, None)
-        if getter is None:
-            raise AttributeError(
-                f"Dev Bug! Attribute *ConfigParser.{opt.getter} does not exist."
-            )
-
-        val: RegTypes = getter(opt.section, opt.option, fallback=opt.default)
-        if not isinstance(val, type(opt.default)):
-            raise TypeError("Dev Bug!  Type from parser does not match default type.")
-        return val
-
     def to_ini(self, option: ConfigOption, use_default: bool = False) -> str:
         """
         Convert the parsed permission value into an INI value.
@@ -802,9 +837,14 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
                 )
 
             conf_value = getattr(group, option.dest)
+        if option.option == "CommandBlacklist":
+            conf_value = sorted(conf_value)  # type: ignore[arg-type,type-var,assignment]
         # apply a sort to the extractors.
         if option.option == "Extractors":
             conf_value = sorted(list(conf_value))  # type: ignore[arg-type,type-var,assignment]
+            # an empty value in the file means the default, not all.
+            if not conf_value and option.default:
+                conf_value = [PERMS_ALLOW_ALL_EXTRACTOR_NAME]  # type: ignore[assignment]
         return self._value_to_ini(conf_value, option.getter)
 
     def write_default_ini(self, filename: pathlib.Path) -> bool:
@@ -840,12 +880,8 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
                 dval = self.to_ini(opt, use_default=True)
                 cu[opt.section][opt.option] = dval
                 if opt.section == DEFAULT_PERMS_GROUP_NAME:
-                    if opt.comment_args:
-                        comment = opt.comment % opt.comment_args
-                    else:
-                        comment = opt.comment
                     comment = "".join(
-                        f"    {c}\n" for c in comment.split("\n")
+                        f"    {c}\n" for c in opt.comment.split("\n")
                     ).rstrip()
                     docs += f" {opt.option} = {dval}\n{comment}\n\n"
 
@@ -854,7 +890,7 @@ class PermissionOptionRegistry(ConfigOptionRegistry):
             head_comment = (
                 "This is the permissions file for DJ-Roomba. Do not edit this file using Notepad.\n"
                 "Use Notepad++ or a code editor like Visual Studio Code.\n"
-                "For help, see: https://just-some-bots.github.io/MusicBot/ \n"
+                "For help, see: https://github.com/Jimgersnap/DJ-Roomba\n"
                 "\n"
                 "This file was generated by DJ-Roomba, it contains all options set to their default values.\n"
                 "\n"

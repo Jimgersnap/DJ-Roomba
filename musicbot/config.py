@@ -3,8 +3,8 @@ import datetime
 import logging
 import os
 import pathlib
+import re
 import shutil
-import sys
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -22,11 +22,10 @@ from typing import (
 import configupdater
 from configupdater.block import Comment, Space
 
-from . import get_write_base, write_path
+from . import bundled_path, get_write_base, write_path
 from .constants import (
     APL_FILE_HISTORY,
     DATA_FILE_COOKIES,
-    DATA_FILE_SERVERS,
     DEFAULT_AUDIO_CACHE_DIR,
     DEFAULT_COMMAND_ALIAS_FILE,
     DEFAULT_DATA_DIR,
@@ -52,7 +51,13 @@ from .logs import (
     set_logging_max_kept_logs,
     set_logging_rotate_date_format,
 )
-from .utils import format_size_from_bytes, format_size_to_bytes, format_time_to_seconds
+from .utils import (
+    format_size_from_bytes,
+    format_size_to_bytes,
+    format_time_to_seconds,
+    is_time,
+    write_file,
+)
 
 if TYPE_CHECKING:
     import discord
@@ -68,6 +73,22 @@ DebugLevel = Tuple[str, int]
 RegTypes = Union[str, int, bool, float, Set[int], Set[str], DebugLevel, pathlib.Path]
 
 log = logging.getLogger(__name__)
+
+# The bot reads these options only once, when it starts.
+STARTUP_OPTIONS = {
+    "AudioCachePath",
+    "AutoPlaylistDirectory",
+    "DownloaderTheadsMax",
+    "EnableNetworkChecker",
+    "LogsDateFormat",
+    "LogsMaxKept",
+    "SongBlocklistFile",
+    "UserBlocklistFile",
+    "YtdlpConcurrentFrags",
+    "YtdlpProxy",
+    "YtdlpSourceAddress",
+    "YtdlpUserAgent",
+}
 
 
 def create_file_ifnoexist(
@@ -113,7 +134,7 @@ class Config:
 
         config = ExtendedConfigParser()
         if self.config_file.is_file():
-            config.read(config_file, encoding="utf-8")
+            config.read(config_file)
         self.parser = config
         self.register = ConfigOptionRegistry(self, config)
 
@@ -163,8 +184,7 @@ class Config:
             default=ConfigDefaults.spotify_clientid,
             comment=_Dd(
                 "Provide your own Spotify Client ID to enable DJ-Roomba to interact with Spotify API.\n"
-                "DJ-Roomba will try to use the web player API (guest mode) if nothing is set here.\n"
-                "Using your own API credentials grants higher usage limits than guest mode."
+                "Spotify links only work if this and the Spotify_ClientSecret option are set."
             ),
             editable=False,
         )
@@ -224,18 +244,6 @@ class Config:
                 "All bots are ignored by default."
             ),
         )
-        self.team_devs: bool = self.register.init_option(
-            section="Permissions",
-            option="TeamDevs",
-            dest="team_devs",
-            default=ConfigDefaults.team_devs,
-            getter="getboolean",
-            comment=_Dd(
-                "Load the app's team members as dev users automatically.\n"
-                "Warning: dev-only commands can allow arbitrary remote code execution."
-            ),
-            editable=False,
-        )
 
         ########################################################################
         # Chat Commands
@@ -244,6 +252,7 @@ class Config:
             section="ChatCommands",
             option="CommandPrefix",
             dest="command_prefix",
+            getter="getstr",
             default=ConfigDefaults.command_prefix,
             comment=_Dd(
                 "Command prefix is how all DJ-Roomba commands must be started in Discord messages.\n"
@@ -410,7 +419,10 @@ class Config:
             dest="embeds",
             default=ConfigDefaults.embeds,
             getter="getboolean",
-            comment=_Dd("Allow DJ-Roomba to format its messages as embeds."),
+            comment=_Dd(
+                "Allow DJ-Roomba to format its messages as embeds.\n"
+                "Slash commands always use embeds."
+            ),
         )
         self.footer_text: str = self.register.init_option(
             section="ChatResponses",
@@ -609,6 +621,18 @@ class Config:
             ),
         )
 
+        self.allow_local_links: bool = self.register.init_option(
+            section="Playback",
+            option="AllowLocalNetworkLinks",
+            dest="allow_local_links",
+            default=ConfigDefaults.allow_local_links,
+            getter="getboolean",
+            comment=_Dd(
+                "Allow links to devices in the same network as DJ-Roomba, such as a home media server.\n"
+                "When enabled, everyone who can use the play command can reach those devices."
+            ),
+        )
+
         self.auto_unpause_on_play: bool = self.register.init_option(
             section="Playback",
             option="UnpausePlayerOnPlay",
@@ -707,8 +731,8 @@ class Config:
             default=ConfigDefaults.enable_queue_history_global,
             getter="getboolean",
             comment=_Dd(
-                "Enable saving all songs played by DJ-Roomba to a global playlist file:  %(filename)s\n"
-                "This will contain all songs from all servers."
+                "Enable saving songs that users played to a global playlist file:  %(filename)s\n"
+                "This will contain songs from all servers, but no skipped songs and none from the auto playlist."
             ),
             comment_args={"filename": hist_file},
         )
@@ -1119,7 +1143,8 @@ class Config:
             default=ConfigDefaults.audio_cache_path,
             getter="getpathlike",
             comment=_Dd(
-                "An optional directory path where DJ-Roomba will store long and short-term cache for playback."
+                "An optional directory path where DJ-Roomba will store long and short-term cache for playback.\n"
+                "Files are stored in a sub-directory named 'audio_cache', which DJ-Roomba may delete at any time."
             ),
             default_is_empty=True,
         )
@@ -1180,12 +1205,15 @@ class Config:
 
         # Convert all path constants into config as pathlib.Path objects.
         self.data_path = write_path(DEFAULT_DATA_DIR)
-        self.server_names_path = self.data_path.joinpath(DATA_FILE_SERVERS)
         self.cookies_path = self.data_path.joinpath(DATA_FILE_COOKIES)
         self.disabled_cookies_path = self.cookies_path.parent.joinpath(
             f"_{self.cookies_path.name}"
         )
         self.audio_cache_path = self.audio_cache_path.absolute()
+        # The bot deletes files in this folder, so it must not have any other files.
+        cache_name = pathlib.Path(DEFAULT_AUDIO_CACHE_DIR).name
+        if self.audio_cache_path.name != cache_name:
+            self.audio_cache_path = self.audio_cache_path.joinpath(cache_name)
 
         # Validate the config settings match destination values.
         self.register.validate_register_destinations()
@@ -1227,19 +1255,8 @@ class Config:
         :raises: musicbot.exceptions.HelpfulError
             if some validation failed that the user needs to correct.
         """
-        if self.logs_max_kept > MAXIMUM_LOGS_LIMIT:
-            log.warning(
-                "Cannot store more than %s log files. Option LogsMaxKept will be limited instead.",
-                MAXIMUM_LOGS_LIMIT,
-            )
-            self.logs_max_kept = MAXIMUM_LOGS_LIMIT
+        self._limit_values()
         set_logging_max_kept_logs(self.logs_max_kept)
-
-        if not self.logs_date_format and self.logs_max_kept > 0:
-            log.warning(
-                "Config option LogsDateFormat is empty and this will break log file rotation. Using default instead."
-            )
-            self.logs_date_format = DEFAULT_LOGS_ROTATE_FORMAT
         set_logging_rotate_date_format(self.logs_date_format)
 
         if self.audio_cache_path:
@@ -1282,6 +1299,22 @@ class Config:
                 ) from e
 
         log.info("Audio Cache will be stored in:  %s", self.audio_cache_path)
+        # Older versions did not use a sub-directory.
+        # The names end with a hash, or with "NA" for songs from YouTube.
+        old_dir = self.audio_cache_path.parent
+        endings = ("NA", "[0-9a-f]" * 8)
+        old_files = [f for end in endings for f in old_dir.glob(f"*-*-{end}.*")]
+        if old_files:
+            log.warning(
+                "Found %(count)s file(s) of an older version in:  %(path)s\n"
+                "DJ-Roomba does not use these songs anymore. You can delete them.\n"
+                "The first one is:  %(name)s",
+                {
+                    "count": len(old_files),
+                    "path": old_dir,
+                    "name": old_files[0].name,
+                },
+            )
 
         if not self._login_token:
             # Attempt to fallback to an environment variable.
@@ -1311,25 +1344,61 @@ class Config:
 
         self.delete_invoking = self.delete_invoking and self.delete_messages
 
+        if self.enable_local_media and not self.media_file_dir.is_dir():
+            try:
+                self.media_file_dir.mkdir(parents=True, exist_ok=True)
+            except OSError as e:
+                log.error("Could not create the MediaFileDirectory:  %s", e)
+
+    def _limit_values(self) -> None:
+        """Change values that cannot work to the nearest one that can."""
+        if self.logs_max_kept > MAXIMUM_LOGS_LIMIT:
+            log.warning(
+                "Cannot store more than %s log files. Option LogsMaxKept will be limited instead.",
+                MAXIMUM_LOGS_LIMIT,
+            )
+            self.logs_max_kept = MAXIMUM_LOGS_LIMIT
+
+        if not self.logs_date_format and self.logs_max_kept > 0:
+            log.warning(
+                "Config option LogsDateFormat is empty and this will break log file rotation. Using default instead."
+            )
+            self.logs_date_format = DEFAULT_LOGS_ROTATE_FORMAT
+
         if self.status_message and len(self.status_message) > 128:
             log.warning(
                 "StatusMessage config option is too long, it will be limited to 128 characters."
             )
             self.status_message = self.status_message[:128]
 
+        self.defaultsearchresults = max(self.defaultsearchresults, 1)
+
+        # the same words as in lookup_status().
+        status = self.status.lower().strip()
+        if not status.startswith(("on", "of", "d", "i", "a")):
+            log.warning(
+                "The Status config option is not valid, using the default:  %s",
+                self.status,
+            )
+            self.status = ConfigDefaults.status
+
+        if not is_search_service(self.default_search_service):
+            log.warning(
+                "The DefaultSearchService config option is not valid, using the default:  %s",
+                self.default_search_service,
+            )
+            self.default_search_service = ConfigDefaults.default_search_service
+
         if not self.footer_text:
             self.footer_text = ConfigDefaults.footer_text
 
-        if self.default_speed < 0.5 or self.default_speed > 100.0:
+        if not 0.5 <= self.default_speed <= 100.0:
             log.warning(
                 "The default playback speed must be between 0.5 and 100.0. "
                 "The option value of %.3f will be limited instead.",
                 self.default_speed,
             )
-            self.default_speed = max(min(self.default_speed, 100.0), 0.5)
-
-        if self.enable_local_media and not self.media_file_dir.is_dir():
-            self.media_file_dir.mkdir(exist_ok=True)
+            self.default_speed = 100.0 if self.default_speed > 100.0 else 0.5
 
     async def async_validate(self, bot: "MusicBot") -> None:
         """
@@ -1394,16 +1463,12 @@ class Config:
         if not self.config_file.is_file():
             log.warning("Config options file not found. Checking for alternatives...")
 
-            example_file = write_path(EXAMPLE_OPTIONS_FILE)
+            example_file = bundled_path(EXAMPLE_OPTIONS_FILE)
             try:
                 # Check for options.ini.ini because windows.
                 ini_file = self.config_file.with_suffix(".ini.ini")
-                if sys.platform == "nt" and ini_file.is_file():
-                    # shutil.move in 3.8 expects str and not path-like.
-                    if sys.version_info >= (3, 9):
-                        shutil.move(ini_file, self.config_file)
-                    else:
-                        shutil.move(str(ini_file), str(self.config_file))
+                if ini_file.is_file():
+                    shutil.move(ini_file, self.config_file)
                     log.warning(
                         "Renaming %(ini_file)s to %(option_file)s, you should probably turn file extensions on.",
                         {"ini_file": ini_file, "option_file": self.config_file},
@@ -1444,30 +1509,14 @@ class Config:
                 ) from e
 
         # try to read / parse the config file.
-        try:
-            config.read(self.config_file, encoding="utf-8")
-        except (OSError, configparser.Error) as e:
-            raise HelpfulError(
-                # fmt: off
-                "Error loading config.\n"
-                "\n"
-                "Problem:\n"
-                "  DJ-Roomba could not read config file due to an error:\n"
-                "  %(raw_error)s\n"
-                "\n"
-                "Solution:\n"
-                "  Make sure the file is accessible and error free.\n"
-                "  Copy the example file from the repo if all else fails.",
-                # fmg: on
-                fmt_args={"raw_error": e},
-            ) from e
+        config.read(self.config_file)
 
     def update_option(self, option: "ConfigOption", value: str) -> bool:
         """
         Uses option data to parse the given value and update its associated config.
         No data is saved to file however.
         """
-        tmp_parser = ExtendedConfigParser()
+        tmp_parser = ExtendedConfigParser(strict_values=True)
         tmp_parser.read_dict({option.section: {option.option: value}})
 
         try:
@@ -1481,7 +1530,12 @@ class Config:
                     "Dev Bug! Config option has invalid type, getter and default must be the same type."
                 )
                 return False
+            old_conf_val = getattr(self, option.dest)
             setattr(self, option.dest, new_conf_val)
+            self._limit_values()
+            if getattr(self, option.dest) != new_conf_val:
+                setattr(self, option.dest, old_conf_val)
+                return False
             return True
         except (HelpfulError, ValueError, TypeError):
             return False
@@ -1494,7 +1548,7 @@ class Config:
         try:
             cu = configupdater.ConfigUpdater()
             cu.optionxform = str  # type: ignore
-            cu.read(self.config_file, encoding="utf8")
+            cu.read(self.config_file, encoding="utf-8-sig")
 
             if option.section in list(cu.keys()):
                 if option.option not in list(cu[option.section].keys()):
@@ -1516,7 +1570,8 @@ class Config:
                     "Config section not in parsed config! Missing: %s", option.section
                 )
                 return False
-            cu.update_file()
+            cu.validate_format()
+            write_file(self.config_file, str(cu))
             log.info(
                 "Saved config option: %(config)s  =  %(value)s",
                 {
@@ -1535,6 +1590,25 @@ class Config:
             return False
 
 
+def is_search_service(prefix: str) -> bool:
+    """Check if yt-dlp can search with a word like `ytsearch`."""
+    if prefix == ConfigDefaults.default_search_service:
+        return True  # loading yt-dlp takes a moment.
+    try:
+        # pylint: disable=import-outside-toplevel
+        from yt_dlp.extractor import (  # type: ignore[import-untyped]
+            gen_extractor_classes,
+        )
+    except ImportError:
+        return True  # the setup tool also works without yt-dlp.
+    # the generic extractor accepts any text.
+    return prefix.isalpha() and any(
+        extractor.suitable(f"{prefix}1:test")
+        for extractor in gen_extractor_classes()
+        if extractor.ie_key() != "Generic"
+    )
+
+
 class ConfigDefaults:
     """
     This class contains default values used mainly as config fallback values.
@@ -1545,7 +1619,6 @@ class ConfigDefaults:
     token: str = ""
     dev_ids: Set[int] = set()
     bot_exception_ids: Set[int] = set()
-    team_devs: bool = False
 
     spotify_clientid: str = ""
     spotify_clientsecret: str = ""
@@ -1566,8 +1639,8 @@ class ConfigDefaults:
     skips_required: int = 4
     skip_ratio_required: float = 0.5
     save_videos: bool = True
-    storage_retain_autoplay: bool = True
-    storage_limit_bytes: int = 0
+    storage_retain_autoplay: bool = False
+    storage_limit_bytes: int = 5 * 1024**3
     storage_limit_days: int = 0
     now_playing_mentions: bool = False
     auto_summon: bool = True
@@ -1610,6 +1683,7 @@ class ConfigDefaults:
     defaultround_robin_queue: bool = False
     enable_network_checker: bool = False
     enable_local_media: bool = False
+    allow_local_links: bool = False
     enable_queue_history_global: bool = False
     enable_queue_history_guilds: bool = False
     auto_unpause_on_play: bool = False
@@ -1688,8 +1762,7 @@ class ConfigOption:
         self.dest = dest
         self.getter = getter
         self.default = default
-        self.comment = comment
-        self.comment_args = comment_args
+        self.comment = comment % comment_args if comment_args else comment
         self.editable = editable
         self.invisible = invisible
         self.empty_display_val = empty_display_val
@@ -1722,7 +1795,6 @@ class ConfigOptionRegistry:
         # registered sections.
         self._sections: Set[str] = set()
         self._options: Set[str] = set()
-        self._distinct_options: Set[str] = set()
         self._has_resolver: bool = True
 
         # set up missing config data.
@@ -1735,19 +1807,9 @@ class ConfigOptionRegistry:
         return self._sections
 
     @property
-    def option_keys(self) -> Set[str]:
-        """Available options with section names."""
-        return self._options
-
-    @property
     def option_list(self) -> List[ConfigOption]:
         """Non-settable option list."""
         return self._option_list
-
-    @property
-    def resolver_available(self) -> bool:
-        """Status of option name-to-section resolver. If False, resolving cannot be used."""
-        return self._has_resolver
 
     def update_missing_config(self) -> None:
         """
@@ -1780,7 +1842,8 @@ class ConfigOptionRegistry:
         :return:  A set containing one or more section names, or an empty set if no option exists.
         """
         if self._has_resolver:
-            return set(o.section for o in self._option_list if o.option == option_name)
+            name = option_name.lower()
+            return set(o.section for o in self._option_list if o.option.lower() == name)
         return set()
 
     def get_updated_options(self) -> List[ConfigOption]:
@@ -1813,9 +1876,10 @@ class ConfigOptionRegistry:
     def get_config_option(self, section: str, option: str) -> Optional[ConfigOption]:
         """
         Gets the config option if it exists, or returns None
+        The name of the option can be typed in lower case.
         """
         for opt in self._option_list:
-            if opt.section == section and opt.option == option:
+            if opt.section == section and opt.option.lower() == option.lower():
                 return opt
         return None
 
@@ -2055,11 +2119,28 @@ class ConfigOptionRegistry:
             )
             self._has_resolver = False
         self._options.add(str(config_opt))
-        self._distinct_options.add(option)
 
         # get the current config value.
         getfunc = getattr(self._parser, getter)
-        opt: RegTypes = getfunc(section, option, fallback=default)
+        try:
+            opt: RegTypes = getfunc(section, option, fallback=default)
+        except ValueError as e:
+            raise HelpfulError(
+                # fmt: off
+                "Error loading config value.\n"
+                "\n"
+                "Problem:\n"
+                "  The option [%(section)s] > %(option)s has an invalid value:  %(value)s\n"
+                "\n"
+                "Solution:\n"
+                "  Correct the value, or leave it empty to use the default.",
+                # fmt: on
+                fmt_args={
+                    "section": section,
+                    "option": option,
+                    "value": self._parser.get(section, option),
+                },
+            ) from e
 
         # sanity check that default actually matches the type from getter.
         if not isinstance(opt, type(default)):
@@ -2101,7 +2182,9 @@ class ConfigOptionRegistry:
         if getter == "getboolean":
             return "yes" if conf_value else "no"
 
-        if getter in ["getstrset", "getidset"] and isinstance(conf_value, (list, set)):
+        if getter in ["getstrset", "getcmdset", "getidset"] and isinstance(
+            conf_value, (list, set)
+        ):
             return ", ".join(str(x) for x in conf_value)
 
         if getter == "getdatasize" and isinstance(conf_value, int):
@@ -2154,11 +2237,7 @@ class ConfigOptionRegistry:
 
             # TODO: default values need to be consistent i18n will probably change this.
             # fmt: off
-            if opt.comment_args:
-                comment = opt.comment % opt.comment_args
-            else:
-                comment = opt.comment
-            comment = comment.replace("\n", "<br>\n")
+            comment = opt.comment.replace("\n", "<br>\n")
             md_option = (
                 f"<details>\n  <summary>{opt.option}</summary>\n\n"
                 f"{comment}<br>  \n"
@@ -2196,7 +2275,7 @@ class ConfigOptionRegistry:
             head_comment = (
                 "This is the configuration file for DJ-Roomba. Do not edit this file using Notepad.\n"
                 "Use Notepad++ or a code editor like Visual Studio Code.\n"
-                "For help, see: https://just-some-bots.github.io/MusicBot/ \n"
+                "For help, see: https://github.com/Jimgersnap/DJ-Roomba\n"
                 "\n"
                 "This file was generated by DJ-Roomba, it contains all options set to their default values."
             )
@@ -2211,11 +2290,7 @@ class ConfigOptionRegistry:
                     ini_val = self.to_ini(opt, use_default=True)
                 cu[opt.section][opt.option] = ini_val
                 adder = cu[opt.section][opt.option].add_before
-                if opt.comment_args:
-                    comment = opt.comment % opt.comment_args
-                else:
-                    comment = opt.comment
-                c_lines = comment.split("\n")
+                c_lines = opt.comment.split("\n")
                 if len(c_lines) > 1:
                     for line in c_lines:
                         adder.comment(line)
@@ -2244,11 +2319,15 @@ class ExtendedConfigParser(configparser.ConfigParser):
     for issues detected with the values.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, strict_values: bool = False) -> None:
+        """
+        :param: strict_values:  Raise a ValueError for all values that make no sense,
+            instead of using the default for some of them.
+        """
+        self._strict_values = strict_values
         # If empty_lines_in_values is ever true, config editing needs refactor.
         # Probably should use ConfigUpdater package instead.
         super().__init__(interpolation=None, empty_lines_in_values=False)
-        self.error_preface = "Error loading config value:"
 
     def optionxform(self, optionstr: str) -> str:
         """
@@ -2257,17 +2336,37 @@ class ExtendedConfigParser(configparser.ConfigParser):
         """
         return optionstr
 
-    def fetch_all_keys(self) -> List[str]:
+    def read(  # type: ignore[override]
+        self,
+        filenames: pathlib.Path,
+        # some editors add an invisible mark, which "utf-8-sig" removes.
+        encoding: str = "utf-8-sig",
+    ) -> List[str]:
         """
-        Gather all config keys for all sections of this config into a list.
-        This -will- return duplicate keys if they happen to exist in config.
+        Read one file, and explain what is wrong if it has mistakes.
+
+        :raises: musicbot.exceptions.HelpfulError
         """
-        sects = dict(self.items())
-        keys = []
-        for k in sects:
-            s = sects[k]
-            keys += list(s.keys())
-        return keys
+        try:
+            return super().read(filenames, encoding=encoding)
+        except (configparser.Error, UnicodeError) as e:
+            error = str(e)
+            if isinstance(e, UnicodeError):
+                error = f"The file is not saved as UTF-8:  {filenames}"
+            raise HelpfulError(
+                # fmt: off
+                "Error loading config.\n"
+                "\n"
+                "Problem:\n"
+                "  DJ-Roomba could not read config file due to an error:\n"
+                "  %(raw_error)s\n"
+                "\n"
+                "Solution:\n"
+                "  Make sure the file is accessible and error free.\n"
+                "  Copy the example file from the repo if all else fails.",
+                # fmt: on
+                fmt_args={"raw_error": error},
+            ) from e
 
     def getstr(
         self,
@@ -2301,7 +2400,57 @@ class ExtendedConfigParser(configparser.ConfigParser):
         try:
             return super().getboolean(section, option, fallback=fallback)
         except ValueError:
-            return fallback
+            return self._use_default(section, option, val, fallback)
+
+    def _use_default(self, section: str, option: str, value: str, default: Any) -> Any:
+        """Tell the user that the `value` makes no sense, and return the `default`."""
+        if self._strict_values:
+            raise ValueError(f"Invalid value for {option}:  {value}")
+        log.warning(
+            "Option [%(section)s] > %(option)s has invalid config value '%(value)s' using default instead.",
+            {"section": section, "option": option, "value": value},
+        )
+        return default
+
+    def getint(  # type: ignore[override]
+        self,
+        section: str,
+        option: str,
+        *,
+        raw: bool = False,
+        vars: ConfVars = None,  # pylint: disable=redefined-builtin
+        fallback: int = 0,
+    ) -> int:
+        """
+        A version of getint which uses the fallback for empty values.
+        All of these options are limits, where negative numbers have no meaning.
+        """
+        val = self.get(section, option, fallback="", raw=raw, vars=vars).strip()
+        return self._no_negative(section, option, int(val)) if val else fallback
+
+    def _no_negative(self, section: str, option: str, value: int) -> int:
+        """Use 0 for negative limits, which mostly means that there is no limit."""
+        if value < 0:
+            if self._strict_values:
+                raise ValueError(f"Negative value for {option}:  {value}")
+            log.warning(
+                "Option [%(section)s] > %(option)s cannot be negative, using 0 instead.",
+                {"section": section, "option": option},
+            )
+        return max(value, 0)
+
+    def getfloat(  # type: ignore[override]
+        self,
+        section: str,
+        option: str,
+        *,
+        raw: bool = False,
+        vars: ConfVars = None,  # pylint: disable=redefined-builtin
+        fallback: float = 0.0,
+    ) -> float:
+        """A version of getfloat which uses the fallback for empty values."""
+        val = self.get(section, option, fallback="", raw=raw, vars=vars).strip()
+        return float(val) if val else fallback
 
     def getownerid(
         self,
@@ -2355,7 +2504,7 @@ class ExtendedConfigParser(configparser.ConfigParser):
             )
 
         try:
-            return pathlib.Path(val).resolve(strict=False)
+            return pathlib.Path(val).expanduser().resolve(strict=False)
         except RuntimeError as e:
             raise HelpfulError(
                 # fmt: off
@@ -2443,13 +2592,9 @@ class ExtendedConfigParser(configparser.ConfigParser):
         if not val and fallback:
             return fallback
         try:
-            return format_size_to_bytes(val)
-        except ValueError:
-            log.warning(
-                "Option [%(section)s] > %(option)s has invalid config value '%(value)s' using default instead.",
-                {"section": section, "option": key, "value": val},
-            )
-            return fallback
+            return self._no_negative(section, key, format_size_to_bytes(val))
+        except (ValueError, OverflowError):
+            return self._use_default(section, key, val, fallback)
 
     def getpercent(
         self,
@@ -2470,16 +2615,17 @@ class ExtendedConfigParser(configparser.ConfigParser):
         if not val and fallback:
             return fallback
 
+        if self._strict_values and val.startswith("-"):
+            raise ValueError(f"Negative value for {key}:  {val}")
+
         v = 0.0
         # account for literal percentage character: %
         if val.startswith("%") or val.endswith("%"):
             try:
                 ival = val.replace("%", "").strip()
-                v = abs(int(ival)) / 100
-            except (ValueError, TypeError):
-                if fallback:
-                    return fallback
-                raise
+                v = abs(float(ival)) / 100
+            except ValueError:
+                return self._use_default(section, key, val, fallback)
 
         # account for explicit float and implied percentage.
         else:
@@ -2488,12 +2634,12 @@ class ExtendedConfigParser(configparser.ConfigParser):
                 # if greater than 1, assume implied percentage.
                 if v > 1:
                     v = v / 100
-            except (ValueError, TypeError):
-                if fallback:
-                    return fallback
-                raise
+            except ValueError:
+                return self._use_default(section, key, val, fallback)
 
-        if v > 1:
+        if not v <= 1:  # this also finds "nan".
+            if self._strict_values:
+                raise ValueError(f"Not a percentage:  {val}")
             log.warning(
                 "Option [%(section)s] > %(option)s has a value greater than 100 %% (%(value)s) and will be set to %(fallback)s instead.",
                 {
@@ -2519,6 +2665,8 @@ class ExtendedConfigParser(configparser.ConfigParser):
         val = self.get(section, key, fallback="", raw=raw, vars=vars).strip()
         if not val and fallback:
             return float(fallback)
+        if val and not is_time(val):
+            return self._use_default(section, key, val, float(fallback))
         seconds = format_time_to_seconds(val)
         return float(seconds)
 
@@ -2535,6 +2683,19 @@ class ExtendedConfigParser(configparser.ConfigParser):
         if not val and fallback:
             return set(fallback)
         return set(x for x in val.replace(",", " ").split())
+
+    def getcmdset(
+        self,
+        section: str,
+        key: str,
+        fallback: Set[str],
+        raw: bool = False,
+        vars: ConfVars = None,  # pylint: disable=redefined-builtin
+    ) -> Set[str]:
+        """Like getstrset, but an empty value is an empty set and not the fallback."""
+        if not self.has_option(section, key):
+            return set(fallback)
+        return self.getstrset(section, key, fallback=set(), raw=raw, vars=vars)
 
 
 class ConfigRenameManager:
@@ -2661,7 +2822,7 @@ class ConfigRenameManager:
         try:
             cu = configupdater.ConfigUpdater()
             cu.optionxform = str  # type: ignore
-            cu.read(self._cfg_file, encoding="utf8")
+            cu.read(self._cfg_file, encoding="utf-8-sig")
 
             sections = MUSICBOT_CONFIG_SECTIONS_ORDERED
             updates = 0
@@ -2715,7 +2876,8 @@ class ConfigRenameManager:
 
                 # write the changes to file.
                 # cu.first_block.add_before.comment("NOTICE:  Options have been renamed.")
-                cu.update_file()
+                cu.validate_format()
+                write_file(self._cfg_file, str(cu))
 
         except (
             OSError,
@@ -2743,8 +2905,7 @@ class Blocklist:
         strip away discriminators from usernames.
         User IDs should be used instead, if definite ID is needed.
 
-        Similarly, URL fragments will be removed from URLs as well. This typically
-        is not an issue as fragments are only client-side by specification.
+        Entries which need the comment character must have a backslash before it.
 
         :param: blocklist_file:  A file path to a block list, which will be created if it does not exist.
         :param: comment_char:  A character used to denote comments in the file.
@@ -2770,20 +2931,12 @@ class Blocklist:
             return False
 
         try:
-            with open(self._blocklist_file, "r", encoding="utf8") as f:
+            # some editors add an invisible mark, which "utf-8-sig" removes.
+            with open(self._blocklist_file, "r", encoding="utf-8-sig") as f:
                 for line in f:
-                    line = line.strip()
-
-                    if line:
-                        # Skip lines starting with comments.
-                        if self._comment_char and line.startswith(self._comment_char):
-                            continue
-
-                        # strip comments from the remainder of a line.
-                        if self._comment_char and self._comment_char in line:
-                            line = line.split(self._comment_char, maxsplit=1)[0].strip()
-
-                        self.items.add(line)
+                    item = self._parse_line(line)
+                    if item:
+                        self.items.add(item)
             return True
         except OSError:
             log.error(
@@ -2791,39 +2944,39 @@ class Blocklist:
                 self._blocklist_file,
                 exc_info=True,
             )
+        except UnicodeError:
+            log.error(
+                "Block list was not loaded, save the file as UTF-8:  %s",
+                self._blocklist_file,
+            )
 
         return False
 
-    def append_items(
-        self,
-        items: Iterable[str],
-        comment: str = "",
-        spacer: str = "\t\t%s ",
-    ) -> bool:
+    def _parse_line(self, line: str) -> str:
+        """Get the entry of a `line` without its comment, or an empty string."""
+        char = re.escape(self._comment_char)
+        entry = re.split(rf"(?<!\\){char}", line, maxsplit=1)[0]
+        return entry.replace(f"\\{self._comment_char}", self._comment_char).strip()
+
+    def append_items(self, items: Iterable[str]) -> bool:
         """
         Appends the given `items` to the block list file.
 
-        :param: items:  An iterable of strings to be appended.
-        :param: comment:  An optional comment added to each new item.
-        :param: spacer:
-            A format string for placing comments, where %s is replaced with the
-            comment character used by this block list.
-
         :returns: True if updating is successful.
         """
-        if not self._blocklist_file.is_file():
-            return False
-
         try:
-            space = ""
-            if comment:
-                space = spacer.format(self._comment_char)
+            old = self._blocklist_file.read_bytes()
             with open(self._blocklist_file, "a", encoding="utf8") as f:
+                # a file edited by hand may not end with a new line.
+                if old and not old.endswith(b"\n"):
+                    f.write("\n")
                 for item in items:
-                    f.write(f"{item}{space}{comment}\n")
+                    # keep the comment character of an entry, such as "#shorts".
+                    text = item.replace(self._comment_char, f"\\{self._comment_char}")
+                    f.write(f"{text}\n")
                     self.items.add(item)
             return True
-        except OSError:
+        except (OSError, UnicodeError):
             log.error(
                 "Could not update the block list file:  %s",
                 self._blocklist_file,
@@ -2837,27 +2990,21 @@ class Blocklist:
 
         :returns: True if updating is successful.
         """
-        if not self._blocklist_file.is_file():
-            return False
-
-        self.items.difference_update(set(items))
-
         try:
             # read the original file in and remove lines with our items.
             # this is done to preserve the comments and formatting.
-            lines = self._blocklist_file.read_text(encoding="utf8").split("\n")
-            with open(self._blocklist_file, "w", encoding="utf8") as f:
-                for line in lines:
-                    # strip comment from line.
-                    line_strip = line.split(self._comment_char, maxsplit=1)[0].strip()
-
-                    # don't add the line if it matches any given items.
-                    if line in items or line_strip in items:
-                        continue
-                    f.write(f"{line}\n")
-
+            text = self._blocklist_file.read_text(encoding="utf-8-sig")
+            lines = text.removesuffix("\n").split("\n")
+            kept = ""
+            for line in lines:
+                # don't add the line if it matches any given items.
+                if self._parse_line(line) in items:
+                    continue
+                kept += f"{line}\n"
+            write_file(self._blocklist_file, kept)
+            self.items.difference_update(items)
             return True
-        except OSError:
+        except (OSError, UnicodeError):
             log.error(
                 "Could not update the block list file:  %s",
                 self._blocklist_file,
@@ -2940,6 +3087,7 @@ class SongBlocklist(Blocklist):
                 f"{c} will block 'juice press' and 'press release' but not 'Press'\n",
                 f"{c} Block list entries will be tested against input and extraction info.\n",
                 f"{c} Lines starting with {c} are comments. All characters follow it are ignored.\n",
+                f"{c} Write \\{c} for an entry with this character, such as \\{c}shorts\n",
             ],
         )
         super().__init__(blocklist_file, comment_char)

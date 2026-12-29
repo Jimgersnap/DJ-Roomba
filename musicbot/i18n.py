@@ -6,9 +6,10 @@ import locale
 import logging
 import os
 import pathlib
+import re
 import subprocess
 import sys
-from typing import TYPE_CHECKING, Any, Dict, List, NoReturn, Optional, Union
+from typing import TYPE_CHECKING, Dict, List, NoReturn, Optional, Union
 
 from .constants import (
     DEFAULT_I18N_DIR,
@@ -44,17 +45,6 @@ def _L(msg: str) -> str:  # pylint: disable=invalid-name
     return msg
 
 
-def _Ln(msg: str, plural: str, n: int) -> str:  # pylint: disable=invalid-name
-    """
-    Marks plurals for translation as part of logs domain.
-    Is a shorthand for ngettext() in the logs domain.
-    Overloaded by I18n.install() for translations.
-    """
-    if builtins.__dict__["_Ln"]:
-        return str(builtins.__dict__["_Ln"](msg, plural, n))
-    return msg
-
-
 def _D(  # pylint: disable=invalid-name
     msg: str, ssd: Optional["GuildSpecificData"]
 ) -> str:
@@ -68,25 +58,21 @@ def _D(  # pylint: disable=invalid-name
     return msg
 
 
-def _Dn(  # pylint: disable=invalid-name
-    msg: str, plural: str, n: int, ssd: Optional["GuildSpecificData"]
-) -> str:
-    """
-    Marks strings for translation as part of discord domain.
-    Is a shorthand for I18n.sngettext() in the discord domain.
-    Overloaded by I18n.install() for translations.
-    """
-    if builtins.__dict__["_Dn"]:
-        return str(builtins.__dict__["_Dn"](msg, plural, n, ssd))
-    return msg
-
-
 def _Dd(msg: str) -> str:  # pylint: disable=invalid-name
     """
     Marks strings for translation as part of discord domain.
     Translation is deferred until later in runtime.
     """
     return msg
+
+
+def get_language(ssd: Optional["GuildSpecificData"]) -> str:
+    """Get the code of the language that a server sees now."""
+    # gettext keeps the header of a language file as the translation of "".
+    # As a variable, "" is not collected as a text to translate.
+    msg = ""
+    match = re.search(r"^Language: *(\S+)", _D(msg, ssd), re.M)
+    return match.group(1) if match else DEFAULT_I18N_LANG
 
 
 class I18n:
@@ -132,7 +118,8 @@ class I18n:
         # This is an Ouroboros. It's fine...
         try:
             if not I18n._i18n_compiled:
-                subprocess.check_call([sys.executable, "./i18n/lang.py", "--jit-mo"])
+                lang_tool = os.path.join(DEFAULT_I18N_DIR, "lang.py")
+                subprocess.check_call([sys.executable, lang_tool, "--jit-mo"])
                 I18n._i18n_compiled = True
         except (OSError, ValueError, subprocess.CalledProcessError):
             I18n._i18n_compiled = True
@@ -205,7 +192,7 @@ class I18n:
         if os.name == "nt":
             # Windows yet again needs cytpes here, the gettext lib does not do this for us.
             windll = ctypes.windll.kernel32  # type: ignore[attr-defined]
-            lang = locale.windows_locale[windll.GetUserDefaultUILanguage()]
+            lang = locale.windows_locale.get(windll.GetUserDefaultUILanguage())
             if lang:
                 self._sys_langs = [lang]
         else:
@@ -213,7 +200,9 @@ class I18n:
             for envar in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
                 val = os.environ.get(envar)
                 if val:
-                    self._sys_langs = val.split(":")
+                    # gettext would stop at "C", and never get to the default.
+                    langs = val.split(":")
+                    self._sys_langs = [x for x in langs if x.split(".")[0] != "C"]
                     break
         if self._show_sys_lang:
             print(f"System language code(s):  {self._sys_langs}")
@@ -223,10 +212,6 @@ class I18n:
         Creates a stand alone, mostly silent, ArgumentParser to find command line
         args related to i18n as early as possible.
         """
-        args39plus: Dict[str, Any] = {}
-        if sys.version_info >= (3, 9):
-            args39plus = {"exit_on_error": False}
-
         ap = argparse.ArgumentParser(
             formatter_class=argparse.RawDescriptionHelpFormatter,
             usage="",
@@ -234,7 +219,7 @@ class I18n:
             epilog="",
             allow_abbrev=False,
             add_help=False,
-            **args39plus,
+            exit_on_error=False,
         )
 
         # Make sure argparser does not exit or print.
@@ -248,21 +233,21 @@ class I18n:
             dest="lang_logs",
             type=str,
             help="",
-            default=DEFAULT_I18N_LANG,
+            default="",
         )
         ap.add_argument(
             "--msg_lang",
             dest="lang_msgs",
             type=str,
             help="",
-            default=DEFAULT_I18N_LANG,
+            default="",
         )
         ap.add_argument(
             "--lang",
             dest="lang_both",
             type=str,
             help="",
-            default=DEFAULT_I18N_LANG,
+            default="",
         )
         ap.add_argument(
             "--show_sys_lang",
@@ -275,14 +260,14 @@ class I18n:
         args, _ = ap.parse_known_args()
         if args.show_sys_lang:
             self._show_sys_lang = True
-        if args.lang_both and args.lang_both != DEFAULT_I18N_LANG:
+        if args.lang_both:
             self._log_lang = args.lang_both
             self._msg_lang = args.lang_both
             # print(f"Lang Both:  {args.lang_both}")
-        if args.lang_logs and args.lang_logs != DEFAULT_I18N_LANG:
+        if args.lang_logs:
             self._log_lang = args.lang_logs
             # print(f"Lang Logs:  {args.lang_logs}")
-        if args.lang_msgs and args.lang_msgs != DEFAULT_I18N_LANG:
+        if args.lang_msgs:
             self._msg_lang = args.lang_msgs
             # print(f"Lang Msgs:  {args.lang_msgs}")
 
@@ -356,13 +341,6 @@ class I18n:
 
         return tl
 
-    def reset_guild_language(self, guild_id: int) -> None:
-        """
-        Clear the translation object mapping for the given guild ID.
-        """
-        if guild_id in self._discord_langs:
-            del self._discord_langs[guild_id]
-
     def sgettext(self, msg: str, ssd: Optional["GuildSpecificData"]) -> str:
         """
         Fetch the translation object using server specific data and provide
@@ -371,28 +349,14 @@ class I18n:
         t = self.get_discord_translation(ssd)
         return t.gettext(msg)
 
-    def sngettext(
-        self, signular: str, plural: str, n: int, ssd: "GuildSpecificData"
-    ) -> str:
-        """
-        Fetch the translation object using server specific data and provide
-        ngettext() call for the guild's language.
-        """
-        t = self.get_discord_translation(ssd)
-        return t.ngettext(signular, plural, n)
-
     def install(self) -> None:
         """
         Registers global functions for translation domains used by MusicBot.
         It will map the following names as global functions:
 
-         _L()  = gettext.gettext()  in log text domain.
-         _Ln() = gettext.ngettext() in log text domain.
-         _D()  = gettext.gettext()  in discord text domain.
-         _Dn() = gettext.ngettext() in discord text domain.
+         _L() = gettext.gettext() in log text domain.
+         _D() = gettext.gettext() in discord text domain.
         """
         log_tl = self.get_log_translations()
         builtins.__dict__["_L"] = log_tl.gettext
-        builtins.__dict__["_Ln"] = log_tl.ngettext
         builtins.__dict__["_D"] = self.sgettext
-        builtins.__dict__["_Dn"] = self.sngettext

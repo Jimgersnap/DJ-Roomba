@@ -140,8 +140,8 @@ class Playlist(EventEmitter, Serializable):
             author=author,
             channel=channel,
         )
-        self._add_entry(entry, head=head, defer_serialize=defer_serialize)
-        return entry, len(self.entries)
+        position = self._add_entry(entry, head=head, defer_serialize=defer_serialize)
+        return entry, position
 
     async def add_entry_from_info(
         self,
@@ -198,11 +198,14 @@ class Playlist(EventEmitter, Serializable):
 
         # TODO: Extract this to its own function
         if any(info.extractor.startswith(x) for x in ["generic", "Dropbox"]):
-            content_type = info.http_header("content-type", None)
+            content_type = info.http_header("content-type", "").lower()
 
             if content_type:
                 if content_type.startswith(("application/", "image/")):
-                    if not any(x in content_type for x in ("/ogg", "/octet-stream")):
+                    # mpegurl is an m3u8 link, a list of short audio files.
+                    if not any(
+                        x in content_type for x in ("/ogg", "/octet-stream", "mpegurl")
+                    ):
                         # How does a server say `application/ogg` what the actual fuck
                         raise ExtractionError(
                             "Invalid content type `%(type)s` for URL: %(url)s",
@@ -215,7 +218,13 @@ class Playlist(EventEmitter, Serializable):
                     log.warning(
                         "Got text/html for content-type, this might be a stream."
                     )
-                    return await self.add_stream_from_info(info, head=head)
+                    return await self.add_stream_from_info(
+                        info,
+                        author=author,
+                        channel=channel,
+                        head=head,
+                        defer_serialize=defer_serialize,
+                    )
                     # TODO: Check for shoutcast/icecast
 
                 elif not content_type.startswith(("audio/", "video/")):
@@ -229,8 +238,8 @@ class Playlist(EventEmitter, Serializable):
             {"subject": info.input_subject},
         )
         entry = URLPlaylistEntry(self, info, author=author, channel=channel)
-        self._add_entry(entry, head=head, defer_serialize=defer_serialize)
-        return entry, (1 if head else len(self.entries))
+        position = self._add_entry(entry, head=head, defer_serialize=defer_serialize)
+        return entry, position
 
     async def add_local_file_entry(
         self,
@@ -249,8 +258,8 @@ class Playlist(EventEmitter, Serializable):
             {"subject": info.input_subject},
         )
         entry = LocalFilePlaylistEntry(self, info, author=author, channel=channel)
-        self._add_entry(entry, head=head, defer_serialize=defer_serialize)
-        return entry, (1 if head else len(self.entries))
+        position = self._add_entry(entry, head=head, defer_serialize=defer_serialize)
+        return entry, position
 
     async def import_from_info(
         self,
@@ -265,6 +274,7 @@ class Playlist(EventEmitter, Serializable):
 
         Returns a list of entries that have been queued, and the queue
         position where the first entry was added.
+        The caller must save the queue, as this only adds to it.
 
         :param: info:  YoutubeDL extraction data containing multiple entries.
         :param: head:  Toggle adding the entries to the front of the queue.
@@ -274,7 +284,6 @@ class Playlist(EventEmitter, Serializable):
         baditems = 0
         entries = info.get_entries_objects()
         author_perms = None
-        defer_serialize = True
 
         if author:
             author_perms = self.bot.permissions.for_user(author)
@@ -284,8 +293,7 @@ class Playlist(EventEmitter, Serializable):
 
         track_number = 0
         for item in entries:
-            # count tracks regardless of conditions, used for missing track names
-            # and also defers serialization of the queue for playlists.
+            # count tracks regardless of conditions, used for missing track names.
             track_number += 1
             # Ignore playlist entry when it comes from compound links.
             if ignore_video_id and ignore_video_id == item.video_id:
@@ -322,9 +330,9 @@ class Playlist(EventEmitter, Serializable):
                 continue
 
             # Check youtube data to preemptively avoid adding Private or Deleted videos to the queue.
-            if info.extractor.startswith("youtube") and (
-                "[private video]" == item.get("title", "").lower()
-                or "[deleted video]" == item.get("title", "").lower()
+            if info.extractor.startswith("youtube") and item.title.lower() in (
+                "[private video]",
+                "[deleted video]",
             ):
                 log.warning(
                     "Not adding YouTube video because it is marked private or deleted:  %s",
@@ -335,17 +343,14 @@ class Playlist(EventEmitter, Serializable):
 
             # Soundcloud playlists don't get titles in flat extraction. A bug maybe?
             # Anyway we make a temp title here, the real one is fetched at play.
-            if "title" in info and "title" not in item:
+            if "title" in info and not item.title:
                 item["title"] = f"{info.title} - #{track_number}"
-
-            if track_number >= info.entry_count:
-                defer_serialize = False
 
             try:
                 entry, _pos = await self.add_entry_from_info(
                     item,
                     head=head,
-                    defer_serialize=defer_serialize,
+                    defer_serialize=True,
                     author=author,
                     channel=channel,
                 )
@@ -360,6 +365,15 @@ class Playlist(EventEmitter, Serializable):
 
         if head:
             entry_list.reverse()
+
+        if (
+            self.bot.config.round_robin_queue
+            and entry_list
+            and not entry_list[0].from_auto_playlist
+        ):
+            self.reorder_for_round_robin()
+            position = self.entries.index(entry_list[0]) + 1
+
         return entry_list, position
 
     def get_next_song_from_author(
@@ -419,29 +433,42 @@ class Playlist(EventEmitter, Serializable):
             self.entries.remove(song)
             request_counter += 1
 
+        # Keep songs of people who are gone, for example since a restart.
+        new_queue.extend(e for e in self.entries if not e.from_auto_playlist)
         self.entries = new_queue
 
     def _add_entry(
         self, entry: EntryTypes, *, head: bool = False, defer_serialize: bool = False
-    ) -> None:
+    ) -> int:
         """
         Handle appending the `entry` to the queue. If the entry is he first,
         the entry will create a future to download itself.
 
         :param: head:  Toggle adding to the front of the queue.
-        :param: defer_serialize:  Signal to events that serialization should be deferred.
+        :param: defer_serialize:  More songs follow, so do not save or sort the queue yet.
+
+        :returns:  The position of the entry in the queue, starting with 1.
         """
         if head:
             self.entries.appendleft(entry)
+            position = 1
         else:
             self.entries.append(entry)
+            position = len(self.entries)
 
-        if self.bot.config.round_robin_queue and not entry.from_auto_playlist:
+        # import_from_info sorts the queue once, after all songs are added.
+        if (
+            self.bot.config.round_robin_queue
+            and not entry.from_auto_playlist
+            and not defer_serialize
+        ):
             self.reorder_for_round_robin()
+            position = self.entries.index(entry) + 1
 
         self.emit(
             "entry-added", playlist=self, entry=entry, defer_serialize=defer_serialize
         )
+        return position
 
     async def get_next_entry(self) -> Any:
         """
@@ -472,16 +499,18 @@ class Playlist(EventEmitter, Serializable):
         if not self.entries:
             return
 
-        # get the next entry to pre-download before we wait.
-        next_entry = self.peek()
-
         await asyncio.sleep(DEFAULT_PRE_DOWNLOAD_DELAY)
 
+        # the queue may have changed while we waited.
+        next_entry = self.peek()
         if next_entry and next_entry != last_entry:
             log.everything(  # type: ignore[attr-defined]
                 "Pre-downloading next track:  %r", next_entry
             )
-            next_entry.get_ready_future()
+            try:
+                await next_entry.get_ready_future()
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                log.warning("Failed to pre-download, will try again later:  %s", e)
 
     def peek(self) -> Optional[EntryTypes]:
         """
@@ -508,7 +537,8 @@ class Playlist(EventEmitter, Serializable):
             raise InvalidDataError("no duration data")
 
         estimated_time = sum(
-            e.duration_td.total_seconds() for e in islice(self.entries, position - 1)
+            e.duration_td.total_seconds() / e.playback_speed
+            for e in islice(self.entries, position - 1)
         )
 
         # When the player plays a song, it eats the first playlist item, so we just have to add the time back
@@ -518,7 +548,7 @@ class Playlist(EventEmitter, Serializable):
 
             estimated_time += (
                 player.current_entry.duration_td.total_seconds() - player.progress
-            )
+            ) / player.current_entry.playback_speed
 
         return datetime.timedelta(seconds=estimated_time)
 
@@ -537,8 +567,8 @@ class Playlist(EventEmitter, Serializable):
         # log.debug("Deserializing playlist")
         pl = cls(bot)
 
-        for entry in raw_json["entries"]:
-            pl.entries.append(entry)
+        # entries that could not be loaded are None.
+        pl.entries.extend(e for e in raw_json["entries"] if e is not None)
 
         # TODO: create a function to init downloading (since we don't do it here)?
         return pl

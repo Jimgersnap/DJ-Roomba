@@ -121,14 +121,6 @@ class SpotifyTrack(SpotifyObject):
             )
 
     @property
-    def artist_name(self) -> str:
-        """Get the first artist name, if any, from track data. Can be empty string."""
-        artists = self.data.get("artists", None)
-        if artists:
-            return str(artists[0].get("name", ""))
-        return ""
-
-    @property
     def artist_names(self) -> List[str]:
         """Get all artist names for track in a list of strings. List may be empty"""
         artists = self.data.get("artists", [])
@@ -207,6 +199,7 @@ class SpotifyAlbum(SpotifyObject):
         SpotifyTrack objects, or throw a fit if it fails.
 
         :raises: ValueError  if tracks are invalid or tracks data is missing.
+        :raises: SpotifyError  if there are no tracks.
         """
         tracks_data = self.data.get("tracks", None)
         if not tracks_data:
@@ -214,7 +207,7 @@ class SpotifyAlbum(SpotifyObject):
 
         items = tracks_data.get("items", None)
         if not items:
-            raise ValueError("Invalid album_data, missing items key in tracks")
+            raise SpotifyError("This Spotify album is empty.")
 
         # albums use a slightly different "SimplifiedTrackObject" without the album key.
         # each item is a track, versus having a "track" key for TrackObject data, like Playlists do.
@@ -225,11 +218,6 @@ class SpotifyAlbum(SpotifyObject):
     def track_objects(self) -> List[SpotifyTrack]:
         """List of SpotifyTrack objects loaded with the playlist API data."""
         return self._track_objects
-
-    @property
-    def track_urls(self) -> List[str]:
-        """List of spotify URLs for all tracks in this playlist data."""
-        return [x.spotify_url for x in self.track_objects]
 
     @property
     def track_count(self) -> int:
@@ -279,22 +267,18 @@ class SpotifyPlaylist(SpotifyObject):
         SpotifyTrack objects, or throw a fit if it fails.
 
         :raises: ValueError  if tracks are invalid or tracks data is missing.
+        :raises: SpotifyError  if there are no tracks.
         """
         tracks_data = self.data.get("tracks", None)
         if not tracks_data:
             raise ValueError("Invalid playlist_data, missing tracks key")
 
-        items = tracks_data.get("items", None)
-        if not items:
-            raise ValueError("Invalid playlist_data, missing items key in tracks")
-
-        for item in items:
-            if "track" not in item:
-                raise ValueError("Invalid playlist_data, missing track key in items")
-
-            track_data = item.get("track", None)
+        for item in tracks_data.get("items") or ():
+            # this key was renamed from `track` to `item` in February 2026.
+            # the value is null if Spotify no longer has the song.
+            track_data = item.get("item") or item.get("track") or {}
             track_type = track_data.get("type", None)
-            if track_data and track_type == "track":
+            if track_type == "track":
                 self._track_objects.append(SpotifyTrack(track_data))
             else:
                 log.everything(  # type: ignore[attr-defined]
@@ -302,15 +286,13 @@ class SpotifyPlaylist(SpotifyObject):
                     track_type,
                 )
 
+        if not self._track_objects:
+            raise SpotifyError("This Spotify playlist has no songs that I can play.")
+
     @property
     def track_objects(self) -> List[SpotifyTrack]:
         """List of SpotifyTrack objects loaded with the playlist API data."""
         return self._track_objects
-
-    @property
-    def track_urls(self) -> List[str]:
-        """List of spotify URLs for all tracks in this playlist data."""
-        return [x.spotify_url for x in self.track_objects]
 
     @property
     def track_count(self) -> int:
@@ -347,7 +329,6 @@ class SpotifyPlaylist(SpotifyObject):
 
 
 class Spotify:
-    WEB_TOKEN_URL = "https://open.spotify.com/get_access_token?reason=transport&productType=web_player"
     OAUTH_TOKEN_URL = "https://accounts.spotify.com/api/token"
     API_BASE = "https://api.spotify.com/v1/"
     # URL_REGEX allows missing protocol scheme and region code intentionally.
@@ -355,17 +336,16 @@ class Spotify:
 
     def __init__(
         self,
-        client_id: Optional[str],
-        client_secret: Optional[str],
+        client_id: str,
+        client_secret: str,
         aiosession: aiohttp.ClientSession,
         loop: Optional[asyncio.AbstractEventLoop] = None,
     ) -> None:
         """
         Manage data and state for this Spotify API session.
         """
-        self.client_id: str = client_id or ""
-        self.client_secret: str = client_secret or ""
-        self.guest_mode: bool = client_id is None or client_secret is None
+        self.client_id: str = client_id
+        self.client_secret: str = client_secret
 
         self.aiosession = aiosession
         self.loop = loop if loop else asyncio.get_event_loop()
@@ -382,8 +362,8 @@ class Spotify:
         Note: this function assumes `url` is already a valid URL.
         See `downloader.get_url_or_none()` for validating input URLs.
         """
-        # strip away query strings and fragments.
-        url = urlparse(url)._replace(query="", fragment="").geturl()
+        # strip away query strings, fragments, and a slash at the end.
+        url = urlparse(url)._replace(query="", fragment="").geturl().rstrip("/")
         # replace protocol and FQDN with our local "scheme" and clean it up.
         return Spotify.URL_REGEX.sub("spotify:", url).replace("/", ":")
 
@@ -562,7 +542,13 @@ class Spotify:
 
     async def get_playlist(self, list_id: str) -> Dict[str, Any]:
         """Get a playlist's info from its Spotify ID"""
-        return await self.make_api_req(f"playlists/{list_id}")
+        data = await self.make_api_req(f"playlists/{list_id}")
+        # this key was renamed from `tracks` to `items` in February 2026.
+        if "tracks" not in data and "items" in data:
+            data["tracks"] = data.pop("items")
+        if not data.get("tracks"):
+            raise SpotifyError("Spotify does not share the songs of this playlist.")
+        return data
 
     async def make_api_req(self, endpoint: str) -> Dict[str, Any]:
         """Proxy method for making a Spotify request using the correct Auth headers"""
@@ -590,6 +576,7 @@ class Spotify:
         except (
             aiohttp.ClientError,
             aiohttp.ContentTypeError,
+            asyncio.TimeoutError,
             JSONDecodeError,
             SpotifyError,
         ) as e:
@@ -597,7 +584,7 @@ class Spotify:
             if isinstance(e, SpotifyError):
                 error = _L(e.message) % e.fmt_args
             else:
-                error = str(e)
+                error = str(e) or type(e).__name__
             raise SpotifyError(
                 "Could not make GET to URL:  %(url)s  Reason:  %(raw_error)s",
                 fmt_args={"url": url, "raw_error": error},
@@ -626,6 +613,7 @@ class Spotify:
         except (
             aiohttp.ClientError,
             aiohttp.ContentTypeError,
+            asyncio.TimeoutError,
             JSONDecodeError,
             SpotifyError,
         ) as e:
@@ -633,7 +621,7 @@ class Spotify:
             if isinstance(e, SpotifyError):
                 error = _L(e.message) % e.fmt_args
             else:
-                error = str(e)
+                error = str(e) or type(e).__name__
             raise SpotifyError(
                 "Could not make POST to URL:  %(url)s  Reason:  %(raw_error)s",
                 fmt_args={"url": url, "raw_error": error},
@@ -644,7 +632,7 @@ class Spotify:
         Create a dictionary with suitable Authorization header for HTTP request.
         """
         auth_header = base64.b64encode(
-            f"{client_id}:{client_secret}".encode("ascii")
+            f"{client_id}:{client_secret}".encode("utf8")
         ).decode("ascii")
         return {"Authorization": f"Basic {auth_header}"}
 
@@ -665,40 +653,11 @@ class Spotify:
         if self._is_token_valid() and self._token:
             return str(self._token["access_token"])
 
-        if self.guest_mode:
-            token = await self._request_guest_token()
-            if not token:
-                raise SpotifyError(
-                    "Failed to get a guest token from Spotify, please try specifying client ID and client secret"
-                )
-            try:
-                self._token = {
-                    "access_token": token["accessToken"],
-                    "expires_at": int(token["accessTokenExpirationTimestampMs"]) / 1000,
-                }
-                log.debug("Created a new Guest Mode access token.")
-            except KeyError as e:
-                self._token = None
-                raise SpotifyError(
-                    "API response did not contain the expected data. Missing key: %(raw_error)s",
-                    fmt_args={"raw_error": e},
-                ) from e
-            except (ValueError, TypeError) as e:
-                self._token = None
-                raise SpotifyError(
-                    "API response contained unexpected data.\n%(raw_error)s",
-                    fmt_args={"raw_error": e},
-                ) from e
-        else:
-            token = await self._request_token()
-            if token is None:
-                raise SpotifyError(
-                    "Requested a token from Spotify, did not end up getting one"
-                )
-            token["expires_at"] = int(time.time()) + token["expires_in"]
-            self._token = token
-            log.debug("Created a new Client Mode access token.")
-        return str(self._token["access_token"])
+        token = await self._request_token()
+        token["expires_at"] = int(time.time()) + token["expires_in"]
+        self._token = token
+        log.debug("Created a new Spotify access token.")
+        return str(token["access_token"])
 
     async def _request_token(self) -> Dict[str, Any]:
         """Obtains a token from Spotify and returns it"""
@@ -709,45 +668,9 @@ class Spotify:
                 self.OAUTH_TOKEN_URL, payload=payload, headers=headers
             )
             return r
-        except asyncio.exceptions.CancelledError as e:  # see request_guest_token()
+        except asyncio.exceptions.CancelledError as e:
             if self.max_token_tries == 0:
                 raise e
 
             self.max_token_tries -= 1
             return await self._request_token()
-
-    async def _request_guest_token(self) -> Dict[str, Any]:
-        """Obtains a web player token from Spotify and returns it"""
-        try:
-            async with self.aiosession.get(self.WEB_TOKEN_URL) as r:
-                if r.status != 200:
-                    # Note:  when status == 429 we could check for "Retry*" headers.
-                    # however, this isn't an API endpoint, so we don't get Retry data.
-                    raise SpotifyError(
-                        "API response status is not OK: [%(status)s]  %(reason)s",
-                        fmt_args={"status": r.status, "reason": r.reason},
-                    )
-
-                data = await r.json()  # type: Dict[str, Any]
-                if not isinstance(data, dict):
-                    raise SpotifyError("Response JSON did not decode to a dict!")
-
-                return data
-        except (
-            aiohttp.ClientError,
-            aiohttp.ContentTypeError,
-            JSONDecodeError,
-            SpotifyError,
-        ) as e:
-            if log.getEffectiveLevel() <= logging.DEBUG:
-                log.exception("Failed to get Spotify Guest Token.")
-            else:
-                if isinstance(e, SpotifyError):
-                    error = _L(e.message) % e.fmt_args
-                else:
-                    error = str(e)
-                log.error(
-                    "Failed to get Guest Token due to: %(raw_error)s",
-                    {"raw_error": error},
-                )
-            return {}

@@ -2,6 +2,7 @@
 Slash commands — Phase 5: bot control.
 /summon  /disconnect  /reconnect  /follow  /karaoke
 """
+
 from __future__ import annotations
 
 import logging
@@ -12,7 +13,7 @@ from discord import app_commands
 
 from musicbot import exceptions
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond
+from musicbot.slash.responses import defer, invoke_response
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -33,16 +34,18 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_summon(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("summon")
         guild = ctx.require_guild()
 
-        if not isinstance(ctx.author, discord.Member) or not ctx.author.voice or not ctx.author.voice.channel:
-            raise exceptions.CommandError(
-                "You are not connected to a voice channel."
-            )
+        if (
+            not isinstance(ctx.author, discord.Member)
+            or not ctx.author.voice
+            or not ctx.author.voice.channel
+        ):
+            raise exceptions.CommandError("You are not connected to a voice channel.")
 
-        # Call cmd_summon with message=None — last_np_msg will be cleared,
-        # which is fine since slash commands don't produce a message object.
+        # Joining a channel can take longer than Discord waits for an answer.
+        await defer(interaction)
+        # Slash commands don't produce a message object.
         response = await bot.cmd_summon(
             ssd_=ctx.ssd,
             guild=guild,
@@ -61,7 +64,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_disconnect(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("disconnect")
         guild = ctx.require_guild()
         await defer(interaction)
         response = await bot.cmd_disconnect(guild=guild)
@@ -77,7 +79,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_reconnect(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("reconnect")
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member):
@@ -89,8 +90,6 @@ def register(bot: "MusicBot") -> None:
         response = await bot.cmd_reconnect(
             ssd_=ctx.ssd,
             guild=guild,
-            author=ctx.author,
-            channel=interaction.channel,
         )
         await invoke_response(interaction, response)
 
@@ -110,7 +109,6 @@ def register(bot: "MusicBot") -> None:
         user: Optional[discord.Member] = None,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("follow")
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member):
@@ -118,35 +116,13 @@ def register(bot: "MusicBot") -> None:
                 "This command requires you to be in a server."
             )
 
-        followed_user = bot.server_data[guild.id].follow_user
-
-        # If already following, toggle off or switch.
-        if followed_user is not None:
-            if followed_user.id == ctx.author.id:
-                bot.server_data[guild.id].follow_user = None
-                await respond(
-                    interaction,
-                    f"No longer following `{ctx.author.name}`.",
-                )
-                return
-
-            bot.server_data[guild.id].follow_user = ctx.author
-            await respond(
-                interaction,
-                f"Now following `{ctx.author.name}` between voice channels.",
-            )
-            return
-
-        # Owner can target another member; everyone else follows themselves.
-        target = ctx.author
-        if ctx.author.id == bot.config.owner_id and user is not None:
-            target = user
-
-        bot.server_data[guild.id].follow_user = target
-        await respond(
-            interaction,
-            f"Will follow `{target.name}` between voice channels.",
+        response = await bot.cmd_follow(
+            ssd_=ctx.ssd,
+            guild=guild,
+            author=ctx.author,
+            user_mentions=[user] if user else [],
         )
+        await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
     #  /karaoke                                                          #
@@ -158,7 +134,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_karaoke(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("karaoke")
         player = await ctx.get_player()
         response = await bot.cmd_karaoke(ssd_=ctx.ssd, player=player)
         await invoke_response(interaction, response)

@@ -6,6 +6,7 @@
 .coverage*
 
 audio_cache/
+bin/
 dectalk/
 
 discord.log

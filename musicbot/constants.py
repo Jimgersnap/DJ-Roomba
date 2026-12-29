@@ -1,5 +1,15 @@
+import pathlib
 import subprocess
 from typing import List
+
+# The folder of the bot. It may be started from another folder.
+BOT_DIR: pathlib.Path = pathlib.Path(__file__).resolve().parent.parent
+
+
+def _git(*args: str) -> str:
+    """Get the output of a git command about the folder of the bot."""
+    return subprocess.check_output(["git", *args], cwd=BOT_DIR).decode("ascii").strip()
+
 
 # VERSION is determined by asking the `git` executable about the current repository.
 # This fails if not cloned, or if git is not available for some reason.
@@ -8,24 +18,12 @@ from typing import List
 VERSION: str = ""  # pylint: disable=invalid-name
 try:
     # Get the last release tag, number of commits since, and g{commit_id} as string.
-    _VERSION_DESC = (
-        subprocess.check_output(["git", "describe", "--tags", "--always"])
-        .decode("ascii")
-        .strip()
-    )
+    _VERSION_DESC = _git("describe", "--tags", "--always")
     # Get the branch name.
-    _VERSION_BRANCH = (
-        subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"])
-        .decode("ascii")
-        .strip()
-    )
+    _VERSION_BRANCH = _git("rev-parse", "--abbrev-ref", "HEAD")
     # Check if any tracked files are modified for -modded version flag.
-    _VERSION_MOD = (  # pylint: disable=invalid-name
-        subprocess.check_output(
-            ["git", "-c", "core.fileMode=false", "status", "-suno", "--porcelain"]
-        )
-        .decode("ascii")
-        .strip()
+    _VERSION_MOD = _git(  # pylint: disable=invalid-name
+        "-c", "core.fileMode=false", "status", "-suno", "--porcelain"
     )
     if _VERSION_MOD:
         _VERSION_MOD = "-modded"  # pylint: disable=invalid-name
@@ -54,7 +52,7 @@ MUSICBOT_TOKEN_ENV_VAR: str = "MUSICBOT_TOKEN"
 # File path constants
 DEFAULT_OPTIONS_FILE: str = "config/options.ini"
 DEFAULT_PERMS_FILE: str = "config/permissions.ini"
-DEFAULT_I18N_DIR: str = "i18n/"
+DEFAULT_I18N_DIR: str = str(BOT_DIR.joinpath("i18n"))
 DEFAULT_I18N_LANG: str = "en_US"
 DEFAULT_COMMAND_ALIAS_FILE: str = "config/aliases.json"
 DEFAULT_USER_BLOCKLIST_FILE: str = "config/blocklist_users.txt"
@@ -95,7 +93,7 @@ DEFAULT_DISCORD_LOG_FILE: str = "logs/discord.log"
 DEFAULT_LOGS_KEPT: int = 3
 MAXIMUM_LOGS_LIMIT: int = 100
 # This value is run through strftime() and then sandwiched between
-DEFAULT_LOGS_ROTATE_FORMAT: str = ".ended-%Y-%j-%H%m%S"
+DEFAULT_LOGS_ROTATE_FORMAT: str = ".ended-%Y-%j-%H%M%S"
 # Default log level can be one of:
 # CRITICAL, ERROR, WARNING, INFO, DEBUG,
 # VOICEDEBUG, FFMPEG, NOISY, or EVERYTHING
@@ -128,6 +126,7 @@ DEFAULT_PRE_DOWNLOAD_DELAY: float = 4.0
 
 # Discord and other API constants
 DISCORD_MSG_CHAR_LIMIT: int = 2000
+DISCORD_EMBED_TITLE_LIMIT: int = 256
 
 # Limit bitrate to this value if per-channel bitrate is higher than this.
 MUSICBOT_VOICE_MAX_KBITRATE: int = 512
@@ -152,11 +151,6 @@ MUSICBOT_EMBED_COLOR_ERROR: str = "#CC0000"
 EMOJI_CHECK_MARK_BUTTON: str = "\u2705"
 EMOJI_CROSS_MARK_BUTTON: str = "\u274e"
 EMOJI_STOP_SIGN: str = "\U0001f6d1"
-EMOJI_IDLE_ICON: str = "\U0001f634"  # same as \N{SLEEPING FACE}
-EMOJI_PLAY_ICON: str = "\u25b6"  # add \uFE0F to make button
-EMOJI_PAUSE_ICON: str = "\u23f8\ufe0f"  # add \uFE0F to make button
-EMOJI_LAST_ICON: str = "\u23ed\ufe0f"  # next track button
-EMOJI_FIRST_ICON: str = "\u23ee\ufe0f"  # last track button
 EMOJI_NEXT_ICON: str = "\u23e9"  # fast-forward button
 EMOJI_PREV_ICON: str = "\u23ea"  # rewind button
 EMOJI_RESTART_SOFT: str = "\u21a9\ufe0f"  # Right arrow curving left

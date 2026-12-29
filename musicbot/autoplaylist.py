@@ -6,7 +6,7 @@ import time
 from collections import UserList
 from typing import TYPE_CHECKING, Dict, List, Optional, Set
 
-from . import write_path
+from . import bundled_path, write_path
 from .constants import (
     APL_FILE_APLCOPY,
     APL_FILE_DEFAULT,
@@ -15,18 +15,15 @@ from .constants import (
     OLD_DEFAULT_AUTOPLAYLIST_FILE,
 )
 from .exceptions import MusicbotException
+from .utils import write_file
 
 if TYPE_CHECKING:
     from .bot import MusicBot
 
-    StrUserList = UserList[str]
-else:
-    StrUserList = UserList
-
 log = logging.getLogger(__name__)
 
 
-class AutoPlaylist(StrUserList):
+class AutoPlaylist(UserList[str]):
     def __init__(self, filename: pathlib.Path, bot: "MusicBot") -> None:
         super().__init__()
 
@@ -51,11 +48,6 @@ class AutoPlaylist(StrUserList):
         """
         return self._is_loaded
 
-    @property
-    def rmlog_file(self) -> pathlib.Path:
-        """Returns the generated removal log file name."""
-        return self._removed_file
-
     def create_file(self) -> None:
         """Creates the playlist file if it does not exist."""
         if not self._file.is_file():
@@ -78,6 +70,14 @@ class AutoPlaylist(StrUserList):
                 self.data = []
                 self._is_loaded = False
                 return
+            except UnicodeError:
+                log.error(
+                    "Auto playlist was not loaded, save the file as UTF-8:  %s",
+                    self._file,
+                )
+                self.data = []
+                self._is_loaded = False
+                return
             self._is_loaded = True
 
     def _read_playlist(self) -> List[str]:
@@ -90,7 +90,8 @@ class AutoPlaylist(StrUserList):
 
         # Read in the file and add non-comments to the playlist.
         playlist: List[str] = []
-        with open(self._file, "r", encoding="utf8") as fh:
+        # some editors add an invisible mark, which "utf-8-sig" removes.
+        with open(self._file, "r", encoding="utf-8-sig") as fh:
             for line in fh:
                 line = line.strip()
                 if not line or line.startswith(comment_char):
@@ -105,15 +106,12 @@ class AutoPlaylist(StrUserList):
 
         :param: log_msg:  A reason for clearing, usually states the user.
         """
+        # a playlist that no server uses is not loaded yet.
+        await self.load()
         async with self._update_lock:
-            all_tracks = list(self.data)
+            all_tracks = set(self.data)
             song_subject = "[Removed all tracks]"
-
-            for track in all_tracks:
-                self.data.remove(track)
-
-            if not self._removed_file.is_file():
-                self._removed_file.touch(exist_ok=True)
+            self.data.clear()
 
             try:
                 with open(self._removed_file, "a", encoding="utf8") as f:
@@ -134,26 +132,16 @@ class AutoPlaylist(StrUserList):
 
             log.info("Updating playlist file...")
 
-            def _filter_replace(line: str, url: str) -> str:
-                target = line.strip()
-                if target == url:
-                    return f"# Removed # {url}"
-                return line
-
             # read the original file in and update lines with the URL.
             # this is done to preserve the comments and formatting.
             try:
-                data = self._file.read_text(encoding="utf8").split("\n")
-                last_track = len(all_tracks) - 1
-                self._bot.filecache.cachemap_defer_write = True
-                for idx, track in enumerate(all_tracks):
-                    data = [_filter_replace(x, track) for x in data]
-                    if idx == last_track:
-                        self._bot.filecache.cachemap_defer_write = False
-                    self._bot.filecache.remove_autoplay_cachemap_entry_by_url(track)
-
-                text = "\n".join(data)
-                self._file.write_text(text, encoding="utf8")
+                lines = self._file.read_text(encoding="utf-8-sig").split("\n")
+                text = "\n".join(
+                    f"# Removed # {x.strip()}" if x.strip() in all_tracks else x
+                    for x in lines
+                )
+                write_file(self._file, text)
+                self._bot.filecache.remove_autoplay_cachemap_entries(all_tracks)
             except (OSError, PermissionError, FileNotFoundError):
                 log.exception("Failed to save playlist file:  %s", self._file)
 
@@ -186,9 +174,6 @@ class AutoPlaylist(StrUserList):
                     "Removing song from playlist, %(playlist)s: %(track)s",
                     {"playlist": self._file.name, "track": song_subject},
                 )
-
-            if not self._removed_file.is_file():
-                self._removed_file.touch(exist_ok=True)
 
             try:
                 with open(self._removed_file, "a", encoding="utf8") as f:
@@ -223,13 +208,13 @@ class AutoPlaylist(StrUserList):
                 # read the original file in and update lines with the URL.
                 # this is done to preserve the comments and formatting.
                 try:
-                    data = self._file.read_text(encoding="utf8").split("\n")
+                    data = self._file.read_text(encoding="utf-8-sig").split("\n")
                     data = [_filter_replace(x, song_subject) for x in data]
                     text = "\n".join(data)
-                    self._file.write_text(text, encoding="utf8")
+                    write_file(self._file, text)
                 except (OSError, PermissionError, FileNotFoundError):
                     log.exception("Failed to save playlist file:  %s", self._file)
-                self._bot.filecache.remove_autoplay_cachemap_entry_by_url(song_subject)
+                self._bot.filecache.remove_autoplay_cachemap_entries({song_subject})
 
     async def add_track(self, song_subject: str) -> None:
         """
@@ -264,7 +249,7 @@ class AutoPlaylist(StrUserList):
                         lines.append(f"\n{song_subject}\n")
                     fh.seek(0)
                     fh.writelines(lines)
-            except (OSError, PermissionError, FileNotFoundError):
+            except (OSError, UnicodeError):
                 log.exception("Failed to save playlist file:  %s", self._file)
 
 
@@ -295,7 +280,7 @@ class AutoPlaylistManager:
 
         # Files from previous versions of MusicBot
         old_usercopy = write_path(OLD_DEFAULT_AUTOPLAYLIST_FILE)
-        old_bundle = write_path(OLD_BUNDLED_AUTOPLAYLIST_FILE)
+        old_bundle = bundled_path(OLD_BUNDLED_AUTOPLAYLIST_FILE)
 
         # Copy or rename the old auto-playlist files if new files don't exist yet.
         if old_usercopy.is_file() and not self._apl_file_usercopy.is_file():
@@ -357,11 +342,6 @@ class AutoPlaylistManager:
     def playlist_names(self) -> List[str]:
         """Returns all discovered playlist names."""
         return list(self._playlists.keys())
-
-    @property
-    def loaded_playlists(self) -> List[AutoPlaylist]:
-        """Returns all loaded AutoPlaylist objects."""
-        return [pl for pl in self._playlists.values() if pl.loaded]
 
     @property
     def loaded_tracks(self) -> List[str]:

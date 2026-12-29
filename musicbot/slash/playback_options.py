@@ -2,18 +2,28 @@
 Slash commands — Phase 4: playback options.
 /repeat  /seek  /speed  /playnow  /playnext  /shuffleplay  /search
 """
+
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, Optional
 
 import discord
 from discord import app_commands
 
 from musicbot import exceptions
-from musicbot.constants import MUSICBOT_EMBED_COLOR_NORMAL
+from musicbot.constants import (
+    DISCORD_EMBED_TITLE_LIMIT,
+    MUSICBOT_EMBED_COLOR_NORMAL,
+)
+from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond, schedule_delete
+from musicbot.slash.responses import (
+    defer,
+    invoke_response,
+    report_error,
+    schedule_delete,
+)
 from musicbot.utils import format_song_duration
 
 if TYPE_CHECKING:
@@ -27,6 +37,7 @@ log = logging.getLogger(__name__)
 # ------------------------------------------------------------------ #
 #  Search results select menu                                          #
 # ------------------------------------------------------------------ #
+
 
 class SearchView(discord.ui.View):
     """
@@ -60,10 +71,20 @@ class SearchView(discord.ui.View):
             label = f"{i}. {title}"[:100]
             duration = format_song_duration(entry.duration_td)
             options.append(
-                discord.SelectOption(label=label, description=duration, value=str(i - 1))
+                discord.SelectOption(
+                    label=label, description=duration, value=str(i - 1)
+                )
             )
 
         self.result_select.options = options
+
+    async def on_error(
+        self,
+        interaction: discord.Interaction,
+        error: Exception,
+        item: discord.ui.Item,
+    ) -> None:
+        await report_error(interaction, error)
 
     async def on_timeout(self) -> None:
         self.result_select.disabled = True
@@ -72,17 +93,18 @@ class SearchView(discord.ui.View):
                 await self.message.edit(view=self)
             except discord.HTTPException:
                 pass
-            cfg = getattr(self.bot, "config", None)
-            if cfg is not None and getattr(cfg, "delete_messages", False):
-                schedule_delete(self.message, cfg.delete_delay_short)
+            schedule_delete(self.bot, self.message)
 
     @discord.ui.select(placeholder="Pick a result to add it to the queue...")
     async def result_select(
         self, interaction: discord.Interaction, select: discord.ui.Select
     ) -> None:
+        ctx = SlashContext(interaction, self.bot)
+        ssd = ctx.ssd
         if interaction.user.id != self.author.id:
             await interaction.response.send_message(
-                "Only the person who searched can pick a result.", ephemeral=True
+                _D("Only the person who searched can pick a result.", ssd),
+                ephemeral=True,
             )
             return
 
@@ -92,6 +114,7 @@ class SearchView(discord.ui.View):
         title = entry.get("title", "Unknown")
         url = entry.get("url") or entry.get("webpage_url", "")
 
+        ctx.unpause(self.player)
         await self.bot._cmd_play(
             None,
             self.player,
@@ -105,18 +128,20 @@ class SearchView(discord.ui.View):
         )
 
         result_embed = discord.Embed(
-            description=f"Added **{title}** to the queue.",
+            description=_D("Added **%(title)s** to the queue.", ssd) % {"title": title},
             color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
         )
-        await interaction.message.edit(embed=result_embed, view=None)
-        cfg = getattr(interaction.client, "config", None)
-        if cfg is not None and getattr(cfg, "delete_messages", False):
-            schedule_delete(interaction.message, cfg.delete_delay_short)
+        message = await interaction.edit_original_response(
+            embed=result_embed, view=None
+        )
+        self.stop()
+        schedule_delete(self.bot, message)
 
 
 # ------------------------------------------------------------------ #
 #  Registration                                                        #
 # ------------------------------------------------------------------ #
+
 
 def register(bot: "MusicBot") -> None:
     """Register all playback-options slash commands with the bot's CommandTree."""
@@ -130,17 +155,18 @@ def register(bot: "MusicBot") -> None:
         description="Set the repeat mode: off, song, or playlist.",
     )
     @app_commands.describe(mode="What to repeat. Omit to cycle through modes.")
-    @app_commands.choices(mode=[
-        app_commands.Choice(name="Off — stop repeating",         value="off"),
-        app_commands.Choice(name="Song — loop the current song", value="song"),
-        app_commands.Choice(name="Playlist — loop the queue",    value="all"),
-    ])
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name="Off — stop repeating", value="off"),
+            app_commands.Choice(name="Song — loop the current song", value="song"),
+            app_commands.Choice(name="Playlist — loop the queue", value="all"),
+        ]
+    )
     async def slash_repeat(
         interaction: discord.Interaction,
         mode: Optional[app_commands.Choice[str]] = None,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("repeat")
         player = await ctx.get_player()
 
         option = mode.value if mode else ""
@@ -160,7 +186,6 @@ def register(bot: "MusicBot") -> None:
     )
     async def slash_seek(interaction: discord.Interaction, time: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("seek")
         guild = ctx.require_guild()
         player = await ctx.get_player()
 
@@ -179,12 +204,11 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="speed",
-        description="Change the playback speed of the current track (0.5–2.0).",
+        description="Change the playback speed of the current track (0.5–100).",
     )
     @app_commands.describe(rate="Playback speed multiplier, e.g. 1.5 for 50% faster.")
     async def slash_speed(interaction: discord.Interaction, rate: float) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("speed")
         guild = ctx.require_guild()
         player = await ctx.get_player()
 
@@ -206,31 +230,7 @@ def register(bot: "MusicBot") -> None:
     )
     @app_commands.describe(query="Song name, URL, or playlist link.")
     async def slash_playnext(interaction: discord.Interaction, query: str) -> None:
-        ctx = SlashContext(interaction, bot)
-        ctx.check_permission("playnext")
-
-        await defer(interaction)
-        guild = ctx.require_guild()
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
-        player = await ctx.get_player(create=True)
-
-        response = await bot._cmd_play(
-            None,
-            player,
-            interaction.channel,
-            guild,
-            ctx.author,
-            ctx.permissions,
-            [],
-            query,
-            head=True,
-        )
-        await invoke_response(interaction, response)
+        await SlashContext(interaction, bot).play(query, head=True)
 
     # ---------------------------------------------------------------- #
     #  /playnow                                                          #
@@ -242,32 +242,7 @@ def register(bot: "MusicBot") -> None:
     )
     @app_commands.describe(query="Song name, URL, or playlist link.")
     async def slash_playnow(interaction: discord.Interaction, query: str) -> None:
-        ctx = SlashContext(interaction, bot)
-        ctx.check_permission("playnow")
-
-        await defer(interaction)
-        guild = ctx.require_guild()
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
-        player = await ctx.get_player(create=True)
-
-        response = await bot._cmd_play(
-            None,
-            player,
-            interaction.channel,
-            guild,
-            ctx.author,
-            ctx.permissions,
-            [],
-            query,
-            head=True,
-            skip_playing=True,
-        )
-        await invoke_response(interaction, response)
+        await SlashContext(interaction, bot).play(query, head=True, skip_playing=True)
 
     # ---------------------------------------------------------------- #
     #  /shuffleplay                                                      #
@@ -280,31 +255,7 @@ def register(bot: "MusicBot") -> None:
     @app_commands.describe(query="Playlist URL or search terms.")
     async def slash_shuffleplay(interaction: discord.Interaction, query: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("shuffleplay")
-
-        await defer(interaction)
-        guild = ctx.require_guild()
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
-        player = await ctx.get_player(create=True)
-
-        response = await bot._cmd_play(
-            None,
-            player,
-            interaction.channel,
-            guild,
-            ctx.author,
-            ctx.permissions,
-            [],
-            query,
-            head=False,
-            shuffle_entries=True,
-        )
-        await invoke_response(interaction, response)
+        await ctx.play(query, head=False, shuffle_entries=True)
 
     # ---------------------------------------------------------------- #
     #  /search                                                           #
@@ -312,12 +263,11 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="search",
-        description="Search YouTube and pick a result to add to the queue.",
+        description="Search for a song and pick a result to add to the queue.",
     )
     @app_commands.describe(query="What to search for.")
     async def slash_search(interaction: discord.Interaction, query: str) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("search")
 
         if not isinstance(ctx.author, discord.Member):
             raise exceptions.CommandError(
@@ -327,11 +277,11 @@ def register(bot: "MusicBot") -> None:
         await defer(interaction)
 
         guild = ctx.require_guild()
-        player = await ctx.get_player(create=True)
+        player = await ctx.get_player(adds_songs=True)
 
         if (
             ctx.permissions.max_songs
-            and player.playlist.count_for_user(ctx.author) > ctx.permissions.max_songs
+            and player.playlist.count_for_user(ctx.author) >= ctx.permissions.max_songs
         ):
             raise exceptions.PermissionsError(
                 "You have reached your playlist item limit (%(max)s)",
@@ -349,7 +299,7 @@ def register(bot: "MusicBot") -> None:
             bot.config.defaultsearchresults,
             ctx.permissions.max_search_items,
         )
-        search_query = f"ytsearch{num_results}:{query}"
+        search_query = f"{bot.config.default_search_service}{num_results}:{query}"
 
         try:
             info = await bot.downloader.extract_info(
@@ -369,7 +319,9 @@ def register(bot: "MusicBot") -> None:
             raise exceptions.CommandError("No results found.")
 
         embed = discord.Embed(
-            title=f"Search results for: {query}",
+            title=(_D("Search results for: %(query)s", ctx.ssd) % {"query": query})[
+                :DISCORD_EMBED_TITLE_LIMIT
+            ],
             color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
         )
         lines = []

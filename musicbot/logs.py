@@ -2,6 +2,7 @@ import datetime
 import glob
 import logging
 import os
+import re
 import sys
 from typing import TYPE_CHECKING, Any
 
@@ -226,7 +227,7 @@ def setup_loggers() -> None:
     # Setup logging for discord module.
     dlogger = logging.getLogger("discord")
     dhandler = logging.FileHandler(
-        filename=DEFAULT_DISCORD_LOG_FILE,
+        filename=write_path(DEFAULT_DISCORD_LOG_FILE),
         encoding="utf-8",
         mode="w",
         delay=True,
@@ -301,14 +302,27 @@ def set_logging_level(level: int, override: bool = False) -> None:
         dlogger.setLevel(level)
 
 
-def set_logging_max_kept_logs(number: int) -> None:
-    """Inform the logger how many logs it should keep."""
-    setattr(logging, "mb_max_logs_kept", number)
+def set_logging_max_kept_logs(number: int, override: bool = False) -> None:
+    """
+    Inform the logger how many logs it should keep.
+    With `override`, later calls without it change nothing. The command line uses
+    this, because the config file is loaded after it.
+    """
+    if override or not hasattr(logging, "mb_max_logs_override"):
+        setattr(logging, "mb_max_logs_kept", number)
+    if override:
+        setattr(logging, "mb_max_logs_override", True)
 
 
-def set_logging_rotate_date_format(sftime: str) -> None:
-    """Inform the logger how it should format rotated file date strings."""
-    setattr(logging, "mb_rot_date_fmt", sftime)
+def set_logging_rotate_date_format(sftime: str, override: bool = False) -> None:
+    """
+    Inform the logger how it should format rotated file date strings.
+    The `override` works as in set_logging_max_kept_logs().
+    """
+    if override or not hasattr(logging, "mb_rot_date_override"):
+        setattr(logging, "mb_rot_date_fmt", sftime)
+    if override:
+        setattr(logging, "mb_rot_date_override", True)
 
 
 def shutdown_loggers() -> None:
@@ -373,6 +387,7 @@ def rotate_log_files(max_kept: int = -1, date_fmt: str = "") -> None:
 
     # Format a date that will be used for files rotated now.
     before = datetime.datetime.now().strftime(date_fmt)
+    before = re.sub(r'[<>:"/\\|?*]', "-", before)  # not allowed in file names.
 
     # Rotate musicbot logs
     logfile = write_path(DEFAULT_MUSICBOT_LOG_FILE)
@@ -384,7 +399,7 @@ def rotate_log_files(max_kept: int = -1, date_fmt: str = "") -> None:
             log_i18n.gettext("Moving the log file from this run to:  %(logpath)s")
             % {"logpath": new_name}
         )
-        logfile.rename(new_name)
+        logfile.replace(new_name)
 
     # Clean up old, out-of-limits, musicbot log files
     logstem = glob.escape(logfile.stem)
@@ -403,7 +418,7 @@ def rotate_log_files(max_kept: int = -1, date_fmt: str = "") -> None:
     dlogpath = dlogfile.parent
     if dlogfile.is_file():
         new_name = dlogfile.parent.joinpath(f"{dlogfile.stem}{before}{dlogfile.suffix}")
-        dlogfile.rename(new_name)
+        dlogfile.replace(new_name)
 
     # Clean up old, out-of-limits, discord log files
     logstem = glob.escape(dlogfile.stem)

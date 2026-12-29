@@ -22,8 +22,6 @@ class MusicbotException(Exception):
         delete_after: Union[None, float, int] = None,
         fmt_args: Optional[Dict[str, Any]] = None,
     ) -> None:
-        # This sets base exception args to the message.
-        # So str() will produce the raw, untranslated message only.
         if fmt_args:
             super().__init__(message, fmt_args)
         else:
@@ -32,6 +30,10 @@ class MusicbotException(Exception):
         self._message = message
         self._fmt_args = fmt_args if fmt_args is not None else {}
         self.delete_after = delete_after
+
+    def __str__(self) -> str:
+        """The complete message, but not translated."""
+        return self._message % self._fmt_args if self._fmt_args else self._message
 
     @property
     def message(self) -> str:
@@ -69,11 +71,6 @@ class FFmpegError(MusicbotException):
     pass
 
 
-# FFmpeg complained about something but we don't care
-class FFmpegWarning(MusicbotException):
-    pass
-
-
 # Some issue retrieving something from Spotify's API or processing it.
 class SpotifyError(ExtractionError):
     pass
@@ -86,10 +83,6 @@ class PermissionsError(CommandError):
 
 # Error with pretty formatting for hand-holding users through various errors
 class HelpfulError(MusicbotException):
-    pass
-
-
-class HelpfulWarning(HelpfulError):
     pass
 
 
@@ -116,10 +109,6 @@ class Signal(Exception):
 class RestartSignal(Signal):
     def __init__(self, code: RestartCode = RestartCode.RESTART_SOFT):
         self.restart_code = code
-
-    def get_code(self) -> int:
-        """Get the int value of the code contained in this signal"""
-        return self.restart_code.value
 
     def get_name(self) -> str:
         """Get the name of the restart code contained in this signal"""

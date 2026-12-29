@@ -10,7 +10,6 @@ from typing import Any, Callable, DefaultDict, Dict, List, Optional, Set
 
 try:
     import curses
-    from curses import textpad
 except Exception as e1:
     if sys.platform.startswith("win"):
         import subprocess
@@ -28,10 +27,14 @@ except Exception as e1:
             )
         except Exception as e2:
             print(
-                "\n\nSomething failed.\nYou need the pip package named: windows-curses\n"
-                "Try to install it with pip and any python verion supported by DJ-Roomba.\n\n"
+                f"\n\nThis tool can't start:  {e2}\n"
+                "It needs the pip package windows-curses, which may not exist yet for your\n"
+                f"version of Python ({sys.version.split()[0]}).\n\n"
+                "You can edit the settings without this tool. Open the file\n"
+                "  config\\options.ini\n"
+                "in a text editor, and set at least the Token. If the file does not exist,\n"
+                "copy config\\example_options.ini to that name first.\n"
             )
-            raise e2 from e1
         sys.exit(1)
     raise e1
 
@@ -48,6 +51,7 @@ from musicbot.constants import (
     DEFAULT_PERMS_FILE,
 )
 from musicbot.permissions import Permissions
+from musicbot.utils import write_file
 
 # Constants
 KEY_ESCAPE = 27
@@ -85,16 +89,14 @@ class ServerData:
         Create a server data object and load in the options data.
         """
         self.id = guild_id
-        if isinstance(guild_name, str):
-            self.name = guild_name
-        else:
-            self.name = "[Unknown]"
-        self.known = bool(guild_name)
+        # the name is empty while Discord has a problem with the server.
+        self.name = guild_name or "[Unknown]"
         self.edited = False
         self.path = write_path(DEFAULT_DATA_DIR).joinpath(
             guild_id, DATA_GUILD_FILE_OPTIONS
         )
         self._options: Dict[str, Any] = {}
+        self.error = ""  # set if the file cannot be used.
         self.load()
 
     @property
@@ -116,21 +118,25 @@ class ServerData:
 
     def load(self) -> None:
         """Read the options.json file."""
-        parsed: Dict[str, Any] = {}
-        if not self.path.is_file():
-            self._options = parsed
-            return
-        with open(self.path, "r", encoding="utf8") as fh:
-            parsed = json.load(fh)
-            if not isinstance(parsed, dict):
-                raise TypeError("Parsed information must be of type Dict[str, Any]")
+        self.error = ""
         self.edited = False
-        self._options = parsed
+        self._options = {}
+        if not self.path.is_file():
+            return
+        try:
+            parsed = json.loads(self.path.read_text(encoding="utf-8-sig"))
+            if not isinstance(parsed, dict):
+                raise TypeError("it must contain an object")
+            self._options = parsed
+        except (OSError, ValueError, TypeError) as e:
+            self.error = f"Repair this file and press F5: {self.path} ({e})"
 
     def save(self) -> None:
         """Save the options.json file"""
-        with open(self.path, "w", encoding="utf8") as fh:
-            json.dump(self._options, fh)
+        if self.error:
+            raise RuntimeError(self.error)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        write_file(self.path, json.dumps(self._options))
         self.edited = False
 
 
@@ -237,9 +243,8 @@ class ConfigAssistantTextSystem:
                 if not line:
                     continue
 
-                bits = line.split(": ", maxsplit=1)
-                gid = bits[0]
-                sname = bits[1]
+                gid, _, sname = line.partition(":")
+                sname = sname.strip()
                 names[gid] = sname
                 srvs[gid] = ServerData(gid, sname)
 
@@ -320,15 +325,40 @@ class ConfigAssistantTextSystem:
         Value is returned with leading and trailing space removed.
         """
         curses.curs_set(1)
-        lines = min(lines, curses.LINES - 1 - y)  # pylint: disable=no-member
-        cols = min(cols, curses.COLS - 1 - x)  # pylint: disable=no-member
+        # stay inside of a small window.
+        y = min(y, curses.LINES - lines)  # pylint: disable=no-member
+        x = min(x, max(0, curses.COLS - 20))  # pylint: disable=no-member
+        cols = min(cols, curses.COLS - x)  # pylint: disable=no-member
         twin = curses.newwin(lines, cols, y, x)
-        twin.addstr(0, 0, value)
-        tpad = textpad.Textbox(twin, insert_mode=True)
-        tpad.stripspaces = False
-        t = tpad.edit().strip()
+        twin.keypad(True)
+        pos = len(value)
+        while True:
+            # show the part of a long value that has the cursor.
+            start = max(0, pos - cols + 1)
+            twin.erase()
+            twin.insstr(0, 0, value[start : start + cols])
+            twin.move(0, pos - start)
+            key = twin.get_wch()
+            if key in ("\n", "\r", curses.KEY_ENTER):
+                break
+            if key == curses.KEY_LEFT:
+                pos = max(0, pos - 1)
+            elif key == curses.KEY_RIGHT:
+                pos = min(len(value), pos + 1)
+            elif key == curses.KEY_HOME:
+                pos = 0
+            elif key == curses.KEY_END:
+                pos = len(value)
+            elif key == curses.KEY_DC:
+                value = value[:pos] + value[pos + 1 :]
+            elif key in ("\x7f", "\b", curses.KEY_BACKSPACE):
+                value = value[: max(0, pos - 1)] + value[pos:]
+                pos = max(0, pos - 1)
+            elif isinstance(key, str) and key.isprintable():
+                value = value[:pos] + key + value[pos:]
+                pos += 1
         curses.curs_set(0)
-        return t
+        return value.strip()
 
     def do_key_nav(
         self,
@@ -344,14 +374,7 @@ class ConfigAssistantTextSystem:
         This usually gets skipped when text-input is active.
         """
         key = self.scr.getch()
-
-        def empty() -> None:
-            return
-
-        if remove_callback is None:
-            remove_callback = empty
-        if add_callback is None:
-            add_callback = empty
+        callback: Optional[Callable[..., None]] = None
 
         # select previous
         if key in KEYS_NAV_PREV:
@@ -394,22 +417,23 @@ class ConfigAssistantTextSystem:
 
         # Add data
         elif key == curses.KEY_F8:
-            add_callback()
+            callback = add_callback
 
         # Remove data
         elif key == curses.KEY_F7:
-            remove_callback()
+            callback = remove_callback
 
         # Reload data
         elif key == curses.KEY_F5:
-            reload_callback()
+            callback = reload_callback
 
         # Save data
         elif key == curses.KEY_F2:
-            save_callback()
+            callback = save_callback
 
         # Go back
         elif key == KEY_ESCAPE:
+            self.edit_error_msg = ""
             if self.edit_mode == MODE_PICK_SECTION:
                 self.opt_selno = 0
                 self.sct_selno = 0
@@ -421,6 +445,14 @@ class ConfigAssistantTextSystem:
         # handle resize
         elif key == curses.KEY_RESIZE:
             self._process_resize()
+
+        if callback:
+            self.edit_error_msg = ""
+            try:
+                callback()
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                # show it, as unsaved edits would be lost if the tool stops here.
+                self.edit_error_msg = " ".join(str(e).split())
 
         return False
 
@@ -502,7 +534,6 @@ class ConfigAssistantTextSystem:
                     selected.discard(perm)
                 else:
                     selected.add(perm)
-        return ""
 
     def main_screen(self) -> None:
         """Process the CATS main menu screen."""
@@ -669,8 +700,9 @@ class ConfigAssistantTextSystem:
             if not self.mgr_opts:
                 return
             for eopt in eopts:
-                if self.mgr_opts.save_option(eopt):
-                    self.edited_opts.discard(eopt)
+                if not self.mgr_opts.save_option(eopt):
+                    raise RuntimeError(f"The option could not be saved: {eopt.option}")
+                self.edited_opts.discard(eopt)
 
         def reload_callback() -> None:
             nonlocal sections
@@ -751,8 +783,6 @@ class ConfigAssistantTextSystem:
                 max_desc_x = max_x - 34
                 # vals = mgr.register.get_values(selected_opt)
                 comment = selected_opt.comment
-                if selected_opt.comment_args:
-                    comment %= selected_opt.comment_args
                 comment_lines = []
                 for line in comment.split("\n"):
                     if len(line) > max_desc_x:
@@ -803,9 +833,9 @@ class ConfigAssistantTextSystem:
                 cflags = 0
                 if len(cval) >= 199:
                     cflags = curses.color_pair(12)
+                last_y = 7
                 if len(cval) <= max_desc_x:
                     self.winaddstr(6, 33, cval, cflags)
-                    last_y = 7
                 else:
                     cval_lines = textwrap.wrap(cval, width=max(1, max_desc_x))
                     for i, line in enumerate(cval_lines):
@@ -844,7 +874,7 @@ class ConfigAssistantTextSystem:
                     self.edit_mode = MODE_PICK_OPTION
                 else:
                     # TODO: Maybe add ConfigOption var for input length.
-                    edit_buffer = self.get_text_input(1, 200, 9, 33)
+                    edit_buffer = self.get_text_input(1, 200, 9, 33, cval)
                     last_ini_val = self.mgr_opts.register.to_ini(selected_opt)
                     self.edit_mode = MODE_PICK_OPTION
                     self.edit_error_msg = ""
@@ -892,12 +922,9 @@ class ConfigAssistantTextSystem:
         def save_callback() -> None:
             if self.mgr_perms is None:
                 return
-            saved_groups: Set[str] = set()
-            opts = list(self.edited_perms)
-            for eopt in opts:
-                if eopt.section not in saved_groups:
-                    self.mgr_perms.save_group(eopt.section)
-                self.edited_perms.discard(eopt)
+            for group in {opt.section for opt in self.edited_perms}:
+                if not self.mgr_perms.save_group(group):
+                    raise RuntimeError(f"The group could not be saved: {group}")
             reload_callback()
 
         def reload_callback() -> None:
@@ -912,24 +939,30 @@ class ConfigAssistantTextSystem:
                 self.sct_selno = 0
 
         def remove_callback() -> None:
-            nonlocal selected_opt  # noqa: F824
             if self.mgr_perms is None or selected_opt is None:
                 return
             self.mgr_perms.remove_group(selected_opt.section)
             self.edited_perms.add(selected_opt)
 
         def add_callback() -> None:
-            nonlocal groups  # noqa: F824
             if not self.mgr_perms:
                 return
+            # the file is loaded again after the new group was saved.
+            if self.edited_perms:
+                raise RuntimeError("Save or reload your changes first.")
             self.win.clear()
             self.winaddstr(0, 1, "Enter a name for the new group:", curses.A_BOLD)
             self.winaddstr(1, 1, " " * (max_x - 2))
             self.win.refresh()
             new_name = self.get_text_input(1, 40, 4, 1)
+            # DEFAULT has a special meaning in INI files.
+            if new_name in ("", "DEFAULT", *groups):
+                raise RuntimeError(f"This name cannot be used: '{new_name}'")
             self.mgr_perms.add_group(new_name)
-            self.mgr_perms.save_group(new_name)
+            is_saved = self.mgr_perms.save_group(new_name)
             reload_callback()
+            if not is_saved:
+                raise RuntimeError(f"The group could not be saved: {new_name}")
             self.sct_selno = groups.index(new_name)
 
         while True:
@@ -998,8 +1031,6 @@ class ConfigAssistantTextSystem:
                 max_opt_x = max_desc_x
                 # vals = mgr.register.get_values(selected_opt)
                 comment = selected_opt.comment
-                if selected_opt.comment_args:
-                    comment %= selected_opt.comment_args
                 comment_lines = []
                 for line in comment.split("\n"):
                     if len(line) > max_desc_x:
@@ -1028,9 +1059,9 @@ class ConfigAssistantTextSystem:
                 cflags = 0
                 if len(cval) >= 199:
                     cflags = curses.color_pair(12)
+                last_y = 7
                 if len(cval) <= max_opt_x:
                     self.winaddstr(6, 33, cval, cflags)
-                    last_y = 7
                 else:
                     cval_lines = textwrap.wrap(cval, width=max(1, max_opt_x))
                     for i, line in enumerate(cval_lines):
@@ -1141,6 +1172,10 @@ class ConfigAssistantTextSystem:
             self.win.vline(0, 14, curses.ACS_VLINE, max_y)
             self.scr.addch(min(2, max_y), 14, curses.ACS_TTEE)
 
+            # a name without a command is forgotten if another alias is selected.
+            if self.sct_selno != 0:
+                new_alias_name = ""
+
             # Show HUD
             hud = " [F2] Save  [F5] Reload  [ESC] Go Back"
             pad = max_x - len(hud) - 15
@@ -1222,18 +1257,29 @@ class ConfigAssistantTextSystem:
                 self.opt_selno = 0
                 self.winaddstr(0, 15, "Add a new command alias.")
 
+            self.winaddstr(8, 15, self.edit_error_msg, curses.color_pair(12))
             self.win.refresh()
 
             # handle getting the edited string.
             edit_buffer = ""
             if self.edit_mode == MODE_EDIT_FIELD:
+                # [New] only becomes an alias when it has a name and a command.
+                if self.sct_selno == 0 and (
+                    self.opt_selno == 2 or (self.opt_selno == 1 and not new_alias_name)
+                ):
+                    self.edit_error_msg = "Enter the name first, then the command."
+                    self.opt_selno = 0
+                    self.edit_mode = MODE_PICK_FIELD
+                    continue
+
                 edit_cmd = selected_cmd
                 if not edit_cmd:
                     edit_cmd = ("", "")
 
                 # edited alias name
                 if self.opt_selno == 0:
-                    edit_buffer = self.get_text_input(1, 20, 4, 17)
+                    # the bot only looks for aliases in lower case.
+                    edit_buffer = self.get_text_input(1, 20, 4, 17).lower()
                     if edit_buffer:
                         self.edited_aliases.add(edit_buffer)
                         # save new alias name to buffer and move to command field.
@@ -1273,7 +1319,7 @@ class ConfigAssistantTextSystem:
 
                 # edited arguments field
                 elif self.opt_selno == 2:
-                    edit_buffer = self.get_text_input(1, 60, 8, 17)
+                    edit_buffer = self.get_text_input(1, 60, 8, 17, edit_cmd[1])
                     self.edited_aliases.add(selected_alias)
                     self.mgr_alias.make_alias(selected_alias, edit_cmd[0], edit_buffer)
                     self.edit_mode = MODE_PICK_FIELD
@@ -1336,12 +1382,18 @@ class ConfigAssistantTextSystem:
                         flags = curses.color_pair(14)
                     self.winaddstr(i + 2, 0, f" {srv.name[:12]} ", flags)
 
-            self.winaddstr(0, 1, f"Select a server to edit. [ID: {selected_srv.id}]")
+            error = self.edit_error_msg or selected_srv.error
+            if error:
+                self.winaddstr(0, 1, error, curses.color_pair(12))
+            else:
+                self.winaddstr(
+                    0, 1, f"Select a server to edit. [ID: {selected_srv.id}]"
+                )
             self.win.refresh()
 
             # build info display for selected alias.
             # Command Prefix field
-            prefix = selected_srv.get("command_prefix", " ")
+            prefix = selected_srv.get("command_prefix", " ") or " "
             self.winaddstr(2, 16, "Command Prefix:", curses.A_BOLD)
             if self.edit_mode == MODE_PICK_FIELD and self.opt_selno == 0:
                 self.winaddstr(3, 18, prefix, curses.color_pair(1))
@@ -1349,7 +1401,7 @@ class ConfigAssistantTextSystem:
                 self.winaddstr(3, 18, prefix)
 
             # Playlist field
-            playlist = selected_srv.get("auto_playlist", " ")
+            playlist = selected_srv.get("auto_playlist", " ") or " "
             self.winaddstr(4, 16, "Playlist File:", curses.A_BOLD)
             if self.edit_mode == MODE_PICK_FIELD and self.opt_selno == 1:
                 self.winaddstr(5, 18, playlist, curses.color_pair(1))
@@ -1372,13 +1424,15 @@ class ConfigAssistantTextSystem:
             if self.edit_mode == MODE_EDIT_FIELD:
                 # edited command prefix
                 if self.opt_selno == 0:
-                    edit_buffer = self.get_text_input(1, 20, 6, 18)
+                    old = selected_srv.get("command_prefix", "") or ""
+                    edit_buffer = self.get_text_input(1, 20, 6, 18, old)
                     selected_srv.set("command_prefix", edit_buffer)
                     self.edit_mode = MODE_PICK_FIELD
 
                 # edited auto playlist
                 elif self.opt_selno == 1:
-                    edit_buffer = self.get_text_input(1, 60, 8, 18)
+                    old = selected_srv.get("auto_playlist", "") or ""
+                    edit_buffer = self.get_text_input(1, 60, 8, 18, old)
                     if edit_buffer:
                         selected_srv.set("auto_playlist", edit_buffer)
                     else:
@@ -1387,7 +1441,8 @@ class ConfigAssistantTextSystem:
 
                 # edited arguments field
                 elif self.opt_selno == 2:
-                    edit_buffer = self.get_text_input(1, 20, 10, 18)
+                    old = selected_srv.get("language", "") or ""
+                    edit_buffer = self.get_text_input(1, 20, 10, 18, old)
                     selected_srv.set("language", edit_buffer)
                     self.edit_mode = MODE_PICK_FIELD
 

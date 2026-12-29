@@ -1,8 +1,11 @@
 import datetime
+import errno
 import inspect
 import logging
+import os
 import pathlib
 import re
+import shutil
 import unicodedata
 from functools import wraps
 from typing import (
@@ -18,7 +21,6 @@ from typing import (
     Union,
 )
 
-from .constants import DISCORD_MSG_CHAR_LIMIT
 from .exceptions import PermissionsError
 
 if TYPE_CHECKING:
@@ -29,44 +31,6 @@ if TYPE_CHECKING:
 CmdFunc = TypeVar("CmdFunc", bound=Callable[..., Any])
 
 log = logging.getLogger(__name__)
-
-
-def load_file(
-    filename: pathlib.Path, skip_commented_lines: bool = True, comment_char: str = "#"
-) -> List[str]:
-    """
-    Read `filename` into list of strings but ignore lines starting
-    with the given `comment_char` character.
-    Default comment character is #
-    """
-    try:
-        with open(filename, encoding="utf8") as f:
-            results = []
-            for line in f:
-                line = line.strip()
-
-                if line and not (
-                    skip_commented_lines and line.startswith(comment_char)
-                ):
-                    results.append(line)
-
-            return results
-
-    except IOError as e:
-        print("Error loading", filename, e)
-        return []
-
-
-def write_file(filename: pathlib.Path, contents: Iterable[str]) -> None:
-    """
-    Open the given `filename` for writing in utf8 and write each item in
-    `contents` to the file as a single line.
-    Shorthand function that is now outmoded by pathlib, and could/should be replaced.
-    """
-    with open(filename, "w", encoding="utf8") as f:
-        for item in contents:
-            f.write(str(item))
-            f.write("\n")
 
 
 def slugify(value: str, allow_unicode: bool = False) -> str:
@@ -90,36 +54,32 @@ def slugify(value: str, allow_unicode: bool = False) -> str:
     return re.sub(r"[-\s]+", "-", value).strip("-_")
 
 
-def paginate(
-    content: Union[str, List[str]],
-    *,
-    length: int = DISCORD_MSG_CHAR_LIMIT,
-    reserve: int = 0,
-) -> List[str]:
+def write_file(path: pathlib.Path, text: str) -> None:
     """
-    Split up a large string or list of strings into chunks for sending to discord.
+    Replace the content of a file with `text`.
+    The old content stays if this fails or if the bot is killed halfway.
+
+    :raises: OSError if the file cannot be written.
     """
-    if isinstance(content, str):
-        contentlist = content.split("\n")
-    elif isinstance(content, list):
-        contentlist = content
-    else:
-        raise ValueError(f"Content must be str or list, not {type(content)}")
-
-    chunks = []
-    currentchunk = ""
-
-    for line in contentlist:
-        if len(currentchunk) + len(line) < length - reserve:
-            currentchunk += line + "\n"
-        else:
-            chunks.append(currentchunk)
-            currentchunk = ""
-
-    if currentchunk:
-        chunks.append(currentchunk)
-
-    return chunks
+    path = path.resolve()  # a link must stay a link.
+    tmp_path = path.with_name(path.name + ".tmp")
+    try:
+        tmp_path.touch()
+    except OSError as e:
+        if e.errno not in (errno.EACCES, errno.EPERM, errno.EROFS):
+            raise
+        # only the file is writable, but not its folder.
+        path.write_text(text, encoding="utf8")
+        return
+    if path.exists():
+        shutil.copymode(path, tmp_path)  # some files hold a token.
+    tmp_path.write_text(text, encoding="utf8")
+    try:
+        os.replace(tmp_path, path)
+    except OSError:
+        # not possible if the file is in use, or if only this file is mounted.
+        path.write_text(text, encoding="utf8")
+        tmp_path.unlink(missing_ok=True)
 
 
 def _func_() -> str:
@@ -383,7 +343,7 @@ def format_size_from_bytes(size_bytes: int) -> str:
     power = 1024
     size = float(size_bytes)
     i = 0
-    while size > power:
+    while size > power and i < 4:
         size /= power
         i += 1
     return f"{size:.3f} {suffix[i]}B"
@@ -450,6 +410,20 @@ def format_size_to_bytes(size_str: str, strict_si: bool = False) -> int:
     return int(float(size_str))
 
 
+def is_time(text: str) -> bool:
+    """
+    Check if format_time_to_seconds() understands all of the `text`.
+    Without this check it ignores unknown words, like in `5 apples`.
+    """
+    unit = r"y(?:ea)?rs?|y|days?|d|h(?:ou)?rs?|h|min(?:ute)?s?|m|sec(?:ond)?s?|s"
+    left, found = re.subn(
+        rf"\d+(?::\d+){{1,2}}(?:\.\d*)?|(?:\d+\.?\d*|\.\d+)\s*(?:{unit})?",
+        " ",
+        text.lower(),
+    )
+    return found > 0 and not re.sub(r"and|[\s,+]", "", left)
+
+
 def format_time_to_seconds(time_str: Union[str, int]) -> int:
     """
     Convert a phrase containing time duration(s) to seconds as int
@@ -464,6 +438,7 @@ def format_time_to_seconds(time_str: Union[str, int]) -> int:
     :param: time_str:  is assumed to contain a time duration as str or int.
 
     :returns:  0 if no time value is recognized, rather than raise a ValueError.
+        Use is_time() first for text that a user typed.
     """
     if isinstance(time_str, int):
         return time_str
@@ -514,6 +489,11 @@ def format_time_to_seconds(time_str: Union[str, int]) -> int:
     return total_sec
 
 
+def mentions_to_ids(text: str) -> str:
+    """Replace each Discord mention of a user, role or channel with its ID."""
+    return re.sub(r"<(?:@[!&]?|#)(\d+)>", r"\1 ", text).strip()
+
+
 def check_extractor(target: str, contains: str) -> bool:
     """Tests extractor string for containing the given extractor parts."""
     parts = contains.split(":")
@@ -523,6 +503,7 @@ def check_extractor(target: str, contains: str) -> bool:
 def lookup_status(string: str) -> "discord.Status":
     """Map a status string to a discord.Status value."""
     import discord  # pylint: disable=import-outside-toplevel
+
     string = string.lower().strip()
     if string.startswith("of"):
         return discord.Status.offline

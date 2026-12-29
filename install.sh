@@ -15,6 +15,12 @@ if [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] ; then
     exit 2
 fi
 
+if [[ "$OSTYPE" == "darwin"* ]] ; then
+    echo "install.sh is not for macOS.  Follow these setup steps instead:"
+    echo "  https://github.com/Jimgersnap/DJ-Roomba#setup"
+    exit 2
+fi
+
 
 #-----------------------------------------------Configs-----------------------------------------------#
 MusicBotGitURL="https://github.com/Jimgersnap/DJ-Roomba.git"
@@ -26,10 +32,11 @@ ServiceName="musicbot"
 
 #----------------------------------------------Constants----------------------------------------------#
 # Suported versions of python using only major.minor format
-PySupported=("3.13" "3.12" "3.11" "3.10")
+PySupported=("3.15" "3.14" "3.13" "3.12" "3.11")
 PyBin="python3"
 # Path updated by find_python
 PyBinPath="$(command -v "$PyBin")"
+SUDO_BIN="$(command -v sudo)"
 
 # Status indicator for post-install notice about python venv based install.
 InstalledViaVenv=0
@@ -130,10 +137,15 @@ function ask_input() {
     local prompt="$1"
     local varname="$2"
     local defval="$3"
+    # set to 1 if just pressing Enter is not enough.
+    local required="${4:-0}"
     if [ "$AUTO_INSTALL" == "1" ] ; then
         eval "$varname=\"$defval\""
     else
         read -rp "$prompt" "${varname?}"
+        if [ "${!varname}" == "" ] && [ "$required" == "0" ] ; then
+            eval "$varname=\"$defval\""
+        fi
     fi
 }
 
@@ -161,7 +173,7 @@ function build_python() {
     fi
 
     # variables for what python source to actually build
-    PyBuildVer="3.10.14"
+    PyBuildVer="3.13.18"
     PySrcDir="Python-${PyBuildVer}"
     PySrcFile="${PySrcDir}.tgz"
     PySrcUrl="https://www.python.org/ftp/python/${PyBuildVer}/${PySrcFile}"
@@ -244,8 +256,8 @@ function find_python() {
 
         # Major version must be 3+
         if [[ $PY_VER_MAJOR -ge 3 ]]; then
-            # if 3.10+ it should work.
-            if [[ $PY_VER_MINOR -ge 10 ]]; then
+            # if 3.11+ it should work.
+            if [[ $PY_VER_MINOR -ge 11 ]]; then
                 PyBinPath="$(which "$PyBinTest")"
                 PyBin="$PyBinTest"
                 debug "Selected: $PyBinTest  @  $PyBinPath"
@@ -296,13 +308,12 @@ function in_venv() {
 }
 
 function clone_branch_selection() {
-    # If auto install but --branch wasn't given, we default to current branch name.
+    # If auto install but --branch wasn't given, we default to current branch name or main.
     if [ "$AUTO_INSTALL" == "1" ] && [ "$USING_BRANCH" == "" ] ; then
         if in_existing_repo ; then
             USING_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
         else
-            # TODO: change this when merging to main.
-            USING_BRANCH="dev"
+            USING_BRANCH="main"
         fi
     fi
 
@@ -339,6 +350,14 @@ function clone_branch_selection() {
     esac
 }
 
+function install_packages() {
+    find_python || exit_err "Fatal:  DJ-Roomba needs Python 3.11 or newer."
+    # update pip first
+    $PyBin -m pip install --upgrade pip
+    $PyBin -m pip install --upgrade -r requirements.txt || exit_err "Fatal:  Could not install the Python packages for DJ-Roomba."
+    echo ""
+}
+
 function pull_musicbot_git() {
     echo ""
     debug "Starting in: '$InstallDir'"
@@ -351,14 +370,7 @@ function pull_musicbot_git() {
         if [ "${UsePwd,,}" == "y" ] || [ "${UsePwd,,}" == "yes" ] ; then
             echo ""
             CloneDir="${PWD}"
-            
-            # find python before using it.
-            find_python
-
-            # install / upgrade pip packages
-            $PyBin -m pip install --upgrade pip
-            $PyBin -m pip install --upgrade -r requirements.txt
-            echo ""
+            install_packages
 
             # copy an empty options file if one does not exist.
             if [ ! -f "./config/options.ini" ] ; then
@@ -379,10 +391,9 @@ function pull_musicbot_git() {
             exit_err "Delete the ${CloneDir} directory and try again, or complete the install manually."
         fi
     else
-        if [ "$InstallDir" != "" ] ; then
-            cd "$InstallDir" || exit_err "Fatal:  Could not change into install directory:  ${InstallDir}"  
-        fi
+        # with a Venv, we are already in the Venv directory.
         if [ "$InstalledViaVenv" != "1" ] ; then
+            cd "$InstallDir" || exit_err "Fatal:  Could not change into install directory:  ${InstallDir}"
             CloneDir="${InstallDir}"
         fi
     fi
@@ -390,15 +401,10 @@ function pull_musicbot_git() {
     clone_branch_selection
 
     cd "${CloneDir}" || exit_err "Fatal:  Could not change to DJ-Roomba directory."
+    # the folder can exist without the bot, if git could not clone into it.
+    in_existing_repo || exit_err "Fatal:  Could not download DJ-Roomba into:  ${PWD}"
 
-    # find python before using it
-    find_python
-
-    # update pip first
-    $PyBin -m pip install --upgrade pip
-    # install / upgrade pip packages
-    $PyBin -m pip install --upgrade -r requirements.txt
-    echo ""
+    install_packages
 
     # copy the options file if none exists.
     if ! [ -f ./config/options.ini ] ; then
@@ -528,7 +534,7 @@ function ask_change_service_name() {
             ServiceName="musicbot"
             ask_input "Provide a name for the service:  " ServiceName "musicbot"
             # validate service name is allowed.
-            if [[ "$ServiceName" =~ ^[a-zA-Z0-9:-_\.]+$ ]] ; then
+            if [[ "$ServiceName" =~ ^[a-zA-Z0-9:_.-]+$ ]] ; then
                 # attempt to avoid conflicting service names...
                 if ! systemctl list-unit-files "$ServiceName" &>/dev/null ; then
                     return 0
@@ -547,7 +553,7 @@ function generate_service_file() {
     # generate a .service file in the current directory.
     cat << EOSF > "$1"
 [Unit]
-Description=Just-Some-Bots/MusicBot a discord.py bot that plays music.
+Description=DJ-Roomba, a discord.py bot that plays music.
 
 # Only start this service after networking is ready.
 After=network.target
@@ -646,7 +652,10 @@ function setup_as_service() {
         
         if [ "$SKIP_ALL_SUDO" == "0" ] ; then
             # Copy the service file into place and enable it.
-            $SUDO_BIN cp "${SrvCpyFile}" "${SrvInstFile}"
+            if ! $SUDO_BIN cp "${SrvCpyFile}" "${SrvInstFile}" ; then
+                echo "Error:  Could not install the service file:  ${SrvInstFile}"
+                return 1
+            fi
             $SUDO_BIN chown root:root "$SrvInstFile"
             $SUDO_BIN chmod 644 "$SrvInstFile"
             $SUDO_BIN systemctl daemon-reload
@@ -798,6 +807,8 @@ while [[ $# -gt 0 ]]; do
         if ! [ -d "$InstallDir" ] ; then
             exit_err "The install directory given does not exist:   '$InstallDir'"
         fi
+        # The installer changes directories, so a relative path must become absolute.
+        InstallDir="$(cd -- "$InstallDir" > /dev/null && pwd)/"
         VenvDir="${InstallDir}${VenvDir}"
     ;;
     
@@ -846,11 +857,10 @@ It is recommended that you personally check the installer script before running 
 and verify the steps for your OS and distro version are correct.
 
 Please consider contributing corrections or new steps if you find issues with this installer.
-You may also find installation guides on the wiki or community help on our discord server.
-Wiki:
-    https://just-some-bots.github.io/MusicBot/
-Discord:
-    https://discord.gg/bots
+Setup steps:
+    https://github.com/Jimgersnap/DJ-Roomba#setup
+Help:
+    https://github.com/Jimgersnap/DJ-Roomba/issues
 
 For a list of potentially supported OS, run the command:
   $0 --list
@@ -877,7 +887,7 @@ if [ "$(id -u)" -eq "0" ] && [ "$INSTALL_BOT_BITS" == "1" ] ;  then
     echo "        Running MuiscBot as root is not recommended. You have been warned."
     echo ""
     iunderstand="i understand"
-    ask_input "Type 'I understand' (without quotes) to continue installing:" iunderstand "i understand"
+    ask_input "Type 'I understand' (without quotes) to continue installing:" iunderstand "i understand" 1
     if [[ "${iunderstand,,}" != "i understand" ]] ; then
         echo ""
         exit_err "Try again with --sys-only or change to a non-root user and use --no-sys and/or --no-sudo"
@@ -885,7 +895,6 @@ if [ "$(id -u)" -eq "0" ] && [ "$INSTALL_BOT_BITS" == "1" ] ;  then
 fi
 
 # check if we can sudo or not
-SUDO_BIN="$(command -v sudo)"
 if [ "$SKIP_ALL_SUDO" == "0" ] && [ "$(id -u)" -ne "0" ] ; then
     echo "Checking if user can sudo..."
     if ! sudo -v ; then
@@ -938,14 +947,19 @@ case $DISTRO_NAME in
 *"Pop!_OS"* )
     case $DISTRO_NAME in
 
-    # Tested working 22.04  @  2026/02/04
+    # 22.04 was not tested since it builds Python.
     *"Pop!_OS 22.04"*)
         if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
             $SUDO_BIN apt-get update -y
             $SUDO_BIN apt-get upgrade -y
+            # 22.04 needs to build a newer version from source.
             $SUDO_BIN apt-get install build-essential software-properties-common \
-                unzip curl git ffmpeg libopus-dev libffi-dev libsodium-dev \
-                python3-pip python3-dev jq -y
+                libopus-dev libffi-dev libsodium-dev libssl-dev \
+                zlib1g-dev libncurses5-dev libgdbm-dev libnss3-dev \
+                libreadline-dev libsqlite3-dev libbz2-dev \
+                unzip curl git jq ffmpeg -y
+
+            build_python
         fi
 
         if [ "$INSTALL_BOT_BITS" == "1" ] ; then
@@ -980,11 +994,13 @@ case $DISTRO_NAME in
 *"Ubuntu"* )
     # Some cases only use major version number to allow for both .04 and .10 minor versions.
     case $DISTRO_NAME in
-    *"Ubuntu 18.04"*)  #  Tested working 18.04 @ 2024/03/29
+    # Tested working 18.04 @ 2024/03/29
+    # 20.04 and 22.04 were not tested since they build Python too.
+    *"Ubuntu 18.04"*|*"Ubuntu 20"*|*"Ubuntu 22"*)
         if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
             $SUDO_BIN apt-get update -y
             $SUDO_BIN apt-get upgrade -y
-            # 18.04 needs to build a newer version from source.
+            # These need to build a newer version from source.
             $SUDO_BIN apt-get install build-essential software-properties-common \
                 libopus-dev libffi-dev libsodium-dev libssl-dev \
                 zlib1g-dev libncurses5-dev libgdbm-dev libnss3-dev \
@@ -1001,26 +1017,9 @@ case $DISTRO_NAME in
         ;;
 
     # Tested working:
-    # 20.04  @  2024/03/28
-    # 22.04  @  2026/02/04
-    *"Ubuntu 20"*|*"Ubuntu 22"*)
-        if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
-            $SUDO_BIN apt-get update -y
-            $SUDO_BIN apt-get upgrade -y
-            $SUDO_BIN apt-get install build-essential software-properties-common \
-                unzip curl git ffmpeg libopus-dev libffi-dev libsodium-dev \
-                python3-pip python3-dev jq -y
-        fi
-
-        if [ "$INSTALL_BOT_BITS" == "1" ] ; then
-            pull_musicbot_git
-            install_deno
-        fi
-        ;;
-
-    # Tested working:
     # 24.04  @  2026/02/04
-    *"Ubuntu 24"*)
+    # 26.04  has the same packages, but was not tested on a real system.
+    *"Ubuntu 24"*|*"Ubuntu 26"*)
         if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
             $SUDO_BIN apt-get update -y
             $SUDO_BIN apt-get upgrade -y
@@ -1038,7 +1037,7 @@ case $DISTRO_NAME in
     # Ubuntu version 17 and under is not supported.
     *)
         echo "Unsupported version of Ubuntu."
-        echo "If your version is newer than Ubuntu 22, please consider contributing install steps."
+        echo "If your version is newer than Ubuntu 26, please consider contributing install steps."
         exit 1
         ;;
     esac
@@ -1190,43 +1189,15 @@ case $DISTRO_NAME in
     esac
     ;;
 
-# Legacy installer, needs testing.
-*"Darwin"*)
-    if [ "$INSTALL_SYS_PKGS" == "1" ] ; then
-        /usr/bin/ruby -e "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install)"
-        brew update
-        xcode-select --install
-        brew install python
-        brew install git
-        brew install ffmpeg
-        brew install opus
-        brew install libffi
-        brew install libsodium
-        brew install curl
-        brew install jq
-        brew install deno
-    fi
-
-    if [ "$INSTALL_BOT_BITS" == "1" ] ; then
-        pull_musicbot_git
-    fi
-    ;;
-
 *)
     echo "Unsupported OS, you will have to install the bot manually."
     exit 1
     ;;
 esac
 
-if ! [[ $DISTRO_NAME == *"Darwin"* ]]; then
-    if [ "$INSTALL_BOT_BITS" == "1" ] ; then
-        configure_bot
-        setup_as_service
-    fi
-else
-    echo "The bot has been successfully installed to your user directory"
-    echo "You can configure the bot by navigating to the config folder, and modifying the contents of the options.ini and permissions.ini files"
-    echo "Once configured, you can start the bot by running the run.sh file"
+if [ "$INSTALL_BOT_BITS" == "1" ] ; then
+    configure_bot
+    setup_as_service
 fi
 
 if [ "$InstalledViaVenv" == "1" ] ; then

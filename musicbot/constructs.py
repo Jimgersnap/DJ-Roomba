@@ -13,6 +13,7 @@ from typing import (
     List,
     Optional,
     Set,
+    Tuple,
     Type,
     Union,
 )
@@ -26,14 +27,15 @@ from .constants import (
 )
 from .i18n import _D
 from .json import Json
-from .utils import _get_variable
+from .utils import _get_variable, write_file
 
 log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from .autoplaylist import AutoPlaylist
-    from .bot import MusicBot
-    from .config import Config
+    from .bot import EntryTypes, MusicBot
+    from .player import MusicPlayer
+    from .slash.utility import NowPlayingView
 
 DiscordChannels = Union[
     discord.TextChannel,
@@ -80,7 +82,6 @@ class GuildSpecificData:
         """
         # Members for internal use only.
         self._ssd: DefaultDict[int, GuildSpecificData] = bot.server_data
-        self._bot_config: Config = bot.config
         self._bot: MusicBot = bot
         self._guild_id: int = 0
         self._guild_name: str = ""
@@ -92,16 +93,16 @@ class GuildSpecificData:
         self._is_file_loaded: bool = False
         self._last_np_ch_id: int = 0
         self._last_np_msg: Optional[discord.Message] = None
+        self.last_np_view: Optional["NowPlayingView"] = None
 
         # Members below are available for public use.
         self.last_played_song_subject: str = ""
         self.follow_user: Optional[discord.Member] = None
-        self.auto_join_channel: Optional[
-            Union[discord.VoiceChannel, discord.StageChannel]
-        ] = None
         self.autoplaylist: AutoPlaylist = self._bot.playlist_mgr.get_default()
         self.current_playing_url: str = ""
         self.lang_code: str = ""
+        # the player that 'reconnect' has closed, and its songs.
+        self.closed_player: Optional[Tuple["MusicPlayer", List["EntryTypes"]]] = None
 
         # create a task to load any persistent guild options.
         # in theory, this should work out fine.
@@ -174,6 +175,14 @@ class GuildSpecificData:
 
         return ch  # type: ignore[return-value]
 
+    @last_np_channel.setter
+    def last_np_channel(self, channel: Any) -> None:
+        """Use this channel for the next messages."""
+        self._last_np_ch_id = channel.id
+        self._bot.create_task(
+            self.save_guild_options_file(), name="MB_SaveGuildOptions"
+        )
+
     @property
     def guild_id(self) -> int:
         """Guild ID if available, may return 0 before loading is complete."""
@@ -186,10 +195,10 @@ class GuildSpecificData:
         command prefix, it will be returned.
         Otherwise the default command prefix is returned from MusicBot config.
         """
-        if self._bot_config.enable_options_per_guild:
+        if self._bot.config.enable_options_per_guild:
             if self._command_prefix:
                 return self._command_prefix
-        return self._bot_config.command_prefix
+        return self._bot.config.command_prefix
 
     @command_prefix.setter
     def command_prefix(self, value: str) -> None:
@@ -199,7 +208,7 @@ class GuildSpecificData:
 
         # update prefix history
         if not self._command_prefix:
-            self._prefix_history.add(self._bot_config.command_prefix)
+            self._prefix_history.add(self._bot.config.command_prefix)
         else:
             self._prefix_history.add(self._command_prefix)
 
@@ -210,6 +219,12 @@ class GuildSpecificData:
         if len(self._prefix_history) > 3:
             self._prefix_history.pop()
 
+    def clear_command_prefix(self) -> None:
+        """Go back to the default command prefix from the config."""
+        if self._command_prefix:
+            self._prefix_history.add(self._command_prefix)
+        self._command_prefix = ""
+
     @property
     def command_prefix_list(self) -> List[str]:
         """
@@ -219,14 +234,14 @@ class GuildSpecificData:
         history = list(self._prefix_history)
 
         # add self mention to invoke list.
-        if self._bot_config.commands_via_mention and self._bot.user:
+        if self._bot.config.commands_via_mention and self._bot.user:
             history.append(f"<@{self._bot.user.id}>")
 
         # Add current prefix to list.
         if self._command_prefix:
             history = [self._command_prefix] + history
         else:
-            history = [self._bot_config.command_prefix] + history
+            history = [self._bot.config.command_prefix] + history
 
         return history
 
@@ -254,7 +269,7 @@ class GuildSpecificData:
                     )
                     return
 
-            opt_file = self._bot_config.data_path.joinpath(
+            opt_file = self._bot.config.data_path.joinpath(
                 str(self._guild_id), DATA_GUILD_FILE_OPTIONS
             )
             if not opt_file.is_file():
@@ -280,12 +295,15 @@ class GuildSpecificData:
                     )
                     return
 
-            self.lang_code = options.get("language", "")
+            # the file may be edited by hand, so ignore values of a wrong type.
+            language = options.get("language", None)
+            self.lang_code = language if isinstance(language, str) else ""
 
-            self._last_np_ch_id = int(options.get("last_np_ch_id", 0))
+            channel_id = options.get("last_np_ch_id", None)
+            self._last_np_ch_id = channel_id if isinstance(channel_id, int) else 0
 
             guild_prefix = options.get("command_prefix", None)
-            if guild_prefix:
+            if guild_prefix and isinstance(guild_prefix, str):
                 self._command_prefix = guild_prefix
                 log.info(
                     "Guild %(id)s/%(name)s has custom command prefix: %(prefix)s",
@@ -297,7 +315,7 @@ class GuildSpecificData:
                 )
 
             guild_playlist = options.get("auto_playlist", None)
-            if guild_playlist:
+            if guild_playlist and isinstance(guild_playlist, str):
                 self.autoplaylist = self._bot.playlist_mgr.get_playlist(guild_playlist)
                 await self.autoplaylist.load()
 
@@ -312,7 +330,12 @@ class GuildSpecificData:
             )
             return
 
-        opt_file = self._bot_config.data_path.joinpath(
+        # saving now would replace the saved options with empty ones.
+        if not self._is_file_loaded:
+            log.warning("Options are not saved, because the file was never loaded.")
+            return
+
+        opt_file = self._bot.config.data_path.joinpath(
             str(self._guild_id), DATA_GUILD_FILE_OPTIONS
         )
 
@@ -330,8 +353,7 @@ class GuildSpecificData:
 
         async with self._file_lock:
             try:
-                with open(opt_file, "w", encoding="utf8") as fh:
-                    fh.write(json.dumps(opt_dict))
+                write_file(opt_file, json.dumps(opt_dict))
             except OSError:
                 log.exception("Could not save guild specific data due to OS Error.")
             except (TypeError, ValueError):
@@ -341,16 +363,15 @@ class GuildSpecificData:
 
 
 class SkipState:
-    __slots__ = ["skippers", "skip_msgs"]
+    __slots__ = ["skippers"]
 
     def __init__(self) -> None:
         """
         Manage voters and their ballots for fair MusicBot track skipping.
-        This creates a set of discord.Message and a set of member IDs to
-        enable counting votes for skipping a song.
+        This creates a set of member IDs to enable counting votes for
+        skipping a song.
         """
         self.skippers: Set[int] = set()
-        self.skip_msgs: Set[discord.Message] = set()
 
     @property
     def skip_count(self) -> int:
@@ -361,17 +382,15 @@ class SkipState:
 
     def reset(self) -> None:
         """
-        Clear the vote counting sets.
+        Clear the vote counting set.
         """
         self.skippers.clear()
-        self.skip_msgs.clear()
 
-    def add_skipper(self, skipper_id: int, msg: "discord.Message") -> int:
+    def add_skipper(self, skipper_id: int) -> int:
         """
-        Add a message and the author's ID to the skip vote.
+        Add the author's ID to the skip vote.
         """
         self.skippers.add(skipper_id)
-        self.skip_msgs.add(msg)
         return self.skip_count
 
 
@@ -422,6 +441,8 @@ class MusicBotResponse(discord.Embed):
         self.force_embed = force_embed
         self.delete_after = delete_after
         self.files = files if files is not None else []
+        # a mention inside of an embed does not notify the member.
+        self.mention = ""
 
         super().__init__(
             title=title,

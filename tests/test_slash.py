@@ -1,0 +1,683 @@
+"""Slash commands and buttons."""
+
+import asyncio
+import unittest
+from typing import Any, Dict, List
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import discord
+from discord import AppCommandOptionType as OptionType, app_commands
+
+from musicbot import exceptions
+from musicbot.constructs import Response
+from musicbot.slash import PREFIX_NAMES
+from musicbot.slash.playback_options import SearchView
+from musicbot.slash.queue import QueueView
+from musicbot.slash.responses import invoke_response, report_error
+from musicbot.slash.utility import NowPlayingView
+
+from .helpers import (
+    BotTestCase,
+    FakeTyping,
+    make_entry,
+    make_info,
+    make_interaction,
+    make_member,
+)
+
+
+class SlashSmokeTest(BotTestCase):
+    """Runs every slash command once."""
+
+    def make_args(self, command: Any) -> Dict[str, Any]:
+        """Make up a value for every option of the command."""
+        values = {
+            OptionType.string: "https://example.com/song",
+            OptionType.integer: 1,
+            OptionType.number: 1.5,
+            OptionType.boolean: False,
+            OptionType.user: self.user,
+            OptionType.channel: MagicMock(spec=discord.TextChannel, id=5),
+        }
+        args = {}
+        for param in command.parameters:
+            args[param.name] = param.choices[0] if param.choices else values[param.type]
+        return args
+
+    def fake_outside_world(self) -> None:
+        """Replace everything that would use the network."""
+
+        async def extract_info(subject: str, **_kwargs: Any) -> Any:
+            if subject.startswith("ytsearch"):
+                return make_info("results", entries=[make_info("A").data])
+            return make_info("A")
+
+        bot: Any = self.bot
+        bot.downloader.extract_info = AsyncMock(side_effect=extract_info)
+        bot.get_voice_client = AsyncMock()
+        bot.disconnect_voice_client = AsyncMock()
+        bot.disconnect_all_voice_clients = AsyncMock()
+        bot.session = MagicMock()
+        bot.session.get.return_value.__aenter__.return_value = AsyncMock(status=200)
+        bot._connection.user = MagicMock(spec=discord.ClientUser, id=99)
+
+    async def test_every_command(self) -> None:
+        commands = list(self.bot.tree.walk_commands())
+        commands += self.bot.tree.get_commands(type=discord.AppCommandType.message)
+        self.assertGreater(len(commands), 40)
+
+        for command in commands:
+            if isinstance(command, app_commands.Group):
+                continue
+            with self.subTest(command=command.qualified_name):
+                self.fake_outside_world()
+                self.make_player("A", "B", "C")
+                names = command.qualified_name.split(" ")
+                data: Dict[str, Any] = {"name": names[0]}
+                if len(names) > 1:
+                    data["options"] = [{"name": names[1], "type": 1}]
+
+                if isinstance(command, app_commands.ContextMenu):
+                    data["name"] = command.name
+                    message = MagicMock(content="see https://example.com/song")
+                    args: Dict[str, Any] = {"message": message}
+                else:
+                    args = self.make_args(command)
+
+                inter = make_interaction(self.bot, self.owner, self.guild, data)
+                self.assertTrue(await self.bot.tree.interaction_check(inter))
+                try:
+                    with patch("asyncio.create_subprocess_exec", side_effect=OSError):
+                        await command.callback(inter, **args)
+                    self.assertTrue(inter.sent, "the user got no answer")
+                except (exceptions.MusicbotException, exceptions.Signal):
+                    pass  # these are shown to the user, or close the bot.
+
+
+class SummonTest(BotTestCase):
+    async def test_answers_before_joining(self) -> None:
+        inter = make_interaction(self.bot, self.user, self.guild, {"name": "summon"})
+        done: List[bool] = []
+
+        async def cmd_summon(**_kwargs: Any) -> None:
+            done.append(inter.response.is_done())
+
+        self.bot.cmd_summon = cmd_summon  # type: ignore
+        await self.bot.tree.get_command("summon").callback(inter)
+        self.assertEqual(done, [True])
+
+    async def test_only_songs_bring_the_bot_to_the_channel(self) -> None:
+        bot: Any = self.bot
+        url = "https://example.com/a"
+        done: List[bool] = []
+        for name, args, joins in (
+            ("play", {"query": url}, True),
+            ("stream", {"url": url}, True),
+            ("search", {"query": "a"}, True),
+            ("stop", {}, False),
+            ("volume", {}, False),
+            ("shufflequeue", {}, False),
+        ):
+            inter = make_interaction(bot, self.owner, self.guild, {"name": name})
+
+            async def get_voice_client(_channel: Any, inter: Any = inter) -> None:
+                done.append(inter.response.is_done())
+                raise exceptions.CommandError("could not connect")
+
+            done.clear()
+            bot.get_voice_client = get_voice_client
+            with self.assertRaises(exceptions.CommandError):
+                await bot.tree.get_command(name).callback(inter, **args)
+            # joining is slow, so the answer to Discord comes first.
+            self.assertEqual(done, [True] * joins, name)
+
+
+class QueueCommandTest(BotTestCase):
+    async def run_command(self, name: str, user: Any, **args: Any) -> str:
+        inter = make_interaction(self.bot, user, self.guild, {"name": name})
+        await self.bot.tree.get_command(name).callback(inter, **args)
+        return str(inter.sent[-1])
+
+    async def test_move_and_remove(self) -> None:
+        player = self.make_player("A", "B", "C", "D")
+        await self.run_command("move", self.user, from_position=3, to_position=1)
+        self.assertEqual(self.queue_of(player), ["D", "B", "C"])
+        await self.run_command("removequeue", self.user, position=2)
+        self.assertEqual(self.queue_of(player), ["D", "C"])
+        await self.run_command("promote", self.user)
+        self.assertEqual(self.queue_of(player), ["C", "D"])
+        await self.run_command("shufflequeue", self.user)
+        save: Any = self.bot.serialize_queue
+        self.assertEqual(save.await_count, 4)
+
+    async def test_block_and_unblock_a_user(self) -> None:
+        """Blocking the owner is refused, and names in the file can be removed."""
+        users = self.bot.config.user_blocklist
+        group: Any = self.bot.tree.get_command("blockuser")
+        inter = make_interaction(self.bot, self.owner, self.guild, {})
+        with self.assertRaises(exceptions.CommandError):
+            await group.get_command("add").callback(inter, user=self.owner)
+        self.assertFalse(users.is_blocked(self.owner))
+
+        await group.get_command("add").callback(inter, user=self.user)
+        self.assertTrue(users.is_blocked(self.user))
+        users.append_items([self.user.name])
+        await group.get_command("remove").callback(inter, user=self.user)
+        self.assertFalse(users.is_blocked(self.user))
+
+    async def test_auto_playlist_refuses_a_bad_link(self) -> None:
+        """It must not add the current song in place of the bad link."""
+        self.make_player("A")
+        apl = self.bot.server_data[self.guild.id].autoplaylist
+        before = list(apl)
+        group: Any = self.bot.tree.get_command("autoplaylist")
+        inter = make_interaction(self.bot, self.owner, self.guild, {})
+        with self.assertRaises(exceptions.CommandError):
+            await group.get_command("add").callback(inter, url="not a link")
+        self.assertEqual(list(apl), before)
+
+    async def test_play_commands_resume_a_paused_player(self) -> None:
+        self.bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
+        for name in ("play", "playnext", "shuffleplay"):
+            for option in (True, False):
+                self.bot.config.auto_unpause_on_play = option
+                player = self.make_player("A")
+                player.pause()
+                await self.run_command(name, self.user, query="https://example.com/B")
+                self.assertEqual(self.queue_of(player), ["B"], name)
+                self.assertEqual(player.is_playing, option, name)
+
+    async def test_playlist_is_saved_if_its_last_song_is_skipped(self) -> None:
+        info = make_info("list", _type="playlist", extractor="youtube:tab")
+        info["entries"] = [make_info(t).data for t in ("A", "B", "[private video]")]
+        self.bot.downloader.extract_info = AsyncMock(return_value=info)
+        player = self.make_player("now")
+        await self.run_command("play", self.owner, query="https://example.com/list")
+        self.assertEqual(self.queue_of(player), ["A", "B"])
+        save: Any = self.bot.serialize_queue
+        save.assert_awaited_once()
+
+    async def test_play_starts_a_stopped_queue(self) -> None:
+        self.bot.downloader.extract_info = AsyncMock(return_value=make_info("new"))
+        for waiting in ([], ["old"]):
+            player = self.make_player()
+            player.playlist.entries.extend(make_entry(t, self.user) for t in waiting)
+            with patch.object(player, "play") as play:
+                await self.run_command("play", self.user, query="https://example.com/x")
+            play.assert_called_once()
+            self.assertEqual(self.queue_of(player), [*waiting, "new"])
+
+    async def test_playnow_puts_the_whole_song_back(self) -> None:
+        self.bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
+        self.bot.config.auto_unpause_on_play = False
+        for paused in (False, True):
+            player = self.make_player("A")
+            song: Any = player.current_entry
+            song.set_start_time(42)
+            if paused:
+                player.pause()
+            with patch.object(player, "play"):
+                await self.run_command(
+                    "playnow", self.owner, query="https://example.com/B"
+                )
+            self.assertEqual(self.queue_of(player), ["B", "A"])
+            self.assertEqual(song.start_time, 0)
+            self.assertTrue(player.is_stopped)
+
+    async def test_search_stops_at_the_song_limit(self) -> None:
+        player = self.make_player("A", "B", "C")
+        permissions = self.bot.permissions.for_user(self.user)
+        permissions.max_songs = 2
+        text = "You have reached your playlist item limit"
+        with self.assertRaisesRegex(exceptions.PermissionsError, text):
+            await self.run_command("search", self.user, query="song")
+        with self.assertRaisesRegex(exceptions.PermissionsError, text):
+            await self.bot.cmd_search(
+                None,
+                MagicMock(),
+                player,
+                MagicMock(),
+                self.guild,
+                self.user,
+                permissions,
+                ["song"],
+            )
+
+    async def test_search_limit_applies_to_the_default(self) -> None:
+        self.bot.config.defaultsearchresults = 50
+        permissions = self.bot.permissions.for_user(self.user)
+        permissions.max_search_items = 5
+        extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
+        for words, query in ((["song"], "search5:song"), (["0", "a"], "search1:a")):
+            await self.bot.cmd_search(
+                None,
+                MagicMock(),
+                self.make_player(),
+                AsyncMock(),
+                self.guild,
+                self.user,
+                permissions,
+                words,
+            )
+            self.assertIn(query, extract_info.await_args.args[0])
+
+    async def test_search_service(self) -> None:
+        self.make_player()
+        self.bot.config.default_search_service = "scsearch"
+        extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
+        with self.assertRaisesRegex(exceptions.CommandError, "No results"):
+            await self.run_command("search", self.user, query="song")
+        self.assertEqual(extract_info.await_args.args[0], "scsearch3:song")
+
+    async def test_search_for_a_special_digit(self) -> None:
+        """int() can't read it, so it is a part of the search."""
+        extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
+        await self.bot.cmd_search(
+            None,
+            MagicMock(),
+            self.make_player(),
+            AsyncMock(),
+            self.guild,
+            self.user,
+            self.bot.permissions.for_user(self.user),
+            ["²"],
+        )
+        self.assertTrue(extract_info.await_args.args[0].endswith(":²"))
+
+    async def test_song_length_limit(self) -> None:
+        player = self.make_player("A")
+        self.bot.permissions.for_user(self.user).max_song_length = 210
+        for seconds, allowed in ((200, True), (300, False), (24 * 3600 + 60, False)):
+            song = make_info(str(seconds), duration=seconds)
+            self.bot.downloader.extract_info = AsyncMock(return_value=song)
+            try:
+                await self.run_command("play", self.user, query=song.url)
+            except exceptions.PermissionsError:
+                pass
+            self.assertEqual(str(seconds) in self.queue_of(player), allowed)
+
+    async def test_stream_checks_the_extractor(self) -> None:
+        player = self.make_player("A")
+        self.bot.permissions.for_user(self.user).extractors = {"youtube"}
+        for extractor, allowed in (("youtube", True), ("twitch", False), ("", False)):
+            info = make_info(extractor or "none", extractor=extractor)
+            self.bot.downloader.extract_info = AsyncMock(return_value=info)
+            try:
+                await self.run_command("stream", self.user, url=info.url)
+            except exceptions.PermissionsError:
+                pass
+            self.assertEqual(info.title in self.queue_of(player), allowed)
+
+    async def test_skip_needs_the_same_votes_as_the_button(self) -> None:
+        player = self.make_player("A", "B")
+        player.repeatsong = True
+        group = self.bot.permissions.for_user(self.user)
+        with self.assertRaises(exceptions.PermissionsError):
+            await self.run_command("skip", self.user)
+        self.assertFalse(player.skip_state.skippers, "no vote without permission")
+        group.skip_looped = True
+        self.bot.config.skips_required = 3
+        self.bot.config.skip_ratio_required = 0.5
+        player.voice_client.channel.members = [make_member(n) for n in range(2, 7)]
+        # half of 5 people is rounded up to 3 votes.
+        for voter in player.voice_client.channel.members[:3]:
+            self.assertEqual(player.current_entry.title, "A")
+            self.assertTrue(player.repeatsong)
+            voter.voice.channel = self.user.voice.channel
+            await self.run_command("skip", voter)
+        self.assertIsNone(player.current_entry)
+
+
+class MessageMenuTest(BotTestCase):
+    async def test_link_with_brackets_or_markdown(self) -> None:
+        link = "https://example.com/list?id=a_b*c"
+        menu: Any = self.bot.tree.get_command(
+            "Add to Queue", type=discord.AppCommandType.message
+        )
+        for text in (
+            f"listen to {link}.",
+            f"<{link}>",
+            f"[song]({link})",
+            f"[song](<{link}>), good",
+            f"**{link}**",
+            f"||{link}||",
+        ):
+            with patch("musicbot.slash.context.SlashContext.play") as play:
+                message = MagicMock(content=text)
+                inter = make_interaction(self.bot, self.user, self.guild, {})
+                await menu.callback(inter, message)
+            self.assertEqual(play.call_args.args, (link,), text)
+
+
+class PermissionTest(BotTestCase):
+    async def check(self, name: str, user: Any, **data: Any) -> bool:
+        inter = make_interaction(self.bot, user, self.guild, {"name": name, **data})
+        allowed = await self.bot.tree.interaction_check(inter)
+        self.assertEqual(allowed, not inter.sent, "must answer when it is denied")
+        return allowed
+
+    def test_every_command_has_a_prefix_name(self) -> None:
+        commands = self.bot.tree.get_commands()
+        commands += self.bot.tree.get_commands(type=discord.AppCommandType.message)
+        for command in commands:
+            name = PREFIX_NAMES.get(command.name, command.name)
+            self.assertTrue(hasattr(self.bot, f"cmd_{name}"), command.name)
+
+    async def test_example_permissions(self) -> None:
+        self.assertTrue(await self.check("play", self.user))
+        for name in ("shutdown", "restart", "setnick", "blockuser", "setname"):
+            self.assertFalse(await self.check(name, self.user), name)
+            self.assertTrue(await self.check(name, self.owner), name)
+        group = self.bot.permissions.for_user(self.user)
+        for sub in ("add", "remove", "clear", "set", "Clear"):
+            self.assertFalse(group.can_use_command("autoplaylist", sub), sub)
+        self.assertTrue(group.can_use_command("autoplaylist", "show"))
+
+    async def test_advanced_command_lists(self) -> None:
+        group = self.bot.permissions.for_user(self.user)
+        group.advanced_commandlists = True
+        # there is no whitelist, so everything but the blacklist is allowed.
+        self.assertFalse(await self.check("shutdown", self.user))
+        self.assertFalse(group.can_use_command("autoplaylist", "add"))
+        self.assertTrue(await self.check("play", self.user))
+        group.command_whitelist = {"autoplaylist", "language_show"}
+        group.command_blacklist = {"autoplaylist_add", "language"}
+        self.assertFalse(await self.check("play", self.user))
+        self.assertFalse(group.can_use_command("autoplaylist", "add"))
+        self.assertTrue(group.can_use_command("autoplaylist", "show"))
+        self.assertTrue(group.can_use_command("language", "show"))
+        self.assertFalse(group.can_use_command("language", "set"))
+
+    async def test_renamed_and_sub_commands(self) -> None:
+        group = self.bot.permissions.for_user(self.user)
+        group.command_blacklist = {"play", "clear", "language_set"}
+        self.assertFalse(await self.check("Add to Queue", self.user))
+        self.assertFalse(await self.check("clearqueue", self.user))
+        self.assertTrue(await self.check("nowplaying", self.user))
+        group.command_blacklist.add("nowplaying")
+        self.assertFalse(await self.check("nowplaying", self.user))
+        sub = {"name": "set", "type": 1}
+        self.assertFalse(await self.check("language", self.user, options=[sub]))
+        sub = {"name": "show", "type": 1}
+        self.assertTrue(await self.check("language", self.user, options=[sub]))
+
+    async def test_blocked_user(self) -> None:
+        self.bot.config.user_blocklist.items.add(str(self.user.id))
+        self.assertFalse(await self.check("play", self.user))
+        self.bot.config.user_blocklist_enabled = False
+        self.assertTrue(await self.check("play", self.user))
+
+    async def test_bound_channels(self) -> None:
+        self.bot.config.bound_channels = {77}
+        self.bot.config.unbound_servers = False
+        self.assertFalse(await self.check("play", self.user))
+        self.bot.config.unbound_servers = True
+        self.assertTrue(await self.check("play", self.user))
+        self.guild.channels = [MagicMock(id=77)]
+        self.assertFalse(await self.check("play", self.user))
+        self.bot.config.bound_channels = {5}
+        self.assertTrue(await self.check("play", self.user))
+
+
+class LanguageTest(BotTestCase):
+    async def test_answers_use_the_language_of_the_server(self) -> None:
+        def translate(text: str, ssd: Any) -> str:
+            self.assertIs(ssd, self.bot.server_data[self.guild.id])
+            return f"translated: {text}"
+
+        player = self.make_player("A", "B")
+        with patch.dict("builtins.__dict__", _D=translate):
+            for name, args, expected in (
+                ("volume", {"level": 500}, "translated: Unreasonable volume"),
+                ("shufflequeue", {}, "translated: The queue has been shuffled."),
+            ):
+                inter = make_interaction(self.bot, self.user, self.guild, {})
+                try:
+                    await self.bot.tree.get_command(name).callback(inter, **args)
+                except exceptions.MusicbotException as error:
+                    await report_error(inter, error)
+                self.assertIn(expected, inter.sent[0])
+        self.assertEqual(self.queue_of(player), ["B"])
+
+
+class DeleteAnswerTest(BotTestCase):
+    async def test_answers_are_deleted_only_if_allowed(self) -> None:
+        config = self.bot.config
+        config.delete_delay_short = 0.01
+        for allowed in (True, False):
+            config.delete_messages = allowed
+            for delay, deleted in ((0.01, True), (None, True), (0, False)):
+                inter = make_interaction(self.bot, self.user, self.guild, {})
+                answer = inter.original_response.return_value = AsyncMock()
+                await invoke_response(inter, Response("text", delete_after=delay))
+                await asyncio.sleep(0.03)
+                self.assertEqual(answer.delete.await_count, allowed and deleted)
+
+
+class ViewTest(BotTestCase):
+    async def test_search_view_stops_after_a_pick(self) -> None:
+        """Otherwise its timeout puts the menu back after a minute."""
+        view = SearchView(
+            self.bot,
+            self.make_player("A"),
+            [make_info("B")],
+            MagicMock(),
+            self.guild,
+            self.user,
+            self.bot.permissions.for_user(self.user),
+        )
+        bot: Any = self.bot
+        bot._cmd_play = AsyncMock(side_effect=exceptions.CommandError("too long"))
+        inter = make_interaction(self.bot, self.user, self.guild, {"values": ["0"]})
+        inter.message = AsyncMock(spec=discord.Message)
+        await view._scheduled_task(view.result_select, inter)
+        self.assertEqual(inter.sent, ["too long"])
+        self.assertFalse(view.is_finished(), "another song can be picked")
+
+        bot._cmd_play = AsyncMock()
+        await view._scheduled_task(view.result_select, inter)
+        bot._cmd_play.assert_awaited_once()
+        self.assertTrue(view.is_finished())
+
+    async def test_search_resumes_a_paused_player(self) -> None:
+        bot: Any = self.bot
+        bot._cmd_play = AsyncMock()
+        permissions = bot.permissions.for_user(self.user)
+        for bot.config.auto_unpause_on_play in (True, False):
+            player = self.make_player("A")
+            player.pause()
+            view = SearchView(
+                bot,
+                player,
+                [make_info("B")],
+                AsyncMock(),
+                self.guild,
+                self.user,
+                permissions,
+            )
+            inter = make_interaction(bot, self.user, self.guild, {"values": ["0"]})
+            inter.message = AsyncMock(spec=discord.Message)
+            await view._scheduled_task(view.result_select, inter)
+            bot._cmd_play.assert_awaited()
+            self.assertEqual(player.is_playing, bot.config.auto_unpause_on_play)
+
+    async def test_songs_go_to_the_player_that_is_used_now(self) -> None:
+        """The bot can leave or reconnect before a user picks a song."""
+        bot: Any = self.bot
+        bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
+        old = self.make_player("A")
+        args = (self.guild, self.user, self.bot.permissions.for_user(self.user))
+        view = SearchView(bot, old, [make_info("B")], AsyncMock(), *args)
+        inter = make_interaction(self.bot, self.user, self.guild, {"values": ["0"]})
+        inter.message = AsyncMock(spec=discord.Message)
+
+        bot.players.clear()
+        await view._scheduled_task(view.result_select, inter)
+        self.assertIn("I left the voice channel", inter.sent[0])
+
+        new = self.make_player("C")
+        await view._scheduled_task(view.result_select, inter)
+        self.assertEqual((self.queue_of(old), self.queue_of(new)), ([], ["B"]))
+
+        # it can also leave while the song is looked up.
+        async def leave(*_args: Any, **_kwargs: Any) -> Any:
+            bot.players.clear()
+            return make_info("B")
+
+        bot.downloader.extract_info = leave
+        channel = AsyncMock(guild=self.guild)
+        channel.typing = MagicMock(return_value=FakeTyping())
+        url = "https://example.com/B"
+        for command in (
+            bot._cmd_play(None, new, channel, *args, [], url, head=False),
+            bot.cmd_stream(None, new, channel, *args[1:], None, url),
+        ):
+            bot.players[self.guild.id] = new
+            with self.assertRaises(exceptions.CommandError):
+                await command
+        self.assertEqual(self.queue_of(new), ["B"])
+
+    async def test_channel_where_the_bot_can_not_write(self) -> None:
+        """Slash commands work there, but messages and typing do not."""
+        bot: Any = self.bot
+        bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
+        refuse = AsyncMock(
+            side_effect=discord.Forbidden(MagicMock(status=403), "missing access")
+        )
+        player = self.make_player("A")
+        inter = make_interaction(self.bot, self.user, self.guild, {"values": ["0"]})
+        inter.channel.typing = refuse
+        inter.message = AsyncMock(spec=discord.Message, edit=refuse)
+        args = (self.guild, self.user, self.bot.permissions.for_user(self.user))
+
+        for name in ("play", "stream"):
+            command = self.bot.tree.get_command(name)
+            await command.callback(inter, "https://example.com/B")
+        view = SearchView(bot, player, [make_info("B")], inter.channel, *args)
+        await view._scheduled_task(view.result_select, inter)
+        self.assertTrue(view.is_finished())
+        self.assertEqual(self.queue_of(player), ["B", "B", "B"])
+
+    async def test_queue_view_follows_a_shorter_queue(self) -> None:
+        self.bot.config.queue_length = 1
+        player = self.make_player("now", "A", "B", "C", "D")
+        view = QueueView(self.bot, player, page=2, pages_total=4)
+        for _ in range(2):
+            player.playlist.entries.pop()
+        inter = make_interaction(self.bot, self.user, self.guild, {})
+        await view._scheduled_task(view.next_btn, inter)
+        self.assertIn("**B**", inter.sent[0])
+        self.assertIn("Page 2/2", inter.sent[0])
+
+    async def test_queue_view_uses_the_current_player(self) -> None:
+        """A reconnect makes a new player with the same songs."""
+        old_player = self.make_player("now", "A")
+        view = QueueView(self.bot, old_player, page=0, pages_total=1)
+        old_player.kill()
+        self.make_player("now", "A")
+        inter = make_interaction(self.bot, self.user, self.guild, {})
+        await view._scheduled_task(view.next_btn, inter)
+        self.assertIn("**A**", inter.sent[0])
+
+    async def test_only_the_last_now_playing_view_is_kept(self) -> None:
+        player = self.make_player("A")
+        old = await NowPlayingView.replace_last(self.bot, player)
+        old.message = AsyncMock(spec=discord.Message)
+        new = await NowPlayingView.replace_last(self.bot, player)
+        self.assertTrue(old.is_finished())
+        old.message.edit.assert_awaited_once_with(view=None)
+        self.assertFalse(new.is_finished())
+
+    async def test_now_playing_message_can_be_changed_later(self) -> None:
+        """Discord refuses to change an answer after 15 minutes."""
+        self.make_player("A")
+        data = self.bot.server_data[self.guild.id]
+        error = discord.Forbidden(MagicMock(status=403), "missing access")
+        answer = AsyncMock(spec=discord.InteractionMessage)
+        message = AsyncMock(spec=discord.Message)
+        for result, expected in ((message, message), (error, answer)):
+            answer.fetch.side_effect = [result]
+            inter = make_interaction(self.bot, self.user, self.guild, {})
+            inter.original_response.return_value = answer
+            await self.bot.tree.get_command("nowplaying").callback(inter)
+            self.assertIs(data.last_np_msg, expected)
+            self.assertIs(data.last_np_view.message, expected)
+
+    async def test_repeat_button_shows_the_state(self) -> None:
+        player = self.make_player("A")
+        for player.repeatsong in (True, False):
+            label = str(NowPlayingView(self.bot, player).repeat_btn.label)
+            self.assertEqual("(on)" in label, player.repeatsong)
+
+
+class ButtonTest(BotTestCase):
+    async def press(self, view: Any, button: Any, user: Any) -> Any:
+        inter = make_interaction(self.bot, user, self.guild, {})
+        await view._scheduled_task(button, inter)
+        return inter
+
+    async def test_skip_button_counts_votes(self) -> None:
+        player = self.make_player("A", "B")
+        self.bot.config.skips_required = 2
+        self.bot.config.skip_ratio_required = 1.0
+        view = NowPlayingView(self.bot, player)
+        await self.press(view, view.skip_btn, self.user)
+        self.assertEqual(player.current_entry.title, "A")
+        await self.press(view, view.skip_btn, self.owner)
+        self.assertIsNone(player.current_entry)
+
+    async def test_repeat_button_replaces_queue_repeat(self) -> None:
+        player = self.make_player("A", "B")
+        player.loopqueue = True
+        view = NowPlayingView(self.bot, player)
+        for repeats in (True, False):
+            await self.press(view, view.repeat_btn, self.user)
+            self.assertEqual((player.repeatsong, player.loopqueue), (repeats, False))
+
+    async def test_buttons_use_the_current_player(self) -> None:
+        """A reconnect makes a new player and goes on with the same song."""
+        old_player = self.make_player("A")
+        view = NowPlayingView(self.bot, old_player)
+        old_player.kill()
+        player = self.make_player("A")
+        await self.press(view, view.pause_resume_btn, self.user)
+        self.assertTrue(player.is_paused)
+        group = self.bot.permissions.for_user(self.user)
+        group.command_blacklist = {"resume"}
+        await self.press(view, view.pause_resume_btn, self.user)
+        self.assertTrue(player.is_paused)
+        group.command_blacklist = set()
+        await self.press(view, view.repeat_btn, self.user)
+        self.assertTrue(player.repeatsong)
+        player.repeatsong = False
+        await self.press(view, view.skip_btn, self.owner)
+        self.assertIsNone(player.current_entry)
+
+    async def test_buttons_do_not_summon_the_bot(self) -> None:
+        view = NowPlayingView(self.bot, self.make_player("A"))
+        self.bot.players.clear()
+        with patch.object(self.bot, "get_player", AsyncMock()) as get_player:
+            for button in (view.pause_resume_btn, view.skip_btn, view.repeat_btn):
+                inter = await self.press(view, button, self.owner)
+                self.assertEqual(inter.sent, ["Nothing is playing right now."])
+        get_player.assert_not_called()
+
+    async def test_buttons_check_permissions(self) -> None:
+        player = self.make_player("A", "B")
+        view = NowPlayingView(self.bot, player)
+        group = self.bot.permissions.for_user(self.user)
+        group.command_blacklist = {"pause", "repeat"}
+        await self.press(view, view.pause_resume_btn, self.user)
+        await self.press(view, view.repeat_btn, self.user)
+        self.assertTrue(player.is_playing)
+        self.assertFalse(player.repeatsong)
+
+        not_in_voice = make_member(3)
+        not_in_voice.voice = None
+        group.command_blacklist = set()
+        await self.press(view, view.pause_resume_btn, not_in_voice)
+        self.assertTrue(player.is_playing)
+
+
+if __name__ == "__main__":
+    unittest.main()

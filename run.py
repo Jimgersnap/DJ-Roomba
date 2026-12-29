@@ -26,7 +26,6 @@ from musicbot.constants import (
     DEFAULT_MEDIA_FILE_DIR,
     DEFAULT_OPTIONS_FILE,
     EXAMPLE_OPTIONS_FILE,
-    EXAMPLE_PERMS_FILE,
     MAXIMUM_LOGS_LIMIT,
 )
 from musicbot.constants import VERSION as BOTVERSION
@@ -45,6 +44,7 @@ from musicbot.logs import (
     setup_loggers,
     shutdown_loggers,
 )
+from update import check_bot_updates
 
 # protect dependency import from stopping the launcher
 try:
@@ -60,6 +60,7 @@ I18n()
 parse_write_base_arg()
 musicbot.logs.install_logger()
 log = logging.getLogger("musicbot.launcher")
+START_DIR = os.getcwd()
 
 
 class GIT:
@@ -117,35 +118,20 @@ class GIT:
             return ""
 
     @classmethod
-    def check_updates(cls) -> Tuple[str, str]:
+    def check_updates(cls) -> Optional[Tuple[str, str]]:
         """
-        Runs `git fetch --dry-run` and extracts the commit IDs.
-        If the command fails or no commit IDs are found, this
-        will return empty strings rather than raise errors.
+        Checks with git for updates and returns the current and the new commit ID.
+        Returns empty strings if there is no update, or None if the check failed.
         """
+        git_bin = shutil.which("git")
         branch = cls.show_branch()
-        if not branch:
-            return ("", "")
-
+        if not git_bin or not branch:
+            return None
         try:
-            commit_at = ""
-            commit_to = ""
-            git_bin = shutil.which("git")
-            if not git_bin:
-                return ("", "")
-
-            gitbytes = subprocess.check_output([git_bin, "fetch", "--dry-run"])
-            lines = gitbytes.decode("utf8").split("\n")
-            for line in lines:
-                parts = line.split()
-                if branch in parts:
-                    commits = line.strip().split(" ", maxsplit=1)[0]
-                    commit_at, commit_to = commits.split("..")
-                    break
-
-            return (commit_at, commit_to)
-        except (OSError, ValueError, subprocess.CalledProcessError):
-            return ("", "")
+            return check_bot_updates(git_bin, branch) or ("", "")
+        except RuntimeError as e:
+            log.warning("%s", e)
+            return None
 
     @classmethod
     def run_upgrade_pull(cls) -> None:
@@ -246,10 +232,10 @@ class PIP:
             return False
 
     @classmethod
-    def check_updates(cls) -> List[Dict[str, Any]]:
+    def check_updates(cls) -> Optional[List[Dict[str, Any]]]:
         """
         Runs `pip install -U -r ./requirements.txt --quiet --dry-run --report -`
-        and returns the number of packages that could be updated.
+        and returns the packages that could be updated, or None if it failed.
         """
         updata = cls.run_install(
             "-U -r ./requirements.txt --quiet --dry-run --report -",
@@ -259,13 +245,12 @@ class PIP:
             if isinstance(updata, bytes):
                 pip_data = json.loads(updata.decode(errors="ignore"))
                 ilist = pip_data.get("install", [])
-                if not isinstance(ilist, list):
-                    return []
-                return ilist
+                if isinstance(ilist, list):
+                    return ilist
         except json.JSONDecodeError:
             log.warning("Could not decode pip update report JSON.")
 
-        return []
+        return None
 
     @classmethod
     def run_upgrade_requirements(
@@ -340,7 +325,10 @@ class PIP:
 
 def bugger_off(msg: str = _L("Press enter to continue . . ."), code: int = 1) -> None:
     """Make the console wait for the user to press enter/return."""
-    input(msg)
+    try:
+        input(msg)
+    except EOFError:
+        print()  # a background service has no keyboard.
     sys.exit(code)
 
 
@@ -353,7 +341,7 @@ def sanity_checks(args: argparse.Namespace) -> None:
     """
     log.info("Starting sanity checks")
     """Required Checks"""
-    # Make sure we're on Python 3.10+
+    # Make sure we're on Python 3.11+
     req_ensure_py3()
 
     # Make sure we're in a writable env
@@ -369,7 +357,8 @@ def sanity_checks(args: argparse.Namespace) -> None:
         return
 
     # Check disk usage
-    opt_check_disk_space()
+    if not args.no_disk_check:
+        opt_check_disk_space()
 
     # Display an update check, if enabled.
     if not args.no_update_check:
@@ -382,66 +371,14 @@ def sanity_checks(args: argparse.Namespace) -> None:
 
 def req_ensure_py3() -> None:
     """
-    Verify the current running version of Python and attempt to find a
-    suitable minimum version in the system if the running version is too old.
+    Verify the current running version of Python is not too old.
     """
-    log.info("Checking for Python 3.10+")
+    log.info("Checking for Python 3.11+")
 
-    if sys.version_info < (3, 10):
-        log.warning(
-            "Python 3.10+ is required. This version is %s", sys.version.split()[0]
-        )
-        log.warning("Attempting to locate Python 3.10...")
-        # Should we look for other versions than min-ver?
-
-        pycom = None
-
-        if sys.platform.startswith("win"):
-            pycom = shutil.which("py.exe")
-            if not pycom:
-                log.warning("Could not locate py.exe")
-
-            try:
-                subprocess.check_output([pycom, "-3.10", '-c "exit()"'])
-                pycom = f"{pycom} -3.10"
-            except (
-                OSError,
-                PermissionError,
-                FileNotFoundError,
-                subprocess.CalledProcessError,
-            ):
-                log.warning("Could not execute `py.exe -3.10` ")
-                pycom = None
-
-            if pycom:
-                log.info("Python 3 found.  Launching bot...")
-                os.system(f"start cmd /k {pycom} run.py")
-                sys.exit(0)
-
-        else:
-            log.info('Trying "python3.10"')
-            pycom = shutil.which("python3.10")
-            if not pycom:
-                log.warning("Could not locate python3.10 on path.")
-            else:
-                try:
-                    subprocess.check_output([pycom, '-c "exit()"'])
-                except (
-                    OSError,
-                    PermissionError,
-                    FileNotFoundError,
-                    subprocess.CalledProcessError,
-                ):
-                    pycom = None
-
-            if pycom:
-                log.info(
-                    "\nPython 3.10 found.  Re-launching bot using: %s run.py\n", pycom
-                )
-                os.execlp(pycom, pycom, "run.py")
-
+    if sys.version_info < (3, 11):
         log.critical(
-            "Could not find Python 3.10 or higher.  Please run the bot using Python version 3.10 to 3.13"
+            "Python 3.11 or higher is required. This version is %s",
+            sys.version.split()[0],
         )
         bugger_off()
 
@@ -484,7 +421,7 @@ def req_ensure_env() -> None:
         log.critical(
             "DJ-Roomba was not installed using Git.\n"
             "Check the documentation for install guides:\n"
-            "  https://just-some-bots.github.io/MusicBot/"
+            "  https://github.com/Jimgersnap/DJ-Roomba#setup"
         )
         bugger_off()
 
@@ -557,7 +494,8 @@ def req_ensure_env() -> None:
         if sys.platform.startswith("win"):
             log.info(
                 "On Windows, you can add a pre-compiled EXE to the DJ-Roomba `bin` folder,\n"
-                "or you can install FFmpeg system-wide using WinGet or by running the install.bat file."
+                "or run the update.bat file to download it there.\n"
+                "You can also install FFmpeg system-wide using WinGet or by running the install.bat file."
             )
         elif sys.platform.startswith("darwin"):
             log.info(
@@ -604,7 +542,7 @@ def req_ensure_env() -> None:
             "DJ-Roomba could not find deno or node executables in your environment.\n"
             "Install deno from:  https://github.com/denoland/deno/\n"
             " -OR-\n"
-            "Install node (version 25 or newer) via your package manager.\n"
+            "Install node (version 22 or newer) via your package manager.\n"
         )
 
 
@@ -613,7 +551,7 @@ def opt_check_disk_space(warnlimit_mb: int = 200) -> None:
     Performs and optional check of system disk storage space to warn the
     user if the bot might gobble that remaining space with downloads later.
     """
-    if shutil.disk_usage(".").free < warnlimit_mb * 1024 * 2:
+    if shutil.disk_usage(".").free < warnlimit_mb * 1024 * 1024:
         log.warning(
             "Less than %sMB of free space remains on this device",
             warnlimit_mb,
@@ -626,9 +564,10 @@ def opt_check_updates() -> None:
     """
     log.info("\nChecking for updates to DJ-Roomba or dependencies...")
     needs_update = False
-    if GIT.works():
+    commits = GIT.check_updates() if GIT.works() else None
+    if commits:
         git_branch = GIT.show_branch()
-        commit_at, commit_to = GIT.check_updates()
+        commit_at, commit_to = commits
         if commit_at and commit_to:
             log.warning(
                 (
@@ -647,8 +586,8 @@ def opt_check_updates() -> None:
             "Could not check for updates using `git` commands.  You should check manually."
         )
 
-    if PIP.works():
-        install_pkgs = PIP.check_updates()
+    install_pkgs = PIP.check_updates() if PIP.works() else None
+    if install_pkgs is not None:
         package_count = len(install_pkgs)
         if package_count:
             pkg_list = _L("The following packages can be updated:\n")
@@ -727,11 +666,11 @@ def parse_cli_args() -> argparse.Namespace:
             )
             + "\n"
             + _L("Available via Github:")
-            + "\n  https://github.com/Just-Some-Bots/MusicBot"
+            + "\n  https://github.com/Jimgersnap/DJ-Roomba"
         ),
         epilog=(
-            _L("For more help and support with this bot, join our discord:")
-            + "\n  https://discord.gg/bots\n\n"
+            _L("For more help and support with this bot, see:")
+            + "\n  https://github.com/Jimgersnap/DJ-Roomba/issues\n\n"
             + _L("This software is provided under the MIT License.")
             + "\n"
             + _L("See the `LICENSE` text file for complete details.")
@@ -819,7 +758,6 @@ def parse_cli_args() -> argparse.Namespace:
     ap.add_argument(
         "--logs-kept",
         dest="keep_n_logs",
-        default=DEFAULT_LOGS_KEPT,
         metavar="NUMBER",
         type=kept_logs_int,
         help=_L(
@@ -842,7 +780,6 @@ def parse_cli_args() -> argparse.Namespace:
     ap.add_argument(
         "--log-rotate-fmt",
         dest="old_log_fmt",
-        default=DEFAULT_LOGS_ROTATE_FORMAT,
         metavar="FORMAT",
         type=str,
         help=_L(
@@ -870,7 +807,7 @@ def parse_cli_args() -> argparse.Namespace:
         "--mk-examples",
         dest="make_examples",
         action="store_true",
-        help="Update or create example config files and then exit. Useful if code is changed or examples are out-of-date for some reason.",
+        help="Update or create the example options file and then exit. Useful if code is changed or the example is out-of-date for some reason.",
     )
 
     ap.add_argument(
@@ -884,17 +821,17 @@ def parse_cli_args() -> argparse.Namespace:
 
     # Show version and exit.
     if args.show_version:
-        print("Just-Some-Bots/MusicBot\n" + _L("Version:  %s") % (BOTVERSION) + "\n")
+        print("DJ-Roomba\n" + _L("Version:  %s") % (BOTVERSION) + "\n")
         sys.exit(0)
 
-    if -1 < args.keep_n_logs <= MAXIMUM_LOGS_LIMIT:
-        set_logging_max_kept_logs(args.keep_n_logs)
+    if args.keep_n_logs is not None:
+        set_logging_max_kept_logs(args.keep_n_logs, override=True)
 
     if args.log_level != logging.NOTSET:
         set_logging_level(args.log_level, override=True)
 
-    if args.old_log_fmt != DEFAULT_LOGS_ROTATE_FORMAT:
-        set_logging_rotate_date_format(args.old_log_fmt)
+    if args.old_log_fmt:
+        set_logging_rotate_date_format(args.old_log_fmt, override=True)
 
     return args
 
@@ -946,6 +883,9 @@ def respawn_bot_process() -> None:
     shutdown_loggers()
     rotate_log_files()
 
+    # the arguments may have paths that start at this folder.
+    os.chdir(START_DIR)
+
     sys.stdout.flush()
     sys.stderr.flush()
     logging.shutdown()
@@ -959,7 +899,9 @@ def respawn_bot_process() -> None:
             exec_args,
             creationflags=subprocess.CREATE_NEW_CONSOLE,  # type: ignore[attr-defined]
         )
-        print(_L("Opened a new DJ-Roomba instance. This terminal can be safely closed!"))
+        print(
+            _L("Opened a new DJ-Roomba instance. This terminal can be safely closed!")
+        )
         sys.exit(0)
     else:
         # On Unix/Linux/Mac this should immediately replace the current program.
@@ -1086,6 +1028,12 @@ def main() -> None:
     # Attempt to set console title.
     set_console_title()
 
+    # Use the folder of run.py, also for the logs, if it has the bot in it.
+    run_py_dir = pathlib.Path(__file__).resolve().parent
+    has_bot = all(run_py_dir.joinpath(d).is_dir() for d in ("musicbot", ".git"))
+    if has_bot:
+        os.chdir(run_py_dir)
+
     # take care of loggers right away
     setup_loggers()
 
@@ -1097,15 +1045,10 @@ def main() -> None:
     log.info("Log opened:  %s", time.ctime())
     log.info("Python version:  %s", sys.version)
 
-    # Check if run.py is in the current working directory.
-    run_py_dir = os.path.dirname(os.path.realpath(__file__))
-    if run_py_dir != os.getcwd():
-        # if not, verify musicbot and .git folders exists and change directory.
-        run_mb_dir = pathlib.Path(run_py_dir).joinpath("musicbot")
-        run_git_dir = pathlib.Path(run_py_dir).joinpath(".git")
-        if run_mb_dir.is_dir() and run_git_dir.is_dir():
+    # Check if run.py was started from another folder.
+    if str(run_py_dir) != START_DIR:
+        if has_bot:
             log.warning("Changing working directory to:  %s", run_py_dir)
-            os.chdir(run_py_dir)
         else:
             log.critical(
                 "Cannot start the bot!  You started `run.py` in the wrong directory"
@@ -1155,11 +1098,10 @@ def main() -> None:
                 use_certifi=use_certifi
             )
 
-            # Update example options / permissions as needed.
+            # Update example options as needed. The example permissions are written by hand.
             if cli_args.make_examples:
-                log.info("Updating example config files...")
+                log.info("Updating example options file...")
                 m.config.register.write_default_ini(write_path(EXAMPLE_OPTIONS_FILE))
-                m.permissions.register.write_default_ini(write_path(EXAMPLE_PERMS_FILE))
                 raise TerminateSignal()
 
             if cli_args.make_docs:
@@ -1213,6 +1155,14 @@ def main() -> None:
                 retries += 1
                 continue
 
+            log.critical(
+                "The certificate of the server was refused:  %s\n"
+                "Make sure the date and time of this computer are correct.",
+                e.verify_message,
+            )
+            exit_signal = TerminateSignal(exit_code=1)
+            break
+
         except SyntaxError:
             if "-modded" in BOTVERSION:
                 log.exception(
@@ -1242,6 +1192,8 @@ def main() -> None:
                     "  or launch without `--no-install-deps` and DJ-Roomba will try to install them for you."
                     # fmt: on
                 )
+                if os.name == "nt":
+                    bugger_off()  # after a restart, the window closes with the bot.
                 break
 
             if not PIP.works():
@@ -1287,8 +1239,8 @@ def main() -> None:
                         "  Or try this manual command:\n"
                         "    %(py_bin)s -m pip install -U -r ./requirements.txt\n"
                         "\n"
-                        "You can also ask for help in DJ-Roomba's support discord:\n"
-                        "  https://discord.gg/bots",
+                        "You can also ask for help here:\n"
+                        "  https://github.com/Jimgersnap/DJ-Roomba/issues",
                         # fmt: on
                         {"py_bin": sys.executable}
                     )
@@ -1302,6 +1254,8 @@ def main() -> None:
                 continue
 
             if tried_requirementstxt and retries >= 1:
+                # a new process may help, but it must not install and restart again.
+                sys.argv.append("--no-install-deps")
                 exit_signal = RestartSignal(RestartCode.RESTART_FULL)
                 retries += 1
                 break
@@ -1335,6 +1289,7 @@ def main() -> None:
 
         except Exception:  # pylint: disable=broad-exception-caught
             log.exception("Error starting bot")
+            exit_signal = TerminateSignal(exit_code=1)
             break
 
         finally:
@@ -1360,8 +1315,9 @@ def main() -> None:
             if exit_signal.get_name() == "RESTART_FULL":
                 respawn_bot_process()
             elif exit_signal.get_name() == "RESTART_UPGRADE_ALL":
-                PIP.run_upgrade_requirements()
+                # pull first, it may change requirements.txt.
                 GIT.run_upgrade_pull()
+                PIP.run_upgrade_requirements()
                 respawn_bot_process()
             elif exit_signal.get_name() == "RESTART_UPGRADE_PIP":
                 PIP.run_upgrade_requirements()

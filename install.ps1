@@ -15,11 +15,14 @@ param (
     # -anybranch  Enables the use of any named branch, if it exists on repo.
     [switch]$anybranch = $false,
     [switch]$auto = $false,
+    # -branch  Uses the given branch name without asking.
     [string]$branch = ""
 )
 # Where to put MusicBot by default.  Updated by repo detection.
 # prolly should be param, but someone who cares about windows can code for it.
-$Install_Dir = (Get-Location).Path + '\MusicBot\'
+$Install_Dir = (Get-Location).Path + '\DJ-Roomba\'
+# PowerShell hides the text of Write-Information by default.
+$InformationPreference = 'Continue'
 
 # --------------------------------------------------Functions----------------------------------------------------------
 
@@ -31,6 +34,9 @@ function AskInput {
         return $defval
     }
     $userInput = Read-Host "$prompt"
+    if ("$userInput".Trim() -eq "") {
+        return $defval
+    }
     return $userInput
 }
 
@@ -64,11 +70,10 @@ function wgInstall {
 "and verify the steps for your OS version are correct."
 ""
 "Please consider contributing corrections or new steps if you find issues with this installer."
-"You may also find installation guides on the wiki or community help on our discord server."
-"Wiki:"
-"    https://just-some-bots.github.io/MusicBot/"
-"Discord:"
-"    https://discord.gg/bots"
+"Setup steps:"
+"    https://github.com/Jimgersnap/DJ-Roomba#setup"
+"Help:"
+"    https://github.com/Jimgersnap/DJ-Roomba/issues"
 ""
 
 $iagree = AskInput "Would you like to continue with the install? [Y/n]" "y"
@@ -155,7 +160,7 @@ Remove-Item "cert.fetch"
 
 # -----------------------------------------------------CONSTANTS-------------------------------------------------------
 
-$MB_RepoURL = "https://github.com/Just-Some-Bots/MusicBot.git"
+$MB_RepoURL = "https://github.com/Jimgersnap/DJ-Roomba.git"
 
 # ----------------------------------------------INSTALLING DEPENDENCIES------------------------------------------------
 $NeedsEnvReload = 0
@@ -248,69 +253,72 @@ if((Test-Path $MB_Reqs_File) -and (Test-Path $MB_Module_Dir) -and (Test-Path $MB
     $Install_Dir = (Get-Location).Path
 } else {
     ""
-    "MusicBot currently has three branches available."
-    "  master - Stable MusicBot, least updates and may at times be out-of-date."
-    "  review - Newer MusicBot, usually stable with less updates than the dev branch."
-    "  dev    - The newest MusicBot, latest features and changes which may need testing."
+    "DJ-Roomba currently has two branches available."
+    "  main   - Stable DJ-Roomba."
+    "  dev    - The newest DJ-Roomba, latest features and changes which may need testing."
     if($anybranch) {
     "   *     - WARNING: Any branch name is allowed, if it exists on github."
     }
     ""
-    $experimental = AskInput "Enter the branch name you want to install" "$branch"
+    if($branch) {
+        $anybranch = $true
+        $experimental = $branch
+    } else {
+        $experimental = AskInput "Enter the branch name you want to install" "main"
+    }
     $experimental = $experimental.Trim()
     switch($experimental) {
         "dev" {
             "Installing dev branch..."
             $branch = "dev"
         }
-        "review" {
-            "Installing review branch..."
-            $branch = "review"
-        }
         default {
-            if($anybranch -and $experimental -and $experimental -ne "master")
+            if($anybranch -and $experimental -and $experimental -ne "main")
             {
                 "Installing with $experimental branch, if it exists..."
                 $branch = $experimental
             }
             else
             {
-                "Installing master branch..."
-                $branch = "master"
+                "Installing main branch..."
+                $branch = "main"
             }
         }
     }
 
     Invoke-Expression "git clone $MB_RepoURL '$Install_Dir' -b $branch"
+    # an existing install is fine, git only fails to clone over it.
+    if (-Not (Test-Path ($Install_Dir + 'run.py'))) {
+        ErrorExit "Could not download DJ-Roomba into:  $Install_Dir"
+    }
     Invoke-Expression "cd '$Install_Dir'"
     ""
 }
 
 # --------------------------------------------INSTALL PYTHON DEPENDENCIES----------------------------------------------
 
-if (Get-Command "python" -errorAction SilentlyContinue)
+# run.bat uses the same commands, and prefers py.
+foreach ($command in "python", "py -3")
 {
-    Invoke-Expression "python -c 'import sys; exit(0 if sys.version_info >= (3, 10) else 1)'" | Out-Null
-    if($LastExitCode -eq 0)
+    if (Get-Command $command.Split()[0] -ErrorAction SilentlyContinue)
     {
-        $PYTHON = "python"
+        Invoke-Expression "$command -c 'import sys; exit(0 if sys.version_info >= (3, 11) else 1)'" | Out-Null
+        if($LastExitCode -eq 0)
+        {
+            $PYTHON = $command
+        }
     }
 }
 
-$versionArray = "3.10", "3.11", "3.12", "3.13"
-
-foreach ($version in $versionArray)
-{
-    Invoke-Expression "py -$version -c 'exit()' 2>&1" | Out-Null
-    if($LastExitCode -eq 0)
-    {
-        $PYTHON = "py -$version"
-    }
+if (-Not $PYTHON) {
+    ErrorExit "DJ-Roomba needs Python 3.11 or newer. Install it from https://www.python.org and run this installer again."
 }
-
 "Using $PYTHON to install and run MusicBot..."
 ""
 Invoke-Expression "$PYTHON -m pip install --upgrade -r requirements.txt"
+if (!($LastExitCode -eq 0)) {
+    ErrorExit "Could not install the Python packages for DJ-Roomba."
+}
 
 # -------------------------------------------------CONFIGURE THE BOT---------------------------------------------------
 ""
@@ -330,9 +338,11 @@ if($iagree -ne "Y" -and $iagree -ne "y")
 }
 
 
-Copy-Item ".\config\example_options.ini" -Destination ".\config\options.ini"
-
-"Copied example_options.ini to options.ini"
+# never replace the settings of an existing install, they hold the bot token.
+if (-Not (Test-Path ".\config\options.ini")) {
+    Copy-Item ".\config\example_options.ini" -Destination ".\config\options.ini"
+    "Copied example_options.ini to options.ini"
+}
 "Starting configure.py configuration tool..."
 
 Invoke-Expression "$PYTHON configure.py"

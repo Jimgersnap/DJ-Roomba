@@ -2,20 +2,25 @@
 Slash commands — Phase 3: queue management.
 /queue  /clearqueue  /shufflequeue  /removequeue  /promote  /move
 """
+
 from __future__ import annotations
 
 import logging
-import math
 from typing import TYPE_CHECKING, List, Optional
 
 import discord
 from discord import app_commands
 
 from musicbot import exceptions
-from musicbot.constants import MUSICBOT_EMBED_COLOR_NORMAL
+from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, respond, respond_with_embed, schedule_delete
-from musicbot.utils import format_song_duration
+from musicbot.slash.responses import (
+    invoke_response,
+    report_error,
+    respond,
+    respond_with_embed,
+    schedule_delete,
+)
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -25,71 +30,9 @@ log = logging.getLogger(__name__)
 
 
 # ------------------------------------------------------------------ #
-#  Queue embed builder                                                 #
-# ------------------------------------------------------------------ #
-
-def _build_queue_embed(
-    bot: "MusicBot",
-    player: "MusicPlayer",
-    page: int,
-) -> tuple[discord.Embed, int]:
-    """
-    Build the queue embed for a given page number.
-    Returns (embed, pages_total) where pages_total is the max page index.
-    """
-    total = len(player.playlist.entries)
-    pages_total = math.ceil(total / bot.config.queue_length) - 1 if total else 0
-
-    # Currently playing section.
-    current_section = ""
-    if player.current_entry:
-        progress = format_song_duration(player.progress)
-        duration = (
-            format_song_duration(player.current_entry.duration_td)
-            if player.current_entry.duration is not None
-            else "unknown duration"
-        )
-        added_by = (
-            player.current_entry.author.name
-            if player.current_entry.author
-            else "autoplaylist"
-        )
-        current_section = (
-            f"Currently playing: **{player.current_entry.title}** "
-            f"added by **{added_by}**. `({progress} / {duration})`\n\n"
-        )
-
-    # Queue entries for this page.
-    start = bot.config.queue_length * page
-    end = start + bot.config.queue_length
-    tracks = ""
-    for idx, entry in enumerate(list(player.playlist.entries)[start:end], start + 1):
-        if entry == player.current_entry:
-            continue
-        added_by = entry.author.name if entry.channel and entry.author else "autoplaylist"
-        title = entry.title[:40] + " ..." if len(entry.title) > 40 else entry.title
-        line = f"`{idx}` — **{title}** added by **{added_by}**\n"
-        if len(tracks) + len(line) < 3840:
-            tracks += line
-
-    if total:
-        body = tracks
-        if pages_total > 0:
-            body += f"\nPage {page + 1}/{pages_total + 1}"
-    else:
-        body = "The queue is empty."
-
-    embed = discord.Embed(
-        description=f"{current_section}{body}",
-        title="Queue",
-        color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
-    )
-    return embed, pages_total
-
-
-# ------------------------------------------------------------------ #
 #  Paginated queue view                                                #
 # ------------------------------------------------------------------ #
+
 
 class QueueView(discord.ui.View):
     """
@@ -111,19 +54,24 @@ class QueueView(discord.ui.View):
         self.pages_total = pages_total
         self.message: Optional[discord.Message] = None
 
-        if pages_total == 0:
-            self.prev_btn.disabled = True
-            self.next_btn.disabled = True
+        self._refresh_buttons()
+
+    def _refresh_buttons(self) -> None:
+        self.prev_btn.disabled = self.next_btn.disabled = self.pages_total <= 1
 
     async def _update(self, interaction: discord.Interaction) -> None:
-        embed, self.pages_total = _build_queue_embed(self.bot, self.player, self.page)
-        if self.pages_total == 0:
-            self.prev_btn.disabled = True
-            self.next_btn.disabled = True
-        else:
-            self.prev_btn.disabled = False
-            self.next_btn.disabled = False
+        ctx = SlashContext(interaction, self.bot)
+        # a reconnect makes a new player, while this message stays.
+        player = ctx.get_player_in() or self.player
+        embed, self.page, self.pages_total = self.bot.get_queue_page(
+            ctx.ssd, player, self.page, clamp=True
+        )
+        self._refresh_buttons()
         await interaction.response.edit_message(embed=embed, view=self)
+
+    async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
+        SlashContext(interaction, self.bot).check_allowed("queue")
+        return True
 
     async def on_error(
         self,
@@ -131,14 +79,7 @@ class QueueView(discord.ui.View):
         error: Exception,
         item: discord.ui.Item,
     ) -> None:
-        log.exception("QueueView button error", exc_info=error)
-        try:
-            await interaction.response.send_message(
-                "Something went wrong updating the queue. Try `/queue` again.",
-                ephemeral=True,
-            )
-        except discord.HTTPException:
-            pass
+        await report_error(interaction, error)
 
     async def on_timeout(self) -> None:
         self.prev_btn.disabled = True
@@ -148,28 +89,27 @@ class QueueView(discord.ui.View):
                 await self.message.edit(view=self)
             except discord.HTTPException:
                 pass
-            cfg = getattr(self.bot, "config", None)
-            if cfg is not None and getattr(cfg, "delete_messages", False):
-                schedule_delete(self.message, cfg.delete_delay_short)
+            schedule_delete(self.bot, self.message)
 
     @discord.ui.button(label="◀", style=discord.ButtonStyle.secondary)
     async def prev_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
-        self.page = self.pages_total if self.page <= 0 else self.page - 1
+        self.page = (self.page - 1) % self.pages_total
         await self._update(interaction)
 
     @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary)
     async def next_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
-        self.page = 0 if self.page >= self.pages_total else self.page + 1
+        self.page = (self.page + 1) % self.pages_total
         await self._update(interaction)
 
 
 # ------------------------------------------------------------------ #
 #  Autocomplete helpers                                                #
 # ------------------------------------------------------------------ #
+
 
 async def _queue_position_autocomplete(
     interaction: discord.Interaction,
@@ -198,6 +138,7 @@ async def _queue_position_autocomplete(
 #  Registration                                                        #
 # ------------------------------------------------------------------ #
 
+
 def register(bot: "MusicBot") -> None:
     """Register all queue slash commands with the bot's CommandTree."""
 
@@ -210,11 +151,8 @@ def register(bot: "MusicBot") -> None:
         description="Show the current song queue with page navigation.",
     )
     @app_commands.describe(page="Page number to jump to (default: 1).")
-    async def slash_queue(
-        interaction: discord.Interaction, page: int = 1
-    ) -> None:
+    async def slash_queue(interaction: discord.Interaction, page: int = 1) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("queue")
         ctx.require_guild()
 
         player = ctx.get_player_in()
@@ -223,21 +161,9 @@ def register(bot: "MusicBot") -> None:
                 "I'm not playing anything right now. Start something with `/play`."
             )
 
-        total = len(player.playlist.entries)
-        if not total and not player.current_entry:
-            raise exceptions.CommandError(
-                "There are no songs queued! Queue something with `/play`."
-            )
-
-        page_index = max(0, page - 1)
-        pages_total = math.ceil(total / bot.config.queue_length) - 1 if total else 0
-
-        if page_index > pages_total:
-            raise exceptions.CommandError(
-                f"Page {page} is out of range. There are **{pages_total + 1}** page(s)."
-            )
-
-        embed, pages_total = _build_queue_embed(bot, player, page_index)
+        embed, page_index, pages_total = bot.get_queue_page(
+            ctx.ssd, player, max(0, page - 1)
+        )
         view = QueueView(bot, player, page_index, pages_total)
         msg = await respond_with_embed(interaction, embed, view=view)
         view.message = msg
@@ -249,7 +175,6 @@ def register(bot: "MusicBot") -> None:
     @bot.tree.command(name="clearqueue", description="Clear all songs from the queue.")
     async def slash_clearqueue(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("clear")
         guild = ctx.require_guild()
         _player = ctx.get_player_in()
 
@@ -257,7 +182,7 @@ def register(bot: "MusicBot") -> None:
         if response:
             await invoke_response(interaction, response)
         else:
-            await respond(interaction, "Queue cleared.")
+            await respond(interaction, _D("Queue cleared.", ctx.ssd))
 
     # ---------------------------------------------------------------- #
     #  /shufflequeue                                                     #
@@ -266,14 +191,14 @@ def register(bot: "MusicBot") -> None:
     @bot.tree.command(name="shufflequeue", description="Shuffle the song queue.")
     async def slash_shufflequeue(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("shuffle")
         player = await ctx.get_player()
 
         if not player.playlist.entries:
             raise exceptions.CommandError("There's nothing in the queue to shuffle.")
 
         player.playlist.shuffle()
-        await respond(interaction, "The queue has been shuffled.")
+        await bot.serialize_queue(player.voice_client.guild)
+        await respond(interaction, _D("The queue has been shuffled.", ctx.ssd))
 
     # ---------------------------------------------------------------- #
     #  /removequeue                                                      #
@@ -289,35 +214,17 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, position: int
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("remove")
-
-        if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
-            )
-
         player = await ctx.get_player()
-
-        if not player.playlist.entries:
-            raise exceptions.CommandError("There's nothing in the queue to remove.")
-
-        if position < 1 or position > len(player.playlist.entries):
-            raise exceptions.CommandError(
-                f"Invalid position. The queue has **{len(player.playlist.entries)}** song(s)."
-            )
-
-        entry = player.playlist.get_entry_at_index(position - 1)
-
-        if not ctx.permissions.remove and entry.author != ctx.author:
-            raise exceptions.PermissionsError(
-                "You can only remove songs you added yourself."
-            )
-
-        player.playlist.delete_entry_at_index(position - 1)
-        added_by = f" added by **{entry.author.name}**" if entry.author else ""
-        await respond(
-            interaction, f"Removed **{entry.title}**{added_by} from the queue."
+        response = await bot.cmd_remove(
+            ssd_=ctx.ssd,
+            user_mentions=[],
+            author=ctx.author,
+            permissions=ctx.permissions,
+            player=player,
+            leftover_args=[],
+            position=str(position),
         )
+        await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
     #  /promote                                                          #
@@ -333,13 +240,10 @@ def register(bot: "MusicBot") -> None:
         interaction: discord.Interaction, position: Optional[int] = None
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("promote")
         player = await ctx.get_player()
 
         pos_str = str(position) if position is not None else ""
-        response = await bot.cmd_promote(
-            ssd_=ctx.ssd, player=player, position=pos_str
-        )
+        response = await bot.cmd_promote(ssd_=ctx.ssd, player=player, position=pos_str)
         await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
@@ -361,25 +265,11 @@ def register(bot: "MusicBot") -> None:
         to_position: int,
     ) -> None:
         ctx = SlashContext(interaction, bot)
-        ctx.check_permission("move")
         player = await ctx.get_player()
-        queue_len = len(player.playlist.entries)
-
-        if not player.current_entry:
-            raise exceptions.CommandError(
-                "There are no songs queued. Queue something with `/play`."
-            )
-
-        for pos, label in [(from_position, "from"), (to_position, "to")]:
-            if pos < 1 or pos > queue_len:
-                raise exceptions.CommandError(
-                    f"The {label} position ({pos}) is outside the queue range (1–{queue_len})."
-                )
-
-        song = player.playlist.delete_entry_at_index(from_position - 1)
-        player.playlist.insert_entry_at_index(to_position - 1, song)
-
-        await respond(
-            interaction,
-            f"Moved **{song.title}** from position {from_position} to {to_position}.",
+        response = await bot.cmd_move(
+            ssd_=ctx.ssd,
+            player=player,
+            command=str(from_position),
+            leftover_args=[str(to_position)],
         )
+        await invoke_response(interaction, response)

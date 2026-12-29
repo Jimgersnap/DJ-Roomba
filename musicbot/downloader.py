@@ -3,14 +3,18 @@ import copy
 import datetime
 import functools
 import hashlib
+import ipaddress
 import logging
 import os
 import pathlib
+import socket
+import sys
+import threading
 from collections import UserDict
 from concurrent.futures import ThreadPoolExecutor
-from pprint import pformat
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+from urllib.parse import urljoin, urlparse
 
 import aiohttp
 import yt_dlp as youtube_dl  # type: ignore[import-untyped]
@@ -21,7 +25,7 @@ from yt_dlp.utils import DownloadError  # type: ignore[import-untyped]
 from yt_dlp.utils import UnsupportedError
 
 from .constants import DEFAULT_MAX_INFO_REQUEST_TIMEOUT
-from .exceptions import ExtractionError, MusicbotException
+from .exceptions import ExtractionError, MusicbotException, PermissionsError
 from .i18n import _L
 from .spotify import Spotify
 from .utils import check_extractor
@@ -30,11 +34,6 @@ if TYPE_CHECKING:
     from multidict import CIMultiDictProxy
 
     from .bot import MusicBot
-
-    # Explicit compat with python 3.8
-    YUserDict = UserDict[str, Any]
-else:
-    YUserDict = UserDict
 
 
 log = logging.getLogger(__name__)
@@ -73,10 +72,10 @@ ytdl_format_options_immutable = MappingProxyType(
         "outtmpl": "%(extractor)s-%(id)s-%(title).64B-%(qhash)s.%(ext)s",
         "restrictfilenames": True,
         "noplaylist": True,
-        "nocheckcertificate": True,
         "ignoreerrors": False,
         "logtostderr": False,
         "quiet": True,
+        "noprogress": True,
         "no_warnings": True,
         # extract_flat speeds up extract_info by only listing playlist entries rather than extracting them as well.
         "extract_flat": "in_playlist",
@@ -84,7 +83,9 @@ ytdl_format_options_immutable = MappingProxyType(
         "source_address": None,
         "usenetrc": True,
         "no_color": True,
-        "retries": 1,
+        # These are for downloads. Wait 1, 2 and 3 seconds between the attempts.
+        "retries": 3,
+        "retry_sleep_functions": {"http": lambda n: n + 1},
     }
 )
 
@@ -110,7 +111,48 @@ youtube_dl.utils.bug_reports_message = _ytdlp_bug_msg
 """
 
 
+def is_local_address(address: str) -> bool:
+    """True for an IP address of this computer or its network."""
+    ip = ipaddress.ip_address(address)
+    return not (getattr(ip, "ipv4_mapped", None) or ip).is_global
+
+
+def refuse_local_connections(event: str, args: Tuple[Any, ...]) -> None:
+    """
+    An audit hook, called by python right before each connection is opened.
+    It stops yt-dlp when a website redirects it to the network of the bot.
+    FFmpeg and other programs open their own connections and are not covered.
+    """
+    # yt-dlp runs in threads. The rest of the bot connects from the main thread.
+    if (
+        event != "socket.connect"
+        or threading.current_thread() is threading.main_thread()
+    ):
+        return
+    downloader = Downloader.current
+    if (
+        not downloader
+        or downloader.bot.config.allow_local_links
+        # a proxy opens the connections for us, and may be in our network.
+        or set(downloader.unsafe_ytdl.proxies) - {"no"}
+        or not isinstance(args[1], tuple)
+        or not is_local_address(args[1][0])
+    ):
+        return
+    log.warning(
+        "Stopped yt-dlp from connecting to %s in the network of the bot. "
+        "If you need this, enable the option AllowLocalNetworkLinks.",
+        args[1][0],
+    )
+    raise ConnectionRefusedError("The home network of the bot is not allowed.")
+
+
+sys.addaudithook(refuse_local_connections)
+
+
 class Downloader:
+    current: Optional["Downloader"] = None
+
     def __init__(self, bot: "MusicBot") -> None:
         """
         Set up YoutubeDL and related config as well as a thread pool executor
@@ -120,7 +162,7 @@ class Downloader:
         self.download_folder: pathlib.Path = bot.config.audio_cache_path
         # NOTE: this executor may not be good for long-running downloads...
         self.thread_pool = ThreadPoolExecutor(
-            max_workers=bot.config.downloader_threads_max,
+            max_workers=max(bot.config.downloader_threads_max, 1),
             thread_name_prefix="MB_Downloader",
         )
         self._supported_search = [
@@ -189,9 +231,15 @@ class Downloader:
                 self.download_folder, str(otmpl)
             )
 
-        self.unsafe_ytdl = youtube_dl.YoutubeDL(ytdl_format_options)
+        self._ytdl_options = ytdl_format_options
+        self._create_ytdl()
+        Downloader.current = self
+
+    def _create_ytdl(self) -> None:
+        """Create the ytdl objects. They read the cookies only once."""
+        self.unsafe_ytdl = youtube_dl.YoutubeDL({**self._ytdl_options})
         self.safe_ytdl = youtube_dl.YoutubeDL(
-            {**ytdl_format_options, "ignoreerrors": True}
+            {**self._ytdl_options, "ignoreerrors": True}
         )
 
     @property
@@ -210,17 +258,17 @@ class Downloader:
 
     def enable_ytdl_cookies(self) -> None:
         """
-        Set the cookiefile option on the ytdl objects.
+        Use the cookies file, or read it again if it has changed.
         """
-        self.safe_ytdl.params["cookiefile"] = self.bot.config.cookies_path
-        self.unsafe_ytdl.params["cookiefile"] = self.bot.config.cookies_path
+        self._ytdl_options["cookiefile"] = self.bot.config.cookies_path
+        self._create_ytdl()
 
     def disable_ytdl_cookies(self) -> None:
         """
-        Remove the cookiefile option on the ytdl objects.
+        Stop using cookies.
         """
-        del self.safe_ytdl.params["cookiefile"]
-        del self.unsafe_ytdl.params["cookiefile"]
+        self._ytdl_options.pop("cookiefile", None)
+        self._create_ytdl()
 
     def randomize_user_agent_string(self) -> None:
         """
@@ -228,7 +276,7 @@ class Downloader:
         objects and header check requests.
         """
         # ignore this call if static UA is configured.
-        if not self.bot.config.ytdlp_user_agent:
+        if self.bot.config.ytdlp_user_agent:
             return
 
         new_ua = youtube_dl.utils.networking.random_user_agent()
@@ -290,22 +338,41 @@ class Downloader:
             headers = {"X-INVALID-URL": url}
         return headers
 
-    async def _get_headers(  # pylint: disable=dangerous-default-value
+    async def _check_host(self, url: str) -> None:
+        """
+        Refuse a link to this computer or its network, unless the config allows it.
+        Everyone in a server can send links, but not everyone should be able to
+        make the bot talk to the router or other devices at home.
+
+        :raises: musicbot.exceptions.PermissionsError
+        """
+        host = urlparse(url).hostname
+        if self.bot.config.allow_local_links or not host:
+            return
+        try:
+            found = await asyncio.get_running_loop().getaddrinfo(
+                host, None, type=socket.SOCK_STREAM
+            )
+        except (OSError, UnicodeError):
+            return  # there is no such host, so nothing can be reached.
+        if any(is_local_address(address[0]) for *_, address in found):
+            raise PermissionsError(
+                "Links to the home network of the bot are not allowed."
+            )
+
+    async def _get_headers(
         self,
         session: aiohttp.ClientSession,
         url: str,
         *,
-        timeout: int = 10,
-        allow_redirects: bool = True,
-        req_headers: Dict[str, Any] = {},
-    ) -> Union["CIMultiDictProxy[str]", None]:
+        timeout: int,
+        req_headers: Dict[str, Any],
+    ) -> "CIMultiDictProxy[str]":
         """
         Uses given aiohttp `session` to fetch HEAD of given `url` without making
-        any checks if the URL is valid.
-        If `headerfield` is set, only the given header field is returned.
+        any checks if the URL is valid. Redirects are followed.
 
         :param: timeout:  Set a different timeout for the HEAD request.
-        :param: allow_redirect:  Follow "Location" headers through, on by default.
         :param: req_headers:  Set a collection of headers to send with the HEAD request.
 
         :returns:  A case-insensitive multidict instance, not serializable.
@@ -314,47 +381,24 @@ class Downloader:
             For errors handled internally by aiohttp.
         :raises:  OSError
             For errors not handled by aiohttp.
+        :raises:  musicbot.exceptions.PermissionsError
+            If the link or a redirect leads to the network of the bot.
         """
         req_timeout = aiohttp.ClientTimeout(total=timeout)
-        async with session.head(
-            url,
-            timeout=req_timeout,
-            allow_redirects=allow_redirects,
-            headers=req_headers,
-            proxy=self.bot.config.ytdlp_proxy,
-        ) as response:
-            return response.headers
-
-    def _sanitize_and_log(  # pylint: disable=dangerous-default-value
-        self,
-        data: Dict[str, Any],
-        redact_fields: List[str] = [],
-    ) -> None:
-        """
-        Debug helper function.
-        Copies data, removes some long-winded entries and logs the result data for inspection.
-        """
-        if log.getEffectiveLevel() > logging.DEBUG:
-            return
-
-        data = copy.deepcopy(data)
-        redacted_str = "__REDACTED_FOR_CLARITY__"
-
-        if "entries" in data:
-            # cleaning up entry data to make it easier to parse in logs.
-            for i, e in enumerate(data["entries"]):
-                for field in redact_fields:
-                    if field in e and e[field]:
-                        data["entries"][i][field] = redacted_str
-
-        for field in redact_fields:
-            if field in data:
-                data[field] = redacted_str
-
-        if log.getEffectiveLevel() <= logging.EVERYTHING:  # type: ignore[attr-defined]
-            log.noise("Sanitized YTDL Extraction Info (not JSON):\n%s", pformat(data))  # type: ignore[attr-defined]
-        else:
-            log.noise("Sanitized YTDL Extraction Info (not JSON):  %s", data)  # type: ignore[attr-defined]
+        for _ in range(10):
+            await self._check_host(url)
+            async with session.head(
+                url,
+                timeout=req_timeout,
+                allow_redirects=False,
+                headers=req_headers,
+                proxy=self.bot.config.ytdlp_proxy,
+            ) as response:
+                location = response.headers.get("Location", "")
+                if response.status not in (301, 302, 303, 307, 308) or not location:
+                    return response.headers
+                url = urljoin(str(response.url), location)
+        raise ExtractionError("Too many redirects.")
 
     async def extract_info(
         self, song_subject: str, *args: Any, **kwargs: Any
@@ -388,6 +432,7 @@ class Downloader:
         :raises: yt_dlp.networking.exceptions.RequestError
             as a base exception for any networking errors raised by yt_dlp.
         """
+        # _check_host() and get_url_headers() can also raise a PermissionsError here.
         # handle local media playback without ever touching ytdl and friends.
         # We do this here so auto playlist features can take advantage of this as well.
         if self.bot.config.enable_local_media and song_subject.lower().startswith(
@@ -398,6 +443,10 @@ class Downloader:
         if song_subject.lower().startswith("mbapl://"):
             log.debug("AutoPlaylist requested:  %s", song_subject)
             return await self._return_autoplaylist(song_subject)
+
+        link = self.get_url_or_none(song_subject)
+        if link:
+            await self._check_host(link)
 
         # Hash the URL for use as a unique ID in file paths.
         # but ignore services with multiple URLs for the same media.
@@ -435,17 +484,6 @@ class Downloader:
         # ensure the UA is randomized with each new request if not set static.
         self.randomize_user_agent_string()
 
-        """
-        # disabled since it is only needed for working on extractions.
-        # logs data only for debug and higher verbosity levels.
-        self._sanitize_and_log(
-            data,
-            # these fields are here because they are often very lengthy.
-            # they could be useful to others, devs should change redact_fields
-            # as needed, but maybe not commit these changes
-            redact_fields=["automatic_captions", "formats", "heatmap"],
-        )
-        """
         return YtdlpResponseDict(data)
 
     async def _filtered_extract_info(
@@ -545,7 +583,6 @@ class Downloader:
                         "title": song_subject,
                         "extractor": None,
                         "url": song_url,
-                        "__force_stream": True,
                     }
                 else:
                     raise ExtractionError("Cannot stream an invalid URL.") from e
@@ -579,7 +616,7 @@ class Downloader:
         # This prevents single-entry searches being processed like a playlist later.
         # However we must preserve the list behavior when using cmd_search.
         if (
-            check_extractor(data.get("extractor", ""), "search")
+            check_extractor(data.get("extractor") or "", "search")
             and len(data.get("entries", [])) == 1
             and isinstance(data.get("entries", None), list)
             and data.get("playlist_count", 0) == 1
@@ -595,31 +632,19 @@ class Downloader:
 
         return data
 
-    async def safe_extract_info(self, *args: Any, **kwargs: Any) -> Dict[str, Any]:
-        """
-        Awaits an event loop executor to call extract_info in a thread pool.
-        Uses an instance of YoutubeDL with errors explicitly ignored to
-        call extract_info with all arguments passed to this function.
-        """
-        log.noise(  # type: ignore[attr-defined]
-            "Called safe_extract_info with:  %(args)s, %(kws)s",
-            {"args": args, "kws": kwargs},
-        )
-        return await self.bot.loop.run_in_executor(
-            self.thread_pool,
-            functools.partial(self.safe_ytdl.extract_info, *args, **kwargs),
-        )
-
     def _return_local_media(self, song_subject: str) -> "YtdlpResponseDict":
         """Verifies local media files and returns suitable data for local entries."""
         filename = song_subject[7:]
         media_path = self.bot.config.media_file_dir.resolve()
         unclean_path = media_path.joinpath(filename).resolve()
-        if os.path.commonprefix([media_path, unclean_path]) == str(media_path):
+        # links of songs that were played before start with a slash.
+        if not unclean_path.is_relative_to(media_path):
+            unclean_path = media_path.joinpath(filename.lstrip("/\\")).resolve()
+        if unclean_path.is_relative_to(media_path):
             local_file_path = unclean_path
         else:
             local_file_path = media_path.joinpath(pathlib.Path(filename).name)
-        corrected_fie_uri = str(local_file_path).replace(str(media_path), "file://")
+        corrected_fie_uri = str(local_file_path).replace(str(media_path), "file://", 1)
 
         if not local_file_path.is_file():
             raise MusicbotException("The local media file could not be found.")
@@ -743,7 +768,7 @@ class Downloader:
         )
 
 
-class YtdlpResponseDict(YUserDict):
+class YtdlpResponseDict(UserDict[str, Any]):
     """
     UserDict wrapper for ytdlp extraction data with helpers for easier data reuse.
     The dict features are available only for compat with existing code.
@@ -786,23 +811,6 @@ class YtdlpResponseDict(YUserDict):
     def get_entries_objects(self) -> List["YtdlpResponseDict"]:
         """will iterate over entries and return list of YtdlpResponseDicts"""
         return [YtdlpResponseDict(e) for e in self.get_entries_dicts()]
-
-    def get_entry_dict_at(self, idx: int) -> Optional[Dict[str, Any]]:
-        """Get a dict from "entries" at the given index or None."""
-        entries = self.get_entries_dicts()
-        if entries:
-            try:
-                return entries[idx]
-            except IndexError:
-                pass
-        return None
-
-    def get_entry_object_at(self, idx: int) -> Optional["YtdlpResponseDict"]:
-        """Get a YtdlpResponseDict for given entry or None."""
-        e = self.get_entry_dict_at(idx)
-        if e:
-            return YtdlpResponseDict(e)
-        return None
 
     def get_playable_url(self) -> str:
         """
@@ -917,14 +925,6 @@ class YtdlpResponseDict(YUserDict):
         return ""
 
     @property
-    def extractor_key(self) -> str:
-        """returns value for data key 'extractor_key' or empty string"""
-        ek = self.data.get("extractor_key", "")
-        if isinstance(ek, str) and ek:
-            return ek
-        return ""
-
-    @property
     def url(self) -> str:
         """returns value for data key 'url' or empty string"""
         u = self.data.get("url", "")
@@ -939,22 +939,6 @@ class YtdlpResponseDict(YUserDict):
         if isinstance(u, str) and u:
             return u
         return ""
-
-    @property
-    def webpage_basename(self) -> Optional[str]:
-        """returns value for data key 'webpage_url_basename' or None"""
-        bn = self.data.get("webpage_url_basename", None)
-        if isinstance(bn, str) and bn:
-            return bn
-        return None
-
-    @property
-    def webpage_domain(self) -> Optional[str]:
-        """returns value for data key 'webpage_url_domain' or None"""
-        d = self.data.get("webpage_url_domain", None)
-        if isinstance(d, str) and d:
-            return d
-        return None
 
     @property
     def original_url(self) -> Optional[str]:

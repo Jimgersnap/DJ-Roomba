@@ -28,7 +28,7 @@ if [ -f "../bin/activate" ] ; then
 fi
 
 # Supported versions of python using only major.minor format
-PySupported=("3.13" "3.12" "3.11" "3.10" "3.9")
+PySupported=("3.15" "3.14" "3.13" "3.12" "3.11")
 
 # compile a list of bin names to try for.
 PyBins=("python3")  # We hope that python3 maps to a good version.
@@ -62,8 +62,8 @@ for PyBin in "${PyBins[@]}" ; do
 
     # Major version must be 3+
     if [[ $PY_VER_MAJOR -ge 3 ]]; then
-        # if 3.9+ it should work.
-        if [[ $PY_VER_MINOR -ge 9 ]]; then
+        # if 3.11+ it should work.
+        if [[ $PY_VER_MINOR -ge 11 ]]; then
             VerGood=1
             Python_Bin="$PyBin"
             break
@@ -73,12 +73,12 @@ done
 
 # if we don't have a good version for python, bail.
 if [[ "$VerGood" == "0" ]]; then
-    echo "Python 3.9 or higher is required to update DJ Roomba."
+    echo "Python 3.11 or higher is required to update DJ Roomba."
     do_exit 1
 fi
 
 echo "Using '${Python_Bin}' to update DJ Roomba..."
-$Python_Bin update.py
+$Python_Bin update.py "$@"
 
 # exit using the code that python exited with.
 do_exit $?
