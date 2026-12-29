@@ -644,7 +644,7 @@ class Downloader:
             local_file_path = unclean_path
         else:
             local_file_path = media_path.joinpath(pathlib.Path(filename).name)
-        corrected_fie_uri = str(local_file_path).replace(str(media_path), "file://")
+        corrected_fie_uri = str(local_file_path).replace(str(media_path), "file://", 1)
 
         if not local_file_path.is_file():
             raise MusicbotException("The local media file could not be found.")

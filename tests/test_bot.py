@@ -1919,6 +1919,13 @@ class LocalMediaTest(BotTestCase):
         self.assertEqual(load(info["url"])["url"], info["url"])
         self.assertEqual(load(f"file://{media}/rock/folder.mp3")["url"], info["url"])
 
+        # the path of the media folder can appear again, as /music/music videos.
+        again = media.joinpath(*media.parts[1:-1], f"{media.name} videos")
+        again.mkdir(parents=True)
+        (again / "again.mp3").touch()
+        info = load(f"file://{again.relative_to(media)}/again.mp3")
+        self.assertEqual(load(info["url"])["url"], info["url"])
+
 
 class AliasTest(BotTestCase):
     async def test_changes_survive_save_and_load(self) -> None:
