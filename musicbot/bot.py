@@ -8144,7 +8144,6 @@ class MusicBot(discord.Client):
             {command_prefix}checkupdates
 
         Display the current bot version and check for updates to DJ-Roomba or dependencies.
-        The option `GitUpdatesBranch` must be set to check for updates to DJ-Roomba.
         """
         git_status = ""
         pip_status = ""
