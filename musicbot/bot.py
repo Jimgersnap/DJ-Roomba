@@ -1270,8 +1270,18 @@ class MusicBot(discord.Client):
         ):
             return
 
-        text = self.get_ready_text(ssd, entry) + "\n"
-        text += _D("The music starts as soon as the song is ready.", ssd)
+        if isinstance(entry, URLPlaylistEntry) and not entry.filename:
+            text = _D("Downloading **%(title)s**. It plays as soon as it's ready.", ssd)
+        elif self.config.use_experimental_equalization and not isinstance(
+            entry, StreamPlaylistEntry
+        ):
+            text = _D(
+                "Adjusting the volume of **%(title)s**. It plays as soon as it's ready.",
+                ssd,
+            )
+        else:
+            text = _D("Opening **%(title)s**. It plays as soon as it's ready.", ssd)
+        text %= {"title": _D(entry.title, ssd)}
         msg = await self.safe_send_message(channel, Response(text, delete_after=0))
         if msg and self.config.delete_messages:
             self.expiring_messages.add(msg)
@@ -9058,13 +9068,14 @@ class MusicBot(discord.Client):
             channel = ssd.last_np_channel
             if channel:
                 if nobody_listens:
-                    text = _D("I left **%(channel)s** because nobody listened.", ssd)
+                    text = _D(
+                        "I left **%(channel)s** because nobody is listening.", ssd
+                    )
                 else:
-                    text = _D("I left **%(channel)s** because nothing played.", ssd)
+                    text = _D("I left **%(channel)s** because nothing is playing.", ssd)
                 text = text % {"channel": voice_channel.name} + "\n"
                 text += _D(
-                    "To bring me back, join a voice channel and use `/summon`. "
-                    "Then add songs with `/play`.",
+                    "To bring me back, join a voice channel and use `/summon` or `/play`.",
                     ssd,
                 )
                 await self.safe_send_message(

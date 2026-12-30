@@ -786,8 +786,8 @@ class NowPlayingMessageTest(BotTestCase):
         error = exceptions.ExtractionError("gone")
         for seconds, failure, texts in (
             (0.0, None, []),  # no message for a song that is ready at once.
-            (0.1, None, ["ready:  **A**"]),
-            (0.1, error, ["ready:  **A**", "Playback failed"]),
+            (0.1, None, ["Opening **A**"]),
+            (0.1, error, ["Opening **A**", "Playback failed"]),
         ):
             with self.subTest(seconds=seconds, failure=failure):
                 self.chat.clear()
@@ -812,6 +812,31 @@ class NowPlayingMessageTest(BotTestCase):
                 for message in self.chat:
                     self.assertIn(texts[1], message.text)
 
+    async def test_reason_why_a_song_is_not_ready(self) -> None:
+        bot: Any = self.bot
+        player = self.join()
+        for entry_type, filename, equalize, reason in (
+            (URLPlaylistEntry, "", True, "Downloading"),
+            (URLPlaylistEntry, "", False, "Downloading"),
+            (URLPlaylistEntry, "A.opus", True, "volume"),
+            (LocalFilePlaylistEntry, "A.opus", True, "volume"),
+            (LocalFilePlaylistEntry, "A.opus", False, "Opening"),
+            (StreamPlaylistEntry, "A", True, "Opening"),
+        ):
+            with self.subTest(type=entry_type, file=filename, equalize=equalize):
+                self.chat.clear()
+                bot.config.use_experimental_equalization = equalize
+                entry = entry_type(player.playlist, make_info("A"))
+                entry.channel, entry.filename = self.channel, filename
+                async with player._play_lock:
+                    player._entry_up_next = entry
+                    with patch("musicbot.bot.READY_MESSAGE_DELAY", 0):
+                        player.emit("getting-ready", player=player, entry=entry)
+                        await asyncio.sleep(0.03)
+                    self.assertIn(reason, self.chat[0].text)
+                await asyncio.sleep(0.03)
+                self.assertEqual(self.chat, [])
+
     async def test_leave_message(self) -> None:
         bot: Any = self.bot
         player = self.join()
@@ -821,9 +846,9 @@ class NowPlayingMessageTest(BotTestCase):
         self.guild.get_channel_or_thread = {5: self.channel}.get
         ssd.last_np_channel = self.channel
         for leave_when_empty, nobody_listens, reason in (
-            (False, False, "nothing played"),
-            (False, True, "nobody listened"),
-            (True, False, "nothing played"),
+            (False, False, "nothing is playing"),
+            (False, True, "nobody is listening"),
+            (True, False, "nothing is playing"),
         ):
             bot.config.leave_after_queue_empty = leave_when_empty
             bot.disconnect_voice_client = AsyncMock()
@@ -837,7 +862,7 @@ class NowPlayingMessageTest(BotTestCase):
             bot.disconnect_voice_client.assert_awaited_once()
             self.assertEqual(len(self.chat), 1)
             self.assertIn(reason, self.chat[0].text)
-            self.assertIn("/summon", self.chat[0].text)
+            self.assertIn("`/summon` or `/play`", self.chat[0].text)
             await asyncio.sleep(0.1)
             self.assertEqual(self.chat, [])
 
