@@ -1209,10 +1209,10 @@ class EqualizerTest(BotTestCase):
 
     async def test_volume_of_songs(self) -> None:
         for loudness, peak, expected in (
-            ("-15.4", "-2.5", "-af volume@equalizer=-8.60dB"),
-            ("-30.0", "-10.0", "-af volume@equalizer=6.00dB"),
+            ("-15.4", "-2.5", "-af dynaudnorm=r=0.1,volume@equalizer=-8.60dB"),
+            ("-30.0", "-10.0", "-af dynaudnorm=r=0.1,volume@equalizer=6.00dB"),
             # more would distort the loudest parts.
-            ("-30.0", "-5.0", "-af volume@equalizer=3.00dB"),
+            ("-30.0", "-5.0", "-af dynaudnorm=r=0.1,volume@equalizer=3.00dB"),
             ("-70.0", "-inf", ""),
         ):
             output = FFMPEG_VOLUME % (loudness, peak)
@@ -1242,7 +1242,9 @@ class EqualizerTest(BotTestCase):
                 song = LocalFilePlaylistEntry(self.make_player().playlist, info)
                 await song.get_ready_future()
             self.assertEqual(run.call_count, runs)
-            self.assertEqual(song.aoptions, "-af volume@equalizer=-8.60dB")
+            self.assertEqual(
+                song.aoptions, "-af dynaudnorm=r=0.1,volume@equalizer=-8.60dB"
+            )
 
         path.unlink()
         self.bot.filecache.save_volume(__file__, -15.4, -2.5)
@@ -1258,7 +1260,7 @@ class EqualizerTest(BotTestCase):
         ):
             await song.get_ready_future()
         log.assert_called_once()
-        self.assertEqual(song.aoptions, "-af volume@equalizer=-8.60dB")
+        self.assertEqual(song.aoptions, "-af dynaudnorm=r=0.1,volume@equalizer=-8.60dB")
 
     async def test_song_plays_if_the_volume_is_unknown(self) -> None:
         song = self.make_song()

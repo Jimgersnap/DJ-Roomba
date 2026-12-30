@@ -40,6 +40,9 @@ GuildMessageableChannels = Union[
 
 log = logging.getLogger(__name__)
 
+# Slowly evens out quiet and loud parts, so that quiet parts can be heard while people talk.
+LEVEL_FILTER: str = "dynaudnorm"
+LEVEL_OPTIONS: str = "r=0.1"
 # The equalizer brings all songs to this loudness, but keeps their peaks below the maximum.
 TARGET_LUFS: float = -24.0
 MAX_PEAK_DB: float = -2.0
@@ -469,7 +472,7 @@ class FilePlaylistEntry(BasePlaylistEntry):
                 )
 
     async def _equalize(self) -> None:
-        """Make this song play about as loud as all others."""
+        """Make all parts of this song play about as loud as all other songs."""
         cache = self.playlist.bot.filecache
         volume = cache.get_volume(self.filename)
         if not volume:
@@ -479,12 +482,14 @@ class FilePlaylistEntry(BasePlaylistEntry):
         if loudness <= SILENCE_LUFS:
             return
         gain = min(TARGET_LUFS - loudness, MAX_PEAK_DB - peak)
+        self.set_audio_filter(LEVEL_FILTER, LEVEL_OPTIONS)
         # the name keeps it apart from the volume that users can change.
         self.set_audio_filter("volume@equalizer", f"{gain:.2f}dB")
 
     async def _measure_volume(self) -> Tuple[float, float]:
         """
-        Let ffmpeg read the whole file to find its loudness (LUFS) and its peak (dB).
+        Let ffmpeg read the whole file to find its loudness (LUFS) and its peak (dB)
+        after its quiet and loud parts are evened out.
         The loudnorm filter could do this too, but it needs about 8 times longer.
         """
         log.debug("Measuring the volume of:  %s", self.filename)
@@ -500,7 +505,7 @@ class FilePlaylistEntry(BasePlaylistEntry):
                 "-sn",
                 "-dn",
                 "-af",
-                "ebur128=peak=sample:framelog=verbose",
+                f"{LEVEL_FILTER}={LEVEL_OPTIONS},ebur128=peak=sample:framelog=verbose",
                 "-f",
                 "null",
                 "-",
