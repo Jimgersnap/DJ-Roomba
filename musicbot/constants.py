@@ -40,6 +40,8 @@ except (subprocess.SubprocessError, OSError, ValueError) as e:
 DEFAULT_FOOTER_TEXT: str = f"DJ Roomba ({VERSION})"
 DEFAULT_BOT_NAME: str = "DJ Roomba"
 DEFAULT_BOT_ICON: str = "https://i.imgur.com/gFHBoZA.png"
+# Seconds. It may be the last message in the channel, so many people should see it.
+LEAVE_MESSAGE_DELAY: int = 300
 DEFAULT_OWNER_GROUP_NAME: str = "Owner (auto)"
 DEFAULT_PERMS_GROUP_NAME: str = "Default"
 # This UA string is used by MusicBot only for the aiohttp session.

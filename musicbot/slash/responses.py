@@ -7,7 +7,6 @@ followup, ephemeral errors, and optional auto-delete.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import TYPE_CHECKING, List, Optional
 
@@ -36,14 +35,7 @@ def schedule_delete(
     if not delay or not bot.config.delete_messages:
         return
 
-    async def _delete() -> None:
-        await asyncio.sleep(delay)
-        try:
-            await msg.delete()
-        except discord.HTTPException:
-            pass
-
-    bot.create_task(_delete(), name="MB_DeleteSlashResponse")
+    bot.create_task(bot._wait_delete_msg(msg, delay), name="MB_DeleteSlashResponse")
 
 
 async def respond(

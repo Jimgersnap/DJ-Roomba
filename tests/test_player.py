@@ -22,6 +22,7 @@ from musicbot.constants import (
     EMOJI_NEXT_ICON,
     EMOJI_PREV_ICON,
 )
+from musicbot.constructs import Response
 from musicbot.entry import (
     LocalFilePlaylistEntry,
     StreamPlaylistEntry,
@@ -668,10 +669,11 @@ class NowPlayingMessageTest(BotTestCase):
     async def send(self, *_args: Any, embed: Any, **_kwargs: Any) -> Any:
         """Discord needs some time to send or delete a message."""
         await asyncio.sleep(0.01)
-        return self.add_message(embed.title)
+        return self.add_message(embed.title, embed.description)
 
-    def add_message(self, title: str) -> Any:
-        message = MagicMock(spec=discord.Message, channel=self.channel, title=title)
+    def add_message(self, title: str, text: str = "") -> Any:
+        message = MagicMock(spec=discord.Message, channel=self.channel)
+        message.title, message.text = title, text
 
         async def delete() -> None:
             await asyncio.sleep(0.01)
@@ -768,6 +770,47 @@ class NowPlayingMessageTest(BotTestCase):
         bot.disconnect_voice_client = AsyncMock()
         await bot.on_inactivity_timeout_expired(player.voice_client.channel)
         self.assertEqual(len(self.chat), 2)
+
+    async def test_leave_message(self) -> None:
+        bot: Any = self.bot
+        player = self.join()
+        ssd = bot.server_data[self.guild.id]
+        ssd._guild_id, ssd._is_file_loaded = self.guild.id, True
+        bot.get_guild = {self.guild.id: self.guild}.get
+        self.guild.get_channel_or_thread = {5: self.channel}.get
+        await asyncio.sleep(0.05)  # it loads what other tests have saved.
+        ssd.last_np_channel = self.channel
+        for leave_when_empty, nobody_listens, reason in (
+            (False, False, "nothing played"),
+            (False, True, "nobody listened"),
+            (True, False, "nothing played"),
+        ):
+            bot.config.leave_after_queue_empty = leave_when_empty
+            bot.disconnect_voice_client = AsyncMock()
+            with patch("musicbot.bot.LEAVE_MESSAGE_DELAY", 0.05):
+                if leave_when_empty:
+                    await bot.on_player_finished_playing(player)
+                else:
+                    await bot.on_inactivity_timeout_expired(
+                        player.voice_client.channel, nobody_listens=nobody_listens
+                    )
+            bot.disconnect_voice_client.assert_awaited_once()
+            self.assertEqual(len(self.chat), 1)
+            self.assertIn(reason, self.chat[0].text)
+            self.assertIn("/summon", self.chat[0].text)
+            await asyncio.sleep(0.1)
+            self.assertEqual(self.chat, [])
+
+    async def test_shutdown_deletes_waiting_messages(self) -> None:
+        bot: Any = self.bot
+        for delay in (300, 300, 0):
+            await bot.safe_send_message(self.channel, Response("x", delete_after=delay))
+        await asyncio.sleep(0)
+        self.assertEqual(len(self.chat), 3)
+        with patch("discord.Client.close", AsyncMock()):
+            await bot.logout()
+        self.assertEqual(len(self.chat), 1)
+        self.assertEqual(bot.expiring_messages, set())
 
 
 class RepeatTest(BotTestCase):

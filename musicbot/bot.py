@@ -71,6 +71,7 @@ from .constants import (
     EXAMPLE_OPTIONS_FILE,
     FALLBACK_PING_SLEEP,
     FALLBACK_PING_TIMEOUT,
+    LEAVE_MESSAGE_DELAY,
     MUSICBOT_USER_AGENT_AIOHTTP,
     MUSICBOT_VOICE_MAX_KBITRATE,
 )
@@ -224,6 +225,8 @@ class MusicBot(discord.Client):
         self.last_status: Optional[Tuple[discord.Status, str]] = None
         self.players: Dict[int, MusicPlayer] = {}
         self.task_pool: Set[asyncio.Task[Any]] = set()
+        # messages that will be deleted later, or when the bot shuts down.
+        self.expiring_messages: Set[discord.Message] = set()
 
         try:
             self.config = Config(self._config_file)
@@ -1499,7 +1502,7 @@ class MusicBot(discord.Client):
 
         if self.config.leave_after_queue_empty and not player.playlist.entries:
             log.info("Player finished and queue is empty, leaving voice channel...")
-            await self.disconnect_voice_client(guild)
+            await self.on_inactivity_timeout_expired(player.voice_client.channel)
             return
 
         # avoid downloading the next entries if the user is absent and we are configured to skip.
@@ -2216,17 +2219,16 @@ class MusicBot(discord.Client):
         Uses asyncio.sleep to delay a call to safe_delete_message but
         does not check if the bot can delete a message or if it has
         already been deleted before trying to delete it anyway.
+        If the bot shuts down first, logout() deletes the message.
         """
-        try:
-            await asyncio.sleep(after)
-        except asyncio.CancelledError:
-            log.warning(
-                "Cancelled delete for message (ID: %(id)s):  %(content)s",
-                {"id": message.id, "content": message.content},
-            )
-            return
+        self.expiring_messages.add(message)
+        await asyncio.sleep(after)
+        await self._delete_expiring_message(message)
 
-        if not self.is_closed():
+    async def _delete_expiring_message(self, message: discord.Message) -> None:
+        """Delete a message of `expiring_messages`, if nobody else did it."""
+        if message in self.expiring_messages:
+            self.expiring_messages.discard(message)
             await self.safe_delete_message(message)
 
     def _setup_windows_signal_handler(self) -> None:
@@ -2410,6 +2412,12 @@ class MusicBot(discord.Client):
 
         self.logout_called = True
         await self.disconnect_all_voice_clients()
+        # nobody would delete these after a restart.
+        deletes = [self._delete_expiring_message(m) for m in self.expiring_messages]
+        try:
+            await asyncio.wait_for(asyncio.gather(*deletes), timeout=10)
+        except asyncio.TimeoutError:
+            log.warning("Some old messages could not be deleted in time.")
         return await super().close()
 
     async def on_error(self, event: str, /, *_args: Any, **_kwargs: Any) -> None:
@@ -2977,7 +2985,9 @@ class MusicBot(discord.Client):
                     "Channel activity timer for %s has expired. Disconnecting.",
                     guild.name,
                 )
-                await self.on_inactivity_timeout_expired(guild.voice_client.channel)
+                await self.on_inactivity_timeout_expired(
+                    guild.voice_client.channel, nobody_listens=True
+                )
         else:
             log.info(
                 "Channel activity timer canceled for: %(channel)s in %(guild)s",
@@ -7904,7 +7914,8 @@ class MusicBot(discord.Client):
                 self.server_data[guild.id],
             ) % {"emoji": EMOJI_UPDATE_ALL}
 
-        await self.safe_send_message(channel, Response(out_msg))
+        # the shutdown deletes all messages that have a delay.
+        await self.safe_send_message(channel, Response(out_msg, delete_after=0))
 
         if _player and _player.is_paused:
             _player.resume()
@@ -7946,7 +7957,8 @@ class MusicBot(discord.Client):
         """
         await self.safe_send_message(
             channel,
-            Response("\N{WAVING HAND SIGN}", force_text=True),
+            # the shutdown deletes all messages that have a delay.
+            Response("\N{WAVING HAND SIGN}", force_text=True, delete_after=0),
         )
 
         player = self.get_player_in(guild)
@@ -9006,11 +9018,11 @@ class MusicBot(discord.Client):
         return commands
 
     async def on_inactivity_timeout_expired(
-        self, voice_channel: VoiceableChannel
+        self, voice_channel: VoiceableChannel, nobody_listens: bool = False
     ) -> None:
         """
         A generic event called by DJ-Roomba when configured channel or player
-        activity timers reach their end.
+        activity timers reach their end. Tells why the bot leaves, and leaves.
         """
         guild = voice_channel.guild
 
@@ -9018,11 +9030,19 @@ class MusicBot(discord.Client):
             ssd = self.server_data[guild.id]
             channel = ssd.last_np_channel
             if channel:
-                r = Response(
-                    _D("Leaving voice channel %(channel)s due to inactivity.", ssd)
-                    % {"channel": voice_channel.name},
+                if nobody_listens:
+                    text = _D("I left **%(channel)s** because nobody listened.", ssd)
+                else:
+                    text = _D("I left **%(channel)s** because nothing played.", ssd)
+                text = text % {"channel": voice_channel.name} + "\n"
+                text += _D(
+                    "To bring me back, join a voice channel and use `/summon`. "
+                    "Then add songs with `/play`.",
+                    ssd,
                 )
-                await self.safe_send_message(channel, r)
+                await self.safe_send_message(
+                    channel, Response(text, delete_after=LEAVE_MESSAGE_DELAY)
+                )
 
             log.info(
                 "Leaving voice channel %s in %s due to inactivity.",
