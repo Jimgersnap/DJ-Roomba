@@ -4961,10 +4961,7 @@ class MusicBot(discord.Client):
                 player.play()
 
             if position == 1 and was_stopped:
-                pos_str = _D(
-                    "**Up next.**\n\nIf the song doesn't play immediately, it may still be downloading. Please wait...",
-                    ssd_,
-                )
+                pos_str = _D("**Up next.**", ssd_)
 
             # shift the playing track to the end of queue and skip current playback.
             elif (
