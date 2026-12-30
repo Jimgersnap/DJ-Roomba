@@ -39,7 +39,9 @@ except (subprocess.SubprocessError, OSError, ValueError) as e:
 # constant string exempt from i18n
 DEFAULT_FOOTER_TEXT: str = f"DJ Roomba ({VERSION})"
 DEFAULT_BOT_NAME: str = "DJ Roomba"
-DEFAULT_BOT_ICON: str = "https://i.imgur.com/gFHBoZA.png"
+DEFAULT_BOT_ICON: str = (
+    "https://raw.githubusercontent.com/Jimgersnap/DJ-Roomba/dev/docs/images/icon.png"
+)
 # Seconds. Most songs are ready before that, and need no message.
 READY_MESSAGE_DELAY: float = 1.5
 # Seconds. It may be the last message in the channel, so many people should see it.
