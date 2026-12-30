@@ -74,6 +74,7 @@ from .constants import (
     LEAVE_MESSAGE_DELAY,
     MUSICBOT_USER_AGENT_AIOHTTP,
     MUSICBOT_VOICE_MAX_KBITRATE,
+    READY_MESSAGE_DELAY,
 )
 from .constants import VERSION as BOTVERSION
 from .constants import (
@@ -1181,7 +1182,8 @@ class MusicBot(discord.Client):
         :returns: The player with it's event connections.
         """
         player = (
-            player.on("play", self.on_player_play)
+            player.on("getting-ready", self.on_player_getting_ready)
+            .on("play", self.on_player_play)
             .on("resume", self.on_player_resume)
             .on("pause", self.on_player_pause)
             .on("stop", self.on_player_stop)
@@ -1250,6 +1252,31 @@ class MusicBot(discord.Client):
             # TRANSLATORS:  URL field title for embeds.
             content.add_field(name=_D("URL:", ssd_), value=display_url, inline=False)
         return content
+
+    async def on_player_getting_ready(
+        self, player: MusicPlayer, entry: EntryTypes
+    ) -> None:
+        """
+        Event called by MusicPlayer when it takes the next song from the queue.
+        If the song needs a while, tell the users why nothing plays yet.
+        """
+        await asyncio.sleep(READY_MESSAGE_DELAY)
+        ssd = self.server_data[player.voice_client.guild.id]
+        channel = entry.channel or ssd.last_np_channel
+        if (
+            not channel
+            or player.starting_entry is not entry
+            or (self.config.no_nowplaying_auto and entry.from_auto_playlist)
+        ):
+            return
+
+        text = self.get_ready_text(ssd, entry) + "\n"
+        text += _D("The music starts as soon as the song is ready.", ssd)
+        msg = await self.safe_send_message(channel, Response(text, delete_after=0))
+        if msg and self.config.delete_messages:
+            self.expiring_messages.add(msg)
+            await player.wait_until_started()
+            await self._delete_expiring_message(msg)
 
     async def on_player_play(self, player: MusicPlayer, entry: EntryTypes) -> None:
         """

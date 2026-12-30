@@ -659,6 +659,9 @@ class NowPlayingMessageTest(BotTestCase):
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
         bot: Any = self.bot
+        ssd = bot.server_data[self.guild.id]
+        await asyncio.sleep(0.05)  # it loads what other tests have saved.
+        ssd.lang_code, ssd._is_file_loaded = "", True
         del bot.safe_send_message  # use the real one.
         bot.config.auto_playlist = False
         bot.config.auto_pause = False
@@ -771,14 +774,51 @@ class NowPlayingMessageTest(BotTestCase):
         await bot.on_inactivity_timeout_expired(player.voice_client.channel)
         self.assertEqual(len(self.chat), 2)
 
+    async def test_users_know_why_nothing_plays_yet(self) -> None:
+        bot: Any = self.bot
+        player = self.join()
+
+        async def get_ready(seconds: float, error: Any = None) -> None:
+            await asyncio.sleep(seconds)
+            if error:
+                raise error
+
+        error = exceptions.ExtractionError("gone")
+        for seconds, failure, texts in (
+            (0.0, None, []),  # no message for a song that is ready at once.
+            (0.1, None, ["ready:  **A**"]),
+            (0.1, error, ["ready:  **A**", "Playback failed"]),
+        ):
+            with self.subTest(seconds=seconds, failure=failure):
+                self.chat.clear()
+                entry = make_entry("A", self.user)
+                entry.channel = self.channel
+                entry.get_ready_future = MagicMock(  # type: ignore
+                    side_effect=lambda s=seconds, f=failure: get_ready(s, f)
+                )
+                player.playlist.entries.append(entry)
+                bot.on_player_play = bot.on_player_stop = AsyncMock()
+                with (
+                    patch("musicbot.bot.READY_MESSAGE_DELAY", 0.02),
+                    patch.object(player, "_start", AsyncMock()),
+                ):
+                    player.play()
+                    await asyncio.sleep(0.06)
+                    self.assertEqual(len(self.chat), len(texts[:1]))
+                    for message in self.chat:
+                        self.assertIn(texts[0], message.text)
+                    await asyncio.sleep(0.12)
+                self.assertEqual(len(self.chat), len(texts[1:]))
+                for message in self.chat:
+                    self.assertIn(texts[1], message.text)
+
     async def test_leave_message(self) -> None:
         bot: Any = self.bot
         player = self.join()
         ssd = bot.server_data[self.guild.id]
-        ssd._guild_id, ssd._is_file_loaded = self.guild.id, True
+        ssd._guild_id = self.guild.id
         bot.get_guild = {self.guild.id: self.guild}.get
         self.guild.get_channel_or_thread = {5: self.channel}.get
-        await asyncio.sleep(0.05)  # it loads what other tests have saved.
         ssd.last_np_channel = self.channel
         for leave_when_empty, nobody_listens, reason in (
             (False, False, "nothing played"),

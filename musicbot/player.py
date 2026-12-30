@@ -405,6 +405,11 @@ class MusicPlayer(EventEmitter, Serializable):
             return self._entry_up_next
         return None
 
+    async def wait_until_started(self) -> None:
+        """Wait until the next song plays, or until it is clear that it can't."""
+        async with self._play_lock:
+            pass
+
     async def _play(self, _continue: bool = False) -> None:
         """
         Plays the next entry from the playlist, or resumes playback of the current entry if paused.
@@ -435,6 +440,8 @@ class MusicPlayer(EventEmitter, Serializable):
             if self.is_stopped or _continue:
                 # Get the entry before we try to ready it, so it can be passed to error callbacks.
                 entry_up_next = self._entry_up_next = self.playlist.peek()
+                if entry_up_next:
+                    self.emit("getting-ready", player=self, entry=entry_up_next)
                 try:
                     entry = await self.playlist.get_next_entry()
                 except IndexError as e:
