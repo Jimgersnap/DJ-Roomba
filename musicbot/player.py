@@ -1,10 +1,10 @@
 import asyncio
-import io
 import json
 import logging
+import tempfile
 import time
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
+from typing import IO, TYPE_CHECKING, Any, Dict, List, Optional, Union
 
 from discord import (
     AudioSource,
@@ -495,7 +495,11 @@ class MusicPlayer(EventEmitter, Serializable):
             entry.set_audio_filter("volume", f"{self.volume:.2f}")
             aoptions += f" {entry.get_audio_filters()}"
 
-        stderr_io = io.BytesIO()
+        # This must be a real file. For anything else, discord.py starts a thread that
+        # keeps a CPU core busy from the end of ffmpeg until the end of the song.
+        stderr_io = tempfile.TemporaryFile(  # pylint: disable=consider-using-with
+            buffering=0
+        )
 
         if self.bot.config.use_opus_probe or self.bot.config.use_opus_audio:
             # Note: ffmpeg filters require encoding to work.
@@ -708,19 +712,19 @@ class MusicPlayer(EventEmitter, Serializable):
 
 
 def get_ffmpeg_error(
-    source: SourcePlaybackCounter, stderr: io.BytesIO, filename: str
+    source: SourcePlaybackCounter, stderr: IO[bytes], filename: str
 ) -> Optional[FFmpegError]:
     """
     Find out why ffmpeg gave no audio for `filename`, or return None if it did.
     This runs in the audio thread, where it can wait for the last messages.
     """
-    if source.is_broken:
-        for _ in range(10):
-            if stderr.getvalue():
-                break
-            time.sleep(0.1)
+    for _ in range(10):
+        stderr.seek(0)
+        messages = stderr.read().decode("utf8", "replace").strip()
+        if messages or not source.is_broken:
+            break
+        time.sleep(0.1)
 
-    messages = stderr.getvalue().decode("utf8", "replace").strip()
     if messages:
         log.ffmpeg("Messages from ffmpeg:\n%s", messages)  # type: ignore[attr-defined]
 

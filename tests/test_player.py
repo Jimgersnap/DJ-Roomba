@@ -2,12 +2,12 @@
 
 import asyncio
 import gc
-import io
 import json
 import os
 import pathlib
 import shutil
 import sys
+import tempfile
 import threading
 from typing import Any, List
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -215,7 +215,8 @@ class FFmpegErrorTest(BotTestCase):
             ("sys.exit('/home/me/song.opus: Invalid data')", True),
             ("print('x' * 9000); print('Header missing', file=sys.stderr)", False),
         ):
-            stderr = io.BytesIO()
+            stderr = tempfile.TemporaryFile(buffering=0)
+            self.addCleanup(stderr.close)
             ffmpeg = FFmpegPCMAudio(
                 "/home/me/song.opus",
                 executable=sys.executable,
@@ -230,6 +231,27 @@ class FFmpegErrorTest(BotTestCase):
             self.assertEqual(bool(error), is_error)
             if error:
                 self.assertEqual(error.fmt_args, {"reason": "file: Invalid data"})
+
+    async def test_no_thread_waits_for_messages(self) -> None:
+        self.bot.config.use_opus_audio = self.bot.config.use_opus_probe = False
+        player = self.make_player()
+        player.voice_client.play = MagicMock()
+        code = '-c "import sys; print(1); print(2, file=sys.stderr)"'
+
+        def make_source(file: str, stderr: Any, **_options: Any) -> FFmpegPCMAudio:
+            return FFmpegPCMAudio(
+                file, executable=sys.executable, before_options=code, stderr=stderr
+            )
+
+        with (
+            patch("musicbot.player.FFmpegPCMAudio", make_source),
+            patch("musicbot.player.PCMVolumeTransformer", lambda source, _: source),
+        ):
+            await player._start(make_entry("A"))
+        source = player.voice_client.play.call_args.args[0]
+        self.addCleanup(source.cleanup)
+        names = [thread.name for thread in threading.enumerate()]
+        self.assertFalse([name for name in names if "stderr-reader" in name])
 
 
 class CleanupTest(BotTestCase):
