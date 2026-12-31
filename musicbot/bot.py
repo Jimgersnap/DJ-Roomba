@@ -2006,6 +2006,14 @@ class MusicBot(discord.Client):
 
     #######################################################################################################################
 
+    def add_footer(self, embed: discord.Embed) -> None:
+        """Add the line with the logo, unless RemoveEmbedFooter is on."""
+        if not self.config.remove_embed_footer:
+            embed.set_footer(
+                text=self.config.footer_text or DEFAULT_FOOTER_TEXT,
+                icon_url=DEFAULT_BOT_ICON,
+            )
+
     async def safe_send_message(
         self,
         dest: discord.abc.Messageable,
@@ -2047,14 +2055,7 @@ class MusicBot(discord.Client):
         if hasattr(dest, "name"):
             ch_name = str(dest.name)
 
-        if not self.config.remove_embed_footer:
-            footer_text = DEFAULT_FOOTER_TEXT
-            if self.config.footer_text:
-                footer_text = self.config.footer_text
-            content.set_footer(
-                text=footer_text,
-                icon_url=DEFAULT_BOT_ICON,
-            )
+        self.add_footer(content)
 
         if reply_to and reply_to.channel == dest:
             send_kws["reference"] = reply_to.to_reference(fail_if_not_exists=False)
@@ -2178,6 +2179,7 @@ class MusicBot(discord.Client):
 
         :returns:  May return a discord.Message object if edit/send did not fail.
         """
+        self.add_footer(new)
         try:
             # like safe_send_message(), and remove what the message had before.
             if (self.config.embeds and not new.force_text) or new.force_embed:

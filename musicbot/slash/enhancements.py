@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Optional
 import discord
 from discord import app_commands
 
-from musicbot.i18n import _D
+from musicbot import exceptions
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import defer, invoke_response
 
@@ -46,10 +46,7 @@ def register(bot: "MusicBot") -> None:
         # Extract the first URL from the message.
         match = _URL_RE.search(message.content)
         if not match:
-            await interaction.response.send_message(
-                _D("No URL found in that message.", ctx.ssd), ephemeral=True
-            )
-            return
+            raise exceptions.CommandError("No URL found in that message.")
 
         url = match.group(0).rstrip(".,;!?)*|")  # strip punctuation and Markdown
         await ctx.play(url, head=False)

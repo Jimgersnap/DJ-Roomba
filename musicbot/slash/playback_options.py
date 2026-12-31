@@ -22,6 +22,7 @@ from musicbot.slash.responses import (
     defer,
     invoke_response,
     report_error,
+    respond_with_embed,
     schedule_delete,
 )
 from musicbot.utils import format_song_duration
@@ -102,11 +103,9 @@ class SearchView(discord.ui.View):
         ctx = SlashContext(interaction, self.bot)
         ssd = ctx.ssd
         if interaction.user.id != self.author.id:
-            await interaction.response.send_message(
-                _D("Only the person who searched can pick a result.", ssd),
-                ephemeral=True,
+            raise exceptions.CommandError(
+                "Only the person who searched can pick a result."
             )
-            return
 
         await interaction.response.defer()
 
@@ -131,6 +130,7 @@ class SearchView(discord.ui.View):
             description=_D("Added **%(title)s** to the queue.", ssd) % {"title": title},
             color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
         )
+        self.bot.add_footer(result_embed)
         message = await interaction.edit_original_response(
             embed=result_embed, view=None
         )
@@ -341,5 +341,4 @@ def register(bot: "MusicBot") -> None:
             permissions=ctx.permissions,
         )
 
-        msg = await interaction.followup.send(embed=embed, view=view, wait=True)
-        view.message = msg
+        view.message = await respond_with_embed(interaction, embed, view=view)

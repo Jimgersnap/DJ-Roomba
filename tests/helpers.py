@@ -156,6 +156,7 @@ def make_interaction(bot: MusicBot, user: Any, guild: Any, data: Dict[str, Any])
     inter.data = data
     inter.type = discord.InteractionType.application_command
     inter.sent = []
+    inter.embeds = []
     inter.response = MagicMock(spec=discord.InteractionResponse)
     inter.response.is_done.return_value = False
 
@@ -164,6 +165,8 @@ def make_interaction(bot: MusicBot, user: Any, guild: Any, data: Dict[str, Any])
         embed = kwargs.get("embed")
         text = embed.description if embed else (args or [kwargs.get("content")])[0]
         inter.sent.append(text)
+        if embed or args or kwargs.get("content"):
+            inter.embeds.append(embed)
         return AsyncMock(spec=discord.Message)
 
     async def defer(**_kwargs: Any) -> None:

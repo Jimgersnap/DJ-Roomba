@@ -13,12 +13,12 @@ from discord import app_commands
 
 from musicbot import exceptions
 from musicbot.constants import VERSION as BOTVERSION
-from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import (
     invoke_response,
     report_error,
     respond,
+    respond_with_embed,
 )
 
 if TYPE_CHECKING:
@@ -113,16 +113,13 @@ class NowPlayingView(discord.ui.View):
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         command = "resume" if self.player.is_paused else "pause"
-        ctx = await self._check(interaction, command)
+        await self._check(interaction, command)
         if self.player.is_paused:
             self.player.resume()
         elif self.player.is_playing:
             self.player.pause()
         else:
-            await interaction.response.send_message(
-                _D("Nothing is playing right now.", ctx.ssd), ephemeral=True
-            )
-            return
+            raise exceptions.CommandError("Nothing is playing right now.")
         self._refresh_pause_label()
         await interaction.response.edit_message(view=self)
 
@@ -188,8 +185,7 @@ def register(bot: "MusicBot") -> None:
         await bot._delete_np_message(guild)
         view = await NowPlayingView.replace_last(bot, player)
 
-        await interaction.response.send_message(embed=embed, view=view)
-        msg: discord.Message = await interaction.original_response()
+        msg = await respond_with_embed(interaction, embed, view=view)
         try:
             # An answer can only be changed for 15 minutes, a normal message always.
             msg = await msg.fetch()

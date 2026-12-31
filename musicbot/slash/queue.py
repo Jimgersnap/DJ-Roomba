@@ -67,6 +67,7 @@ class QueueView(discord.ui.View):
             ctx.ssd, player, self.page, clamp=True
         )
         self._refresh_buttons()
+        self.bot.add_footer(embed)
         await interaction.response.edit_message(embed=embed, view=self)
 
     async def interaction_check(self, interaction: discord.Interaction, /) -> bool:

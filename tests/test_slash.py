@@ -11,6 +11,7 @@ from discord import AppCommandOptionType as OptionType, app_commands
 from musicbot import exceptions
 from musicbot.constructs import Response
 from musicbot.slash import PREFIX_NAMES
+from musicbot.slash.admin import ShutdownConfirmView
 from musicbot.slash.playback_options import SearchView
 from musicbot.slash.queue import QueueView
 from musicbot.slash.responses import invoke_response, report_error
@@ -89,9 +90,13 @@ class SlashSmokeTest(BotTestCase):
                 try:
                     with patch("asyncio.create_subprocess_exec", side_effect=OSError):
                         await command.callback(inter, **args)
-                    self.assertTrue(inter.sent, "the user got no answer")
-                except (exceptions.MusicbotException, exceptions.Signal):
-                    pass  # these are shown to the user, or close the bot.
+                except exceptions.MusicbotException as error:
+                    await report_error(inter, error)
+                except exceptions.Signal:
+                    continue  # the bot closes.
+                self.assertTrue(inter.sent, "the user got no answer")
+                for embed in inter.embeds:
+                    self.assertIn("DJ", embed.footer.text)
 
 
 class SummonTest(BotTestCase):
@@ -489,6 +494,20 @@ class DeleteAnswerTest(BotTestCase):
 
 
 class ViewTest(BotTestCase):
+    async def test_answers_to_buttons_have_a_footer(self) -> None:
+        player = self.make_player("A", "B")
+        queue_view = QueueView(self.bot, player, 0, 1)
+        shutdown_view = ShutdownConfirmView(self.bot, self.guild)
+        for self.bot.config.remove_embed_footer in (False, True):
+            inter = make_interaction(self.bot, self.user, self.guild, {})
+            await queue_view._scheduled_task(queue_view.next_btn, inter)
+            await shutdown_view._scheduled_task(shutdown_view.cancel, inter)
+            self.assertEqual(len(inter.embeds), 2)
+            for embed in inter.embeds:
+                self.assertEqual(
+                    bool(embed.footer), not self.bot.config.remove_embed_footer
+                )
+
     async def test_search_view_stops_after_a_pick(self) -> None:
         """Otherwise its timeout puts the menu back after a minute."""
         view = SearchView(

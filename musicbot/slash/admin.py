@@ -13,9 +13,16 @@ from typing import TYPE_CHECKING, Optional, Union
 import discord
 from discord import app_commands
 
+from musicbot.constructs import Response
 from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import defer, invoke_response, report_error, respond
+from musicbot.slash.responses import (
+    defer,
+    invoke_response,
+    report_error,
+    respond,
+    respond_with_embed,
+)
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -44,14 +51,18 @@ class ShutdownConfirmView(discord.ui.View):
     ) -> None:
         await report_error(interaction, error)
 
+    async def _answer(self, interaction: discord.Interaction, text: str) -> None:
+        """Show `text` in place of the question and the buttons."""
+        embed = Response(text)
+        self.bot.add_footer(embed)
+        await interaction.response.edit_message(embed=embed, view=None)
+
     @discord.ui.button(label="Confirm Shutdown", style=discord.ButtonStyle.danger)
     async def confirm(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         ssd = self.bot.server_data[self.guild.id]
-        await interaction.response.edit_message(
-            content=_D("Shutting down...", ssd), view=None
-        )
+        await self._answer(interaction, _D("Shutting down...", ssd))
         await self.bot.cmd_shutdown(guild=self.guild, channel=interaction.channel)
 
     @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
@@ -59,9 +70,7 @@ class ShutdownConfirmView(discord.ui.View):
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         ssd = self.bot.server_data[self.guild.id]
-        await interaction.response.edit_message(
-            content=_D("Shutdown cancelled.", ssd), view=None
-        )
+        await self._answer(interaction, _D("Shutdown cancelled.", ssd))
 
 
 # ------------------------------------------------------------------ #
@@ -233,10 +242,9 @@ def register(bot: "MusicBot") -> None:
         guild = ctx.require_guild()
 
         view = ShutdownConfirmView(bot, guild)
-        await interaction.response.send_message(
-            _D("Are you sure you want to shut down DJ Roomba?", ctx.ssd),
-            view=view,
-            ephemeral=True,
+        question = _D("Are you sure you want to shut down DJ Roomba?", ctx.ssd)
+        await respond_with_embed(
+            interaction, Response(question), view=view, ephemeral=True
         )
 
     # ---------------------------------------------------------------- #
