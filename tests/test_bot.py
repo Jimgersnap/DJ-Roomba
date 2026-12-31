@@ -158,6 +158,9 @@ class OnMessageTest(BotTestCase):
         answer = send.await_args.args[1]
         self.assertIn("must be in a voice channel", answer.description)
         bot.get_player.assert_not_called()
+        # errors look the same as the errors of slash commands.
+        self.assertIsNone(answer.title)
+        self.assertNotIn("```", answer.description)
 
     async def test_extra_spaces_do_no_harm(self) -> None:
         player = self.make_player("A")

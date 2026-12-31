@@ -8869,12 +8869,6 @@ class MusicBot(discord.Client):
 
             response = await handler(**handler_kwargs)
             if response and isinstance(response, MusicBotResponse):
-                # Set a default response title if none is set.
-                if not response.title:
-                    response.title = _D("**Command:** %(name)s", ssd) % {
-                        "name": command
-                    }
-
                 # Determine if the response goes to a calling channel or a DM.
                 send_kwargs: Dict[str, Any] = {}
                 send_to = message.channel
@@ -8904,8 +8898,6 @@ class MusicBot(discord.Client):
             )
             er = ErrorResponse(
                 _D(e.message, ssd) % e.fmt_args,
-                codeblock="text",
-                title="Error",
                 reply_to=message,
             )
             await self.safe_send_message(message.channel, er)
@@ -8925,7 +8917,6 @@ class MusicBot(discord.Client):
                 er = ErrorResponse(
                     traceback.format_exc(),
                     codeblock="text",
-                    title=_D("Exception Error", ssd),
                     reply_to=message,
                 )
             else:
