@@ -8398,6 +8398,7 @@ class MusicBot(discord.Client):
         desc=_Dd(
             "Allows management of the cookies feature in yt-dlp.\n"
             "When updating cookies, you must upload a file named cookies.txt\n"
+            "The tool youtube_cookies.py makes this file for you.\n"
             "If cookies are disabled, uploading will enable the feature.\n"
             "Uploads will delete existing cookies, including disabled cookies file.\n"
             "\n"

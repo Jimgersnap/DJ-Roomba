@@ -79,6 +79,19 @@ If you installed the packages in a venv, use `../bin/python configure.py`. On Wi
   <img src="docs/images/configure.png" alt="The settings tool in a terminal, with the playback options" width="80%">
 </p>
 
+### YouTube sign-in
+
+YouTube sometimes blocks the bot with the error "Sign in to confirm you're not a bot". This often ends by itself after some hours. If it keeps coming back, give the bot a sign-in. **Use a spare Google account**, because YouTube can ban accounts that are used by a bot.
+
+1. On a computer with a screen and [Firefox](https://www.firefox.com), run this in the folder of the bot. It needs only Python, so the file [`youtube_cookies.py`](./youtube_cookies.py) alone is enough:
+   ```
+   python3 youtube_cookies.py
+   ```
+2. Sign in to YouTube in the empty Firefox that opens. It closes by itself, and the tool saves a `cookies.txt`. It does not read your normal browser.
+3. If the bot runs on this computer, restart it. If not, send it the file with the message `!setcookies`, in a channel that only you can see. Then delete the file: anyone who has it can use the account.
+
+Do this again when the error returns, as a sign-in does not last forever.
+
 ### Spotify
 
 Spotify links need your own keys. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), and set `Spotify_ClientID` and `Spotify_ClientSecret`. The bot reads the names of the songs from Spotify, and plays them from YouTube.
@@ -177,7 +190,7 @@ These commands need a permission group that allows them, or the owner.
 | `setnick <nick>` | Change the bot's server nickname. |
 | `setavatar <url>` **‡** | Change the bot's avatar. |
 | `language set <code>` | Set the language for this server. |
-| `setcookies` **†‡** | Update yt-dlp cookies for age-restricted content. |
+| `setcookies` **†‡** | Give the bot a [YouTube sign-in](#youtube-sign-in), as a `cookies.txt` file. |
 | `config` **†‡** | View or edit bot configuration. |
 | `cache` **†‡** | Manage the audio cache. |
 | `resetplaylist` | Start the current auto playlist from the beginning. |
