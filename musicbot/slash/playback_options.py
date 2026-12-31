@@ -214,6 +214,34 @@ def register(bot: "MusicBot") -> None:
         await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
+    #  /equalize                                                         #
+    # ---------------------------------------------------------------- #
+
+    @bot.tree.command(
+        name="equalize",
+        description="Turn volume equalization on or off, so all songs play equally loud.",
+    )
+    @app_commands.describe(mode="Omit to switch to the other one.")
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name="On", value="on"),
+            app_commands.Choice(name="Off", value="off"),
+        ]
+    )
+    async def slash_equalize(
+        interaction: discord.Interaction,
+        mode: Optional[app_commands.Choice[str]] = None,
+    ) -> None:
+        ctx = SlashContext(interaction, bot)
+        ctx.require_guild()
+        response = await bot.cmd_equalize(
+            ssd_=ctx.ssd,
+            _player=ctx.get_player_in(),
+            option=mode.value if mode else "",
+        )
+        await invoke_response(interaction, response)
+
+    # ---------------------------------------------------------------- #
     #  /playnext                                                         #
     # ---------------------------------------------------------------- #
 

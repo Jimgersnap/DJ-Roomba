@@ -497,6 +497,7 @@ class Playlist(EventEmitter, Serializable):
             )
             try:
                 await next_entry.get_ready_future()
+                await player.prepare_equalizer(next_entry)
             except Exception as e:  # pylint: disable=broad-exception-caught
                 log.warning("Failed to pre-download, will try again later:  %s", e)
 

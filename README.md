@@ -119,6 +119,7 @@ You can also right-click a message with a link, and choose **Apps → Add to Que
 | `repeat [mode]` | Repeat the song or the whole queue, or turn it off. Without a mode, it switches to the next one. |
 | `speed <0.5–100>` | Change the speed of the current song. |
 | `volume [1–100]` | Show or set the volume. |
+| `equalize [on or off]` | Turn volume equalization on or off for this server. While it is on, all songs play about equally loud. |
 | `move <from> <to>` | Move a queued song to a different position. |
 | `shuffleplay <url>` | Add a playlist in random order. The other songs in the queue keep their place. |
 
@@ -127,7 +128,7 @@ You can also right-click a message with a link, and choose **Apps → Add to Que
 | Command | Description |
 |---|---|
 | `queue [page]` | Show the current song queue. |
-| `nowplaying` | Show the current song with its progress and buttons. `np` **†** does the same. |
+| `nowplaying` | Show the current song with its progress, and buttons to seek, pause, skip, repeat, and change the volume. `np` **†** does the same. |
 | `songprogress` **†** | Show only the progress of the current song. |
 | `search <query>` | Search for a song and pick from results. |
 | `/shufflequeue` (prefix: `shuffle`) | Shuffle the queue. |

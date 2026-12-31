@@ -594,7 +594,8 @@ class Config:
             getter="getboolean",
             comment=_Dd(
                 "Tries to use ffmpeg to get volume normalizing options for use in playback.\n"
-                "This option can cause delay between playing songs, as the whole track must be processed."
+                "This option can cause delay between playing songs, as the whole track must be processed.\n"
+                "The command equalize can turn it on or off for one server, without a restart."
             ),
         )
         self.round_robin_queue: bool = self.register.init_option(

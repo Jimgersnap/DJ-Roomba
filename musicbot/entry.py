@@ -87,6 +87,7 @@ class BasePlaylistEntry(Serializable):
         self._probed_codec: Optional[str] = ""
         self._probed_bitrate: int = 0
         self._a_filters: Dict[str, str] = {}
+        self._equalizer: Dict[str, str] = {}
 
     @classmethod
     def _deserialize(
@@ -292,9 +293,10 @@ class BasePlaylistEntry(Serializable):
 
     def get_audio_filters(self) -> str:
         """Convert audio filters into ffmpeg -af option string."""
-        if self._a_filters:
-            filters = ",".join(f"{f}={a}" for f, a in self._a_filters.items())
-            return f"-af {filters}"
+        # the equalizer comes first, or it would undo the volume that users set.
+        filters = [*self._equalizer.items(), *self._a_filters.items()]
+        if filters:
+            return "-af " + ",".join(f"{f}={a}" for f, a in filters)
         return ""
 
 
@@ -434,8 +436,8 @@ class FilePlaylistEntry(BasePlaylistEntry):
 
         return None
 
-    async def _check_sound(self) -> None:
-        """Find the duration of the file, and its volume for the equalizer."""
+    async def _check_duration(self) -> None:
+        """Find the duration of the file."""
         # check for duration and attempt to extract it if missing.
         if self.duration is None:
             # optional pymediainfo over ffprobe?
@@ -459,20 +461,26 @@ class FilePlaylistEntry(BasePlaylistEntry):
                     {"time": self.duration, "file": self.filename},
                 )
 
-        if self.playlist.bot.config.use_experimental_equalization:
-            try:
-                await self._equalize()
+    async def set_equalizer(self, active: bool) -> None:
+        """
+        Make all parts of this song play about as loud as all other songs, or not.
+        The song must be ready. A song that plays already must start again for this.
+        """
+        if not active:
+            self._equalizer = {}
+            return
+        try:
+            self._equalizer = await self._get_equalizer()
+        # Unfortunate evil that we abide for now...
+        except Exception:  # pylint: disable=broad-exception-caught
+            log.error(
+                "There as a problem with working out EQ, likely caused by a strange installation of FFmpeg. "
+                "This has not impacted the ability for the bot to work, but will mean your tracks will not be equalized.",
+                exc_info=True,
+            )
 
-            # Unfortunate evil that we abide for now...
-            except Exception:  # pylint: disable=broad-exception-caught
-                log.error(
-                    "There as a problem with working out EQ, likely caused by a strange installation of FFmpeg. "
-                    "This has not impacted the ability for the bot to work, but will mean your tracks will not be equalized.",
-                    exc_info=True,
-                )
-
-    async def _equalize(self) -> None:
-        """Make all parts of this song play about as loud as all other songs."""
+    async def _get_equalizer(self) -> Dict[str, str]:
+        """Get the audio filters that equalize this song."""
         cache = self.playlist.bot.filecache
         volume = cache.get_volume(self.filename)
         if not volume:
@@ -480,11 +488,9 @@ class FilePlaylistEntry(BasePlaylistEntry):
             cache.save_volume(self.filename, *volume)
         loudness, peak = volume
         if loudness <= SILENCE_LUFS:
-            return
+            return {}
         gain = min(TARGET_LUFS - loudness, MAX_PEAK_DB - peak)
-        self.set_audio_filter(LEVEL_FILTER, LEVEL_OPTIONS)
-        # the name keeps it apart from the volume that users can change.
-        self.set_audio_filter("volume@equalizer", f"{gain:.2f}dB")
+        return {LEVEL_FILTER: LEVEL_OPTIONS, "volume": f"{gain:.2f}dB"}
 
     async def _measure_volume(self) -> Tuple[float, float]:
         """
@@ -635,7 +641,7 @@ class URLPlaylistEntry(FilePlaylistEntry):
                     else:
                         await self._really_download()
 
-            await self._check_sound()
+            await self._check_duration()
 
             # Trigger ready callbacks.
             self._for_each_future(lambda future: future.set_result(self))
@@ -805,7 +811,7 @@ class LocalFilePlaylistEntry(FilePlaylistEntry):
 
         self._is_downloading = True
         try:
-            await self._check_sound()
+            await self._check_duration()
 
             # Trigger ready callbacks.
             self._is_downloaded = True

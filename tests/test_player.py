@@ -17,12 +17,13 @@ from discord import FFmpegPCMAudio
 
 from musicbot import exceptions
 from musicbot.constants import (
+    DATA_GUILD_FILE_OPTIONS,
     DATA_GUILD_FILE_QUEUE,
     EMOJI_CHECK_MARK_BUTTON,
     EMOJI_NEXT_ICON,
     EMOJI_PREV_ICON,
 )
-from musicbot.constructs import Response
+from musicbot.constructs import GuildSpecificData, Response
 from musicbot.entry import (
     LocalFilePlaylistEntry,
     StreamPlaylistEntry,
@@ -1374,9 +1375,12 @@ class SaveQueueTest(BotTestCase):
 class EqualizerTest(BotTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.bot.config.use_experimental_equalization = True
         self.bot.filecache.volumes_file.parent.mkdir(exist_ok=True)
         self.addCleanup(self.bot.filecache.volumes_file.unlink, missing_ok=True)
+        # the command saves its setting for the server.
+        file = self.bot.config.data_path.joinpath("10", DATA_GUILD_FILE_OPTIONS)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(file.unlink, missing_ok=True)
 
     def make_song(self) -> LocalFilePlaylistEntry:
         info = make_info("A", __expected_filename=__file__)
@@ -1384,10 +1388,10 @@ class EqualizerTest(BotTestCase):
 
     async def test_volume_of_songs(self) -> None:
         for loudness, peak, expected in (
-            ("-15.4", "-2.5", "-af dynaudnorm=r=0.1,volume@equalizer=-8.60dB"),
-            ("-30.0", "-10.0", "-af dynaudnorm=r=0.1,volume@equalizer=6.00dB"),
+            ("-15.4", "-2.5", "-af dynaudnorm=r=0.1,volume=-8.60dB"),
+            ("-30.0", "-10.0", "-af dynaudnorm=r=0.1,volume=6.00dB"),
             # more would distort the loudest parts.
-            ("-30.0", "-5.0", "-af dynaudnorm=r=0.1,volume@equalizer=3.00dB"),
+            ("-30.0", "-5.0", "-af dynaudnorm=r=0.1,volume=3.00dB"),
             ("-70.0", "-inf", ""),
         ):
             output = FFMPEG_VOLUME % (loudness, peak)
@@ -1397,7 +1401,7 @@ class EqualizerTest(BotTestCase):
                 patch("musicbot.entry.run_command", return_value=output.encode()),
             ):
                 song = self.make_song()
-                await song.get_ready_future()
+                await song.set_equalizer(True)
                 self.assertEqual(song.aoptions, expected)
 
     async def test_volume_is_measured_once(self) -> None:
@@ -1415,11 +1419,9 @@ class EqualizerTest(BotTestCase):
             with patch("musicbot.entry.run_command", return_value=output) as run:
                 info = make_info("A", __expected_filename=str(path))
                 song = LocalFilePlaylistEntry(self.make_player().playlist, info)
-                await song.get_ready_future()
+                await song.set_equalizer(True)
             self.assertEqual(run.call_count, runs)
-            self.assertEqual(
-                song.aoptions, "-af dynaudnorm=r=0.1,volume@equalizer=-8.60dB"
-            )
+            self.assertEqual(song.aoptions, "-af dynaudnorm=r=0.1,volume=-8.60dB")
 
         path.unlink()
         self.bot.filecache.save_volume(__file__, -15.4, -2.5)
@@ -1433,9 +1435,9 @@ class EqualizerTest(BotTestCase):
             patch("musicbot.filecache.write_file", side_effect=OSError("disk full")),
             patch("musicbot.filecache.log.exception") as log,
         ):
-            await song.get_ready_future()
+            await song.set_equalizer(True)
         log.assert_called_once()
-        self.assertEqual(song.aoptions, "-af dynaudnorm=r=0.1,volume@equalizer=-8.60dB")
+        self.assertEqual(song.aoptions, "-af dynaudnorm=r=0.1,volume=-8.60dB")
 
     async def test_song_plays_if_the_volume_is_unknown(self) -> None:
         song = self.make_song()
@@ -1443,9 +1445,119 @@ class EqualizerTest(BotTestCase):
             patch("musicbot.entry.run_command", return_value=b"Invalid data"),
             patch("musicbot.entry.log.error") as log,
         ):
-            await song.get_ready_future()
+            await song.set_equalizer(True)
         log.assert_called_once()
         self.assertEqual(song.aoptions, "")
+
+    async def equalize(self, option: str, player: Any = None) -> str:
+        data = self.bot.server_data[self.guild.id]
+        data._guild_id, data._is_file_loaded = self.guild.id, True
+        with patch.object(self.bot.filecache, "get_volume", return_value=(-30, -10)):
+            response = await self.bot.cmd_equalize(data, player, option)
+            await asyncio.sleep(0.05)
+        return str(response.description)
+
+    async def test_command_without_music(self) -> None:
+        for option, active in (
+            ("", True),
+            ("", False),
+            ("on", True),
+            ("ON", True),
+            ("off", False),
+            ("off", False),
+        ):
+            text = await self.equalize(option)
+            state = "on" if active else "off"
+            self.assertEqual(text, f"Volume equalization is {state}.")
+            # it is still so after a restart, whatever the config says.
+            for self.bot.config.use_experimental_equalization in (True, False):
+                data = GuildSpecificData(self.bot)
+                data._guild_id = self.guild.id
+                await data.load_guild_options_file()
+                self.assertEqual(data.equalize, active)
+        with self.assertRaises(exceptions.CommandError):
+            await self.equalize("maybe")
+
+    async def test_the_config_decides_without_a_choice(self) -> None:
+        for self.bot.config.use_experimental_equalization in (True, False):
+            self.assertEqual(
+                self.bot.server_data[self.guild.id].equalize,
+                self.bot.config.use_experimental_equalization,
+            )
+
+    async def test_command_changes_the_song_that_plays(self) -> None:
+        player = self.make_running_player("A", "B")
+        song: Any = player.current_entry
+        for option, filters, starts in (
+            ("on", "-af dynaudnorm=r=0.1,volume=6.00dB", 1),
+            ("on", "-af dynaudnorm=r=0.1,volume=6.00dB", 0),
+            ("off", "", 1),
+            ("off", "", 0),
+        ):
+            with patch.object(player, "_start", wraps=player._start) as start:
+                await self.equalize(option, player)
+            self.assertEqual(start.call_count, starts)
+            self.assertIs(player.current_entry, song)
+            self.assertEqual(song.get_audio_filters(), filters)
+            self.assertEqual(song.start_time, 5)
+            self.assertEqual(self.queue_of(player), ["B"])
+
+    async def test_command_in_a_pause(self) -> None:
+        player = self.make_running_player("A")
+        player.pause()
+        await self.equalize("on", player)
+        self.assertTrue(player.is_paused)
+        with patch.object(player, "_start", wraps=player._start) as start:
+            player.resume()
+            await player.wait_until_restarted()
+        start.assert_called_once()
+        self.assertTrue(player.is_playing)
+
+    async def test_command_while_a_song_starts(self) -> None:
+        player = self.make_running_player("A", "B")
+        next_song: Any = player.playlist.entries[0]
+        next_song._is_downloaded = True
+        player.skip()
+        await asyncio.sleep(0)
+        await self.equalize("on", player)
+        self.assertIs(player.current_entry, next_song)
+        self.assertIn("dynaudnorm", next_song.get_audio_filters())
+
+    async def test_ready_song_starts_with_the_setting_of_now(self) -> None:
+        """The next song is made ready early, maybe before the setting changes."""
+        self.bot.config.use_opus_audio = True
+        player = self.make_player()
+        voice: Any = player.voice_client
+        voice.channel.bitrate = 64000
+        voice.play = MagicMock()
+        song = make_entry("A")
+        song.playlist = player.playlist
+        song.probed_bitrate = 64
+        for option, filters in (
+            # the volume of users comes last, or the equalizer would undo it.
+            ("off", "-af volume=0.25"),
+            ("on", "-af dynaudnorm=r=0.1,volume=6.00dB,volume=0.25"),
+            ("off", "-af volume=0.25"),
+        ):
+            await self.equalize(option)
+            player.volume = 0.25
+            with (
+                patch.object(self.bot.filecache, "get_volume", return_value=(-30, -10)),
+                patch("musicbot.player.FFmpegOpusAudio") as source,
+            ):
+                player.playlist.entries.append(song)
+                await player._play()
+            self.assertEqual(
+                source.call_args.kwargs["options"], f"-vn -sn -dn {filters}"
+            )
+
+    async def test_command_with_a_stream(self) -> None:
+        player = self.make_running_player("A")
+        stream = StreamPlaylistEntry(player.playlist, make_info("radio"))
+        self.start_playing(player, stream)
+        await self.equalize("on", player)
+        self.assertIs(player.current_entry, stream)
+        self.assertEqual(stream.get_audio_filters(), "")
 
 
 class SkipVoteTest(BotTestCase):

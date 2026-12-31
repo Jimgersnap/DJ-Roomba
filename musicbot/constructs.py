@@ -101,6 +101,7 @@ class GuildSpecificData:
         self.autoplaylist: AutoPlaylist = self._bot.playlist_mgr.get_default()
         self.current_playing_url: str = ""
         self.lang_code: str = ""
+        self._equalize: Optional[bool] = None
         # the player that 'reconnect' has closed, and its songs.
         self.closed_player: Optional[Tuple["MusicPlayer", List["EntryTypes"]]] = None
 
@@ -245,6 +246,17 @@ class GuildSpecificData:
 
         return history
 
+    @property
+    def equalize(self) -> bool:
+        """If songs are equalized here. Without a choice, the config decides."""
+        if self._equalize is None:
+            return self._bot.config.use_experimental_equalization
+        return self._equalize
+
+    @equalize.setter
+    def equalize(self, value: bool) -> None:
+        self._equalize = value
+
     def get_event(self, name: str) -> GuildAsyncEvent:
         """
         Gets an event by the given `name` or otherwise creates and stores one.
@@ -299,6 +311,9 @@ class GuildSpecificData:
             language = options.get("language", None)
             self.lang_code = language if isinstance(language, str) else ""
 
+            equalize = options.get("equalize", None)
+            self._equalize = equalize if isinstance(equalize, bool) else None
+
             channel_id = options.get("last_np_ch_id", None)
             self._last_np_ch_id = channel_id if isinstance(channel_id, int) else 0
 
@@ -348,6 +363,7 @@ class GuildSpecificData:
             "command_prefix": self._command_prefix,
             "auto_playlist": auto_playlist,
             "language": self.lang_code,
+            "equalize": self._equalize,
             "last_np_ch_id": self._last_np_ch_id,
         }
 

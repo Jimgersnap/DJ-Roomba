@@ -233,11 +233,15 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
 
         async def start(entry: Any) -> None:
             await asyncio.sleep(0.01)
+            await player.prepare_equalizer(entry)
             self.start_playing(player, entry)
             player._source = SourcePlaybackCounter(MagicMock(), entry.start_time)
 
         player = self.make_player(*titles)
         player._start = start  # type: ignore[method-assign]
+        for entry in (player.current_entry, *player.playlist.entries):
+            if entry:
+                entry.playlist = player.playlist
         return self.bot._init_player(player)
 
     @staticmethod

@@ -509,11 +509,33 @@ class MusicPlayer(EventEmitter, Serializable):
                 self._restarted.set()
                 self.emit("play", player=self, entry=entry, restarted=restarted)
 
+    async def prepare_equalizer(self, entry: EntryTypes) -> None:
+        """Turn the equalizer of `entry` on or off, as set for this server."""
+        if isinstance(entry, StreamPlaylistEntry) or self.bot.config.use_opus_probe:
+            return
+        ssd = self.bot.server_data[self.voice_client.guild.id]
+        await entry.set_equalizer(ssd.equalize)
+
+    async def update_equalizer(self) -> None:
+        """Use a changed equalizer setting at once, for the song that plays too."""
+        await self.wait_until_started()
+        entry = self._current_entry
+        if entry:
+            old_filters = entry.get_audio_filters()
+            # this can take a few seconds, while the song goes on.
+            await self.prepare_equalizer(entry)
+            await self.wait_until_restarted()
+            changed = entry.get_audio_filters() != old_filters
+            if changed and entry is self._current_entry:
+                self.restart_song()
+        await self.playlist.pre_download_next(self)
+
     async def _start(self, entry: EntryTypes) -> None:
         """Create the FFmpeg process for `entry` and start to play it."""
         # In-case there was a player, kill it. RIP.
         self._kill_current_player()
         self._restart_on_resume = False
+        await self.prepare_equalizer(entry)
 
         boptions = "-nostdin"
         aoptions = "-vn -sn -dn"  # "-b:a 192k"

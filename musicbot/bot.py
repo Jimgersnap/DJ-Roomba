@@ -1264,9 +1264,7 @@ class MusicBot(discord.Client):
 
         if isinstance(entry, URLPlaylistEntry) and not entry.filename:
             text = _D("Downloading **%(title)s**. It plays as soon as it's ready.", ssd)
-        elif self.config.use_experimental_equalization and not isinstance(
-            entry, StreamPlaylistEntry
-        ):
+        elif ssd.equalize and not isinstance(entry, StreamPlaylistEntry):
             text = _D(
                 "Adjusting the volume of **%(title)s**. It plays as soon as it's ready.",
                 ssd,
@@ -6057,6 +6055,48 @@ class MusicBot(discord.Client):
             "The volume can't be **%(volume)s%%**. Choose a number from **1** to **100**.",
             fmt_args={"volume": int_volume},
         )
+
+    @command_helper(
+        usage=["{cmd} [on | off]"],
+        desc=_Dd(
+            "Turn volume equalization on or off for this server.\n"
+            "While it is on, all songs play about equally loud.\n"
+            "Without on or off, it switches to the other one.\n"
+        ),
+    )
+    async def cmd_equalize(
+        self,
+        ssd_: Optional[GuildSpecificData],
+        _player: Optional[MusicPlayer],
+        option: str = "",
+    ) -> CommandResponse:
+        """
+        Turn the equalizer on or off. This works with and without music.
+        """
+        if not ssd_:
+            raise exceptions.CommandError("This command only works in a server.")
+
+        if self.config.use_opus_probe:
+            raise exceptions.CommandError(
+                "This can't be changed while the option `UseOpusProbe` is on.",
+            )
+
+        option = option.lower()
+        if option not in ("", "on", "off"):
+            raise exceptions.CommandError(
+                "I don't know this option. Use `%(prefix)shelp equalize` to see "
+                "examples.",
+                fmt_args={"prefix": self._get_prefix(ssd_)},
+            )
+
+        ssd_.equalize = option == "on" if option else not ssd_.equalize
+        await ssd_.save_guild_options_file()
+        if _player:
+            self.create_task(_player.update_equalizer(), name="MB_UpdateEqualizer")
+
+        if ssd_.equalize:
+            return Response(_D("Volume equalization is on.", ssd_))
+        return Response(_D("Volume equalization is off.", ssd_))
 
     @command_helper(
         usage=["{cmd} [RATE]"],
