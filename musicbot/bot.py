@@ -5269,7 +5269,7 @@ class MusicBot(discord.Client):
                 # format_song_duration removes the hour section
                 # if the song is shorter than an hour
                 lines.append(
-                    _D("**%(index)s**. **%(track)s** | %(length)s", ssd_)
+                    _D("`%(index)s.` **%(track)s** `%(length)s`", ssd_)
                     % {
                         "index": index,
                         "track": str(entry["title"])[:title_size],
@@ -5277,7 +5277,7 @@ class MusicBot(discord.Client):
                     },
                 )
             content = Response(
-                "\n".join(lines) + _D("\n**0**. Cancel", ssd_),
+                "\n".join(lines) + _D("\n`0.` Cancel", ssd_),
                 title=_D("Search results from %(service)s:", ssd_)
                 % {"service": service},
             )
@@ -6840,7 +6840,7 @@ class MusicBot(discord.Client):
                 title = item.title[:40] + " ..."
 
             next_track_list = _D(
-                "%(index)s -- **%(title)s** added by **%(user)s**\n",
+                "`%(index)s.` **%(title)s** added by **%(user)s**\n",
                 ssd_,
             ) % {"index": idx, "title": _D(title, ssd_), "user": added_by}
             # We limit the track list, and leave extra space for the rest of the description text.
@@ -6862,7 +6862,7 @@ class MusicBot(discord.Client):
             queue_body = tracks_list
             if pages_total > 1:
                 queue_body += _D(
-                    "\nPage %(page)s/%(total)s",
+                    "\nPage **%(page)s** of **%(total)s**",
                     ssd_,
                 ) % {"page": page_number + 1, "total": pages_total}
         else:

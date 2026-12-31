@@ -1215,7 +1215,7 @@ class SearchTest(BotTestCase):
         for results in (1, 10, 20):
             await self.search(results)
             message = self.bot.safe_send_message.await_args.args[1]
-            self.assertIn(f"**{results}**. **{results - 1:02}AAA", message.description)
+            self.assertIn(f"`{results}.` **{results - 1:02}AAA", message.description)
             self.assertLess(len(message.to_markdown()), DISCORD_MSG_CHAR_LIMIT)
             self.assertEqual(message.fields, [])
 

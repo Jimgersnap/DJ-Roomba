@@ -620,7 +620,7 @@ class ViewTest(BotTestCase):
         inter = make_interaction(self.bot, self.user, self.guild, {})
         await view._scheduled_task(view.next_btn, inter)
         self.assertIn("**B**", inter.sent[0])
-        self.assertIn("Page 2/2", inter.sent[0])
+        self.assertIn("Page **2** of **2**", inter.sent[0])
 
     async def test_queue_view_uses_the_current_player(self) -> None:
         """A reconnect makes a new player with the same songs."""

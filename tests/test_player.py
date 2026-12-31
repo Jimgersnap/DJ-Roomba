@@ -1601,11 +1601,11 @@ class QueuePageTest(BotTestCase):
         calls = bot.safe_send_message.await_args_list
         calls += bot.safe_edit_message.await_args_list
         texts = [call.args[1].description for call in calls]
-        return [t.split("\n\n")[1].split(" -- ")[0] + t[-9:].strip() for t in texts]
+        return [t.split("\n\n")[1].split(" ")[0] + t.split("\n")[-1] for t in texts]
 
     async def test_pages(self) -> None:
-        self.assertEqual(await self.pages("1", 20), ["1Page 1/2"])
-        self.assertEqual(await self.pages("2", 20), ["11Page 2/2"])
+        self.assertEqual(await self.pages("1", 20), ["`1.`Page **1** of **2**"])
+        self.assertEqual(await self.pages("2", 20), ["`11.`Page **2** of **2**"])
         with self.assertRaises(exceptions.CommandError):
             await self.pages("3", 20)
 
@@ -1646,7 +1646,7 @@ class QueuePageTest(BotTestCase):
         with self.assertRaises(exceptions.CommandError):  # there is no new message.
             await bot.cmd_queue(None, MagicMock(), player)
         page = bot.safe_edit_message.await_args.args[1]
-        self.assertIn("Page 2/2", page.description)
+        self.assertIn("Page **2** of **2**", page.description)
         self.assertEqual(message.add_reaction.await_count, 2)
 
     async def test_not_allowed_to_add_emojis(self) -> None:
@@ -1662,8 +1662,13 @@ class QueuePageTest(BotTestCase):
     async def test_arrows_wrap_around(self) -> None:
         self.assertEqual(
             await self.pages("1", 20, EMOJI_NEXT_ICON, EMOJI_NEXT_ICON),
-            ["1Page 1/2", "11Page 2/2", "1Page 1/2"],
+            [
+                "`1.`Page **1** of **2**",
+                "`11.`Page **2** of **2**",
+                "`1.`Page **1** of **2**",
+            ],
         )
         self.assertEqual(
-            await self.pages("1", 20, EMOJI_PREV_ICON), ["1Page 1/2", "11Page 2/2"]
+            await self.pages("1", 20, EMOJI_PREV_ICON),
+            ["`1.`Page **1** of **2**", "`11.`Page **2** of **2**"],
         )
