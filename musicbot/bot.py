@@ -62,12 +62,7 @@ from .constants import (
     EMOJI_CROSS_MARK_BUTTON,
     EMOJI_NEXT_ICON,
     EMOJI_PREV_ICON,
-    EMOJI_RESTART_FULL,
-    EMOJI_RESTART_SOFT,
     EMOJI_STOP_SIGN,
-    EMOJI_UPDATE_ALL,
-    EMOJI_UPDATE_GIT,
-    EMOJI_UPDATE_PIP,
     EXAMPLE_OPTIONS_FILE,
     FALLBACK_PING_SLEEP,
     FALLBACK_PING_TIMEOUT,
@@ -3326,10 +3321,7 @@ class MusicBot(discord.Client):
         Deprecated command, to be replaced with autoplaylist restart sub-command.
         """
         player.autoplaylist = list(self.server_data[guild.id].autoplaylist)
-        return Response(
-            _D("\N{OK HAND SIGN}", ssd_),
-            force_text=True,
-        )
+        return Response(_D("Restarted the autoplaylist.", ssd_))
 
     @command_helper(
         usage=["{cmd} [COMMAND]"],
@@ -4070,9 +4062,9 @@ class MusicBot(discord.Client):
         """
         player.karaoke_mode = not player.karaoke_mode
         if player.karaoke_mode:
-            return Response(_D("\N{OK HAND SIGN} Karaoke mode is now enabled.", ssd_))
+            return Response(_D("Karaoke mode is on.", ssd_))
         return Response(
-            _D("\N{OK HAND SIGN} Karaoke mode is now disabled.", ssd_),
+            _D("Karaoke mode is off.", ssd_),
         )
 
     async def _do_playlist_checks(
@@ -7926,32 +7918,14 @@ class MusicBot(discord.Client):
                 "Invalid option given, use one of:  soft, full, upgrade, uppip, or upgit"
             )
 
-        out_msg = ""
-        if opt == "soft":
-            out_msg = _D(
-                "%(emoji)s Restarting current instance...",
-                self.server_data[guild.id],
-            ) % {"emoji": EMOJI_RESTART_SOFT}
-        elif opt == "full":
-            out_msg = _D(
-                "%(emoji)s Restarting bot process...",
-                self.server_data[guild.id],
-            ) % {"emoji": EMOJI_RESTART_FULL}
-        elif opt == "uppip":
-            out_msg = _D(
-                "%(emoji)s Will try to upgrade required pip packages and restart the bot...",
-                self.server_data[guild.id],
-            ) % {"emoji": EMOJI_UPDATE_PIP}
+        ssd = self.server_data[guild.id]
+        out_msg = _D("Restarting.", ssd)
+        if opt == "uppip":
+            out_msg = _D("Updating the packages I need, then restarting.", ssd)
         elif opt == "upgit":
-            out_msg = _D(
-                "%(emoji)s Will try to update bot code with git and restart the bot...",
-                self.server_data[guild.id],
-            ) % {"emoji": EMOJI_UPDATE_GIT}
+            out_msg = _D("Updating my code, then restarting.", ssd)
         elif opt == "upgrade":
-            out_msg = _D(
-                "%(emoji)s Will try to upgrade everything and restart the bot...",
-                self.server_data[guild.id],
-            ) % {"emoji": EMOJI_UPDATE_ALL}
+            out_msg = _D("Updating everything, then restarting.", ssd)
 
         # the shutdown deletes all messages that have a delay.
         await self.safe_send_message(channel, Response(out_msg, delete_after=0))
@@ -7997,7 +7971,7 @@ class MusicBot(discord.Client):
         await self.safe_send_message(
             channel,
             # the shutdown deletes all messages that have a delay.
-            Response("\N{WAVING HAND SIGN}", force_text=True, delete_after=0),
+            Response(_D("Shutting down.", self.server_data[guild.id]), delete_after=0),
         )
 
         player = self.get_player_in(guild)
