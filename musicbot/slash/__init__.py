@@ -1,5 +1,5 @@
 """
-DJ Roomba slash commands package.
+DJ-Roomba slash commands package.
 Call setup() once from MusicBot.__init__ to register all commands
 and the global error handler with the bot's CommandTree.
 """

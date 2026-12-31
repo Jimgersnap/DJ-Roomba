@@ -30,7 +30,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="summon",
-        description="Bring DJ Roomba to the voice channel you're in.",
+        description="Bring DJ-Roomba to the voice channel you're in.",
     )
     async def slash_summon(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
@@ -62,7 +62,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="disconnect",
-        description="Disconnect DJ Roomba from the voice channel.",
+        description="Disconnect DJ-Roomba from the voice channel.",
     )
     async def slash_disconnect(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
@@ -99,7 +99,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="follow",
-        description="Have DJ Roomba follow you (or another user) between voice channels.",
+        description="Have DJ-Roomba follow you (or another user) between voice channels.",
     )
     @app_commands.describe(
         user="User to follow. Owner only. Leave blank to follow yourself."

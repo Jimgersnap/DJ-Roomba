@@ -102,7 +102,7 @@ def register(bot: "MusicBot") -> None:
         await invoke_response(interaction, response, ephemeral=True)
 
     @blockuser_group.command(
-        name="add", description="Block a user from using DJ Roomba."
+        name="add", description="Block a user from using DJ-Roomba."
     )
     @app_commands.describe(user="The member to block.")
     async def blockuser_add(
@@ -191,7 +191,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="restart",
-        description="Restart DJ Roomba.",
+        description="Restart DJ-Roomba.",
     )
     @app_commands.describe(
         mode="How to restart. Default: soft (reload without process restart)."
@@ -235,7 +235,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="shutdown",
-        description="Shut down DJ Roomba completely.",
+        description="Shut down DJ-Roomba completely.",
     )
     async def slash_shutdown(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
@@ -253,7 +253,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="clean",
-        description="Remove DJ Roomba messages and command invocations from this channel.",
+        description="Remove DJ-Roomba messages and command invocations from this channel.",
     )
     @app_commands.describe(
         count="Number of messages to search through (default 50, max 500)."
@@ -280,7 +280,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="checkupdates",
-        description="Check for DJ Roomba and dependency updates.",
+        description="Check for DJ-Roomba and dependency updates.",
     )
     async def slash_checkupdates(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
@@ -295,7 +295,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="resetplaylist",
-        description="Start the current auto playlist from the beginning.",
+        description="Start the current autoplaylist from the beginning.",
     )
     async def slash_resetplaylist(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
@@ -310,7 +310,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="setname",
-        description="Change DJ Roomba's Discord username.",
+        description="Change DJ-Roomba's Discord username.",
     )
     @app_commands.describe(name="New username.")
     async def slash_setname(interaction: discord.Interaction, name: str) -> None:
@@ -324,7 +324,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="setnick",
-        description="Change DJ Roomba's nickname in this server.",
+        description="Change DJ-Roomba's nickname in this server.",
     )
     @app_commands.describe(nick="New server nickname.")
     async def slash_setnick(interaction: discord.Interaction, nick: str) -> None:
@@ -345,7 +345,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="setavatar",
-        description="Change DJ Roomba's avatar to an image URL.",
+        description="Change DJ-Roomba's avatar to an image URL.",
     )
     @app_commands.describe(url="Direct URL to the new avatar image.")
     async def slash_setavatar(interaction: discord.Interaction, url: str) -> None:

@@ -205,7 +205,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="botinfo",
-        description="Show DJ Roomba version, links, and credits.",
+        description="Show DJ-Roomba version, links, and credits.",
     )
     async def slash_botinfo(interaction: discord.Interaction) -> None:
         response = await bot.cmd_botinfo()
@@ -217,7 +217,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="botversion",
-        description="Show the current DJ Roomba version.",
+        description="Show the current DJ-Roomba version.",
     )
     async def slash_botversion(interaction: discord.Interaction) -> None:
         ssd = SlashContext(interaction, bot).ssd
@@ -229,7 +229,7 @@ def register(bot: "MusicBot") -> None:
 
     @bot.tree.command(
         name="uptime",
-        description="Show how long DJ Roomba has been running.",
+        description="Show how long DJ-Roomba has been running.",
     )
     async def slash_uptime(interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, bot)
