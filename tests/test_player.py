@@ -787,7 +787,7 @@ class NowPlayingMessageTest(BotTestCase):
         for seconds, failure, texts in (
             (0.0, None, []),  # no message for a song that is ready at once.
             (0.1, None, ["Opening **A**"]),
-            (0.1, error, ["Opening **A**", "Playback failed"]),
+            (0.1, error, ["Opening **A**", "couldn't play"]),
         ):
             with self.subTest(seconds=seconds, failure=failure):
                 self.chat.clear()
@@ -1187,10 +1187,10 @@ class RemoveTest(BotTestCase):
     async def test_remove_songs_of_a_user(self) -> None:
         player = self.make_player("now", "A", "B")
         args = (self.owner, MagicMock(remove=True), player, [])
-        with self.assertRaisesRegex(exceptions.CommandError, "Nothing found"):
+        with self.assertRaisesRegex(exceptions.CommandError, "no songs in the queue"):
             await self.bot.cmd_remove(None, [self.owner], *args)
         response: Any = await self.bot.cmd_remove(None, [self.user], *args)
-        self.assertIn("Removed **2** song(s)", response.description)
+        self.assertIn("Removed **2** songs", response.description)
         self.assertEqual(self.queue_of(player), [])
 
     async def test_remove_by_position(self) -> None:
@@ -1424,8 +1424,8 @@ class SkipVoteTest(BotTestCase):
             with self.assertRaises(exceptions.CommandError):
                 await vote(member)
         self.assertFalse(player.skip_state.skippers)
-        self.assertIn("Need **1** more", await vote(self.user))
-        self.assertIn("has been passed", await vote(listener))
+        self.assertIn("**1** more vote is", await vote(self.user))
+        self.assertIn("Skipped", await vote(listener))
 
 
 class AddSongTest(BotTestCase):

@@ -41,7 +41,9 @@ def register(bot: "MusicBot") -> None:
             or not ctx.author.voice
             or not ctx.author.voice.channel
         ):
-            raise exceptions.CommandError("You are not connected to a voice channel.")
+            raise exceptions.CommandError(
+                "You must be in a voice channel to use this command."
+            )
 
         # Joining a channel can take longer than Discord waits for an answer.
         await defer(interaction)
@@ -82,9 +84,7 @@ def register(bot: "MusicBot") -> None:
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a server."
-            )
+            raise exceptions.CommandError("This command only works in a server.")
 
         await defer(interaction)
         response = await bot.cmd_reconnect(
@@ -112,9 +112,7 @@ def register(bot: "MusicBot") -> None:
         guild = ctx.require_guild()
 
         if not isinstance(ctx.author, discord.Member):
-            raise exceptions.CommandError(
-                "This command requires you to be in a server."
-            )
+            raise exceptions.CommandError("This command only works in a server.")
 
         response = await bot.cmd_follow(
             ssd_=ctx.ssd,

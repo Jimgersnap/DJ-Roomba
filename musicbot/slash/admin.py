@@ -62,7 +62,7 @@ class ShutdownConfirmView(discord.ui.View):
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         ssd = self.bot.server_data[self.guild.id]
-        await self._answer(interaction, _D("Shutting down...", ssd))
+        await self._answer(interaction, _D("Shutting down.", ssd))
         await self.bot.cmd_shutdown(guild=self.guild, channel=interaction.channel)
 
     @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
@@ -70,7 +70,7 @@ class ShutdownConfirmView(discord.ui.View):
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         ssd = self.bot.server_data[self.guild.id]
-        await self._answer(interaction, _D("Shutdown cancelled.", ssd))
+        await self._answer(interaction, _D("I'm staying.", ssd))
 
 
 # ------------------------------------------------------------------ #
@@ -221,7 +221,7 @@ def register(bot: "MusicBot") -> None:
         guild = ctx.require_guild()
 
         # Discord needs an answer, and cmd_restart sends its own message.
-        await respond(interaction, _D("Restarting...", ctx.ssd), ephemeral=True)
+        await respond(interaction, _D("Restarting.", ctx.ssd), ephemeral=True)
         await bot.cmd_restart(
             _player=ctx.get_player_in(),
             guild=guild,
@@ -242,7 +242,7 @@ def register(bot: "MusicBot") -> None:
         guild = ctx.require_guild()
 
         view = ShutdownConfirmView(bot, guild)
-        question = _D("Are you sure you want to shut down DJ Roomba?", ctx.ssd)
+        question = _D("Do you really want to shut me down?", ctx.ssd)
         await respond_with_embed(
             interaction, Response(question), view=view, ephemeral=True
         )
@@ -409,8 +409,8 @@ def register(bot: "MusicBot") -> None:
         if channel and not user:
             await respond(
                 interaction,
-                _D("The ID for `%(name)s` is `%(id)s`", ssd)
-                % {"name": f"#{channel.name}", "id": channel.id},
+                _D("The ID of **%(name)s** is `%(id)s`.", ssd)
+                % {"name": channel.name, "id": channel.id},
                 ephemeral=True,
             )
             return

@@ -12,7 +12,6 @@ import discord
 from discord import app_commands
 
 from musicbot import exceptions
-from musicbot.constants import VERSION as BOTVERSION
 from musicbot.slash.context import SlashContext
 from musicbot.slash.responses import (
     invoke_response,
@@ -103,7 +102,9 @@ class NowPlayingView(discord.ui.View):
         ctx = SlashContext(interaction, self.bot)
         ctx.check_allowed(command)
         if not ctx.get_player_in():
-            raise exceptions.CommandError("Nothing is playing right now.")
+            raise exceptions.CommandError(
+                "Nothing is playing. Add a song with `/play`."
+            )
         # this raises if the user is not in a voice channel.
         await ctx.get_player()
         return ctx
@@ -119,7 +120,9 @@ class NowPlayingView(discord.ui.View):
         elif self.player.is_playing:
             self.player.pause()
         else:
-            raise exceptions.CommandError("Nothing is playing right now.")
+            raise exceptions.CommandError(
+                "Nothing is playing. Add a song with `/play`."
+            )
         self._refresh_pause_label()
         await interaction.response.edit_message(view=self)
 
@@ -176,7 +179,9 @@ def register(bot: "MusicBot") -> None:
             )
             return
         if player is None or not player.current_entry:
-            raise exceptions.CommandError("Nothing is playing right now.")
+            raise exceptions.CommandError(
+                "Nothing is playing. Add a song with `/play`."
+            )
 
         embed = bot.make_np_message(
             ctx.ssd, player, player.current_entry, show_progress=True
@@ -215,11 +220,8 @@ def register(bot: "MusicBot") -> None:
         description="Show the current DJ Roomba version.",
     )
     async def slash_botversion(interaction: discord.Interaction) -> None:
-        await respond(
-            interaction,
-            f"DJ-Roomba GitHub: <https://github.com/Jimgersnap/DJ-Roomba>\n"
-            f"Current version: `{BOTVERSION}`",
-        )
+        ssd = SlashContext(interaction, bot).ssd
+        await invoke_response(interaction, await bot.cmd_botversion(ssd_=ssd))
 
     # ---------------------------------------------------------------- #
     #  /uptime                                                           #

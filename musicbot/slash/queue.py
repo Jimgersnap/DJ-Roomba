@@ -159,7 +159,7 @@ def register(bot: "MusicBot") -> None:
         player = ctx.get_player_in()
         if player is None:
             raise exceptions.CommandError(
-                "I'm not playing anything right now. Start something with `/play`."
+                "Nothing is playing. Add a song with `/play`."
             )
 
         embed, page_index, pages_total = bot.get_queue_page(
@@ -180,10 +180,7 @@ def register(bot: "MusicBot") -> None:
         _player = ctx.get_player_in()
 
         response = await bot.cmd_clear(ssd_=ctx.ssd, _player=_player, guild=guild)
-        if response:
-            await invoke_response(interaction, response)
-        else:
-            await respond(interaction, _D("Queue cleared.", ctx.ssd))
+        await invoke_response(interaction, response)
 
     # ---------------------------------------------------------------- #
     #  /shufflequeue                                                     #
@@ -195,11 +192,13 @@ def register(bot: "MusicBot") -> None:
         player = await ctx.get_player()
 
         if not player.playlist.entries:
-            raise exceptions.CommandError("There's nothing in the queue to shuffle.")
+            raise exceptions.CommandError(
+                "The queue is empty. Add a song with `/play`."
+            )
 
         player.playlist.shuffle()
         await bot.serialize_queue(player.voice_client.guild)
-        await respond(interaction, _D("The queue has been shuffled.", ctx.ssd))
+        await respond(interaction, _D("Shuffled the queue.", ctx.ssd))
 
     # ---------------------------------------------------------------- #
     #  /removequeue                                                      #

@@ -317,7 +317,7 @@ class Downloader:
                     req_headers=self.http_req_headers,
                 )
                 if not head_data:
-                    raise ExtractionError("HEAD seems to have no headers...")
+                    raise ExtractionError("The website sent no headers.")
 
                 # convert multidict headers to a serializable dict.
                 for key in set(head_data.keys()):
@@ -356,9 +356,7 @@ class Downloader:
         except (OSError, UnicodeError):
             return  # there is no such host, so nothing can be reached.
         if any(is_local_address(address[0]) for *_, address in found):
-            raise PermissionsError(
-                "Links to the home network of the bot are not allowed."
-            )
+            raise PermissionsError("I don't open links to my home network.")
 
     async def _get_headers(
         self,
@@ -398,7 +396,7 @@ class Downloader:
                 if response.status not in (301, 302, 303, 307, 308) or not location:
                     return response.headers
                 url = urljoin(str(response.url), location)
-        raise ExtractionError("Too many redirects.")
+        raise ExtractionError("This link leads to too many other links.")
 
     async def extract_info(
         self, song_subject: str, *args: Any, **kwargs: Any
@@ -471,7 +469,7 @@ class Downloader:
         )
 
         if not data:
-            raise ExtractionError("Song info extraction returned no data.")
+            raise ExtractionError("I found no song there.")
 
         # always get headers for our downloadable.
         headers = await self.get_url_headers(data.get("url", song_subject))
@@ -526,7 +524,7 @@ class Downloader:
             log.warning(
                 "Cannot run extraction, loop is closed. (This is normal on shutdowns.)"
             )
-            raise MusicbotException("Cannot continue extraction, event loop is closed.")
+            raise MusicbotException("I'm shutting down, so I can't look for songs.")
 
         # handle extracting spotify links before ytdl get a hold of them.
         if (
@@ -535,7 +533,7 @@ class Downloader:
             and self.bot.spotify is not None
         ):
             if not Spotify.is_url_supported(song_subject):
-                raise ExtractionError("Spotify URL is invalid or not supported.")
+                raise ExtractionError("I can't play this Spotify link.")
 
             process = bool(kwargs.get("process", True))
             download = kwargs.get("download", True)
@@ -569,7 +567,7 @@ class Downloader:
         except DownloadError as e:
             if not as_stream_url:
                 raise ExtractionError(
-                    "Error in yt-dlp while downloading media data: %(raw_error)s",
+                    "I couldn't read this link.\n%(raw_error)s",
                     fmt_args={"raw_error": e},
                 ) from e
 
@@ -585,11 +583,13 @@ class Downloader:
                         "url": song_url,
                     }
                 else:
-                    raise ExtractionError("Cannot stream an invalid URL.") from e
+                    raise ExtractionError(
+                        "I can't stream this, because it is not a link."
+                    ) from e
 
             else:
                 raise ExtractionError(
-                    "Error in yt-dlp while downloading stream data: %(raw_error)s",
+                    "I couldn't read this stream.\n%(raw_error)s",
                     fmt_args={"raw_error": e},
                 ) from e
         except NoSupportingHandlers:
@@ -647,7 +647,7 @@ class Downloader:
         corrected_fie_uri = str(local_file_path).replace(str(media_path), "file://", 1)
 
         if not local_file_path.is_file():
-            raise MusicbotException("The local media file could not be found.")
+            raise MusicbotException("I can't find this file.")
 
         return YtdlpResponseDict(
             {
@@ -668,7 +668,7 @@ class Downloader:
         """Converts an autoplaylist file into a usable playlist result."""
         plname = song_subject[8:]
         if not self.bot.playlist_mgr.playlist_exists(plname):
-            raise MusicbotException("The playlist does not exist.")
+            raise MusicbotException("This playlist doesn't exist.")
 
         pl = self.bot.playlist_mgr.get_playlist(plname)
         if not pl.loaded:

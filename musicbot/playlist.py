@@ -169,7 +169,7 @@ class Playlist(EventEmitter, Serializable):
         """
 
         if not info:
-            raise ExtractionError("Could not extract information")
+            raise ExtractionError("I couldn't read this link.")
 
         # this should, in theory, never happen.
         if info.ytdl_type == "playlist":
@@ -208,7 +208,7 @@ class Playlist(EventEmitter, Serializable):
                     ):
                         # How does a server say `application/ogg` what the actual fuck
                         raise ExtractionError(
-                            "Invalid content type `%(type)s` for URL: %(url)s",
+                            "I can't play files of the type `%(type)s`: %(url)s",
                             fmt_args={"type": content_type, "url": info.url},
                         )
 
@@ -522,7 +522,7 @@ class Playlist(EventEmitter, Serializable):
         :raises: musicbot.exceptions.InvalidDataError  if duration data cannot be calculated.
         """
         if any(e.duration is None for e in islice(self.entries, position - 1)):
-            raise InvalidDataError("no duration data")
+            raise InvalidDataError("I don't know the length of a song.")
 
         estimated_time = sum(
             e.duration_td.total_seconds() / e.playback_speed
@@ -532,7 +532,7 @@ class Playlist(EventEmitter, Serializable):
         # When the player plays a song, it eats the first playlist item, so we just have to add the time back
         if not player.is_stopped and player.current_entry:
             if player.current_entry.duration is None:
-                raise InvalidDataError("no duration data in current entry")
+                raise InvalidDataError("I don't know the length of the current song.")
 
             estimated_time += (
                 player.current_entry.duration_td.total_seconds() - player.progress

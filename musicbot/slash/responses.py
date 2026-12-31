@@ -69,7 +69,7 @@ async def respond_with_embed(
     Send a pre-built embed as a slash command response.
     Returns the sent message for later editing or deletion.
     """
-    interaction.client.add_footer(embed)
+    interaction.client.add_footer(embed)  # type: ignore[attr-defined]
     kwargs: dict = {"embed": embed, "ephemeral": ephemeral}
     if view is not None:
         kwargs["view"] = view
@@ -91,7 +91,7 @@ async def respond_error(
         description=content,
         color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_ERROR),
     )
-    interaction.client.add_footer(embed)
+    interaction.client.add_footer(embed)  # type: ignore[attr-defined]
     if interaction.response.is_done():
         await interaction.followup.send(embed=embed, ephemeral=True)
     else:
@@ -115,7 +115,7 @@ async def report_error(interaction: discord.Interaction, error: Exception) -> No
         log.error("Unhandled slash command error", exc_info=error)
         await respond_error(
             interaction,
-            _D("Something went wrong. The bot's log has the details.", ssd),
+            _D("Something went wrong. My log has the details.", ssd),
         )
         return
 

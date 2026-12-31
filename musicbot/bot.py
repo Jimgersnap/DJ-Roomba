@@ -47,7 +47,6 @@ from .constants import (
     DATA_GUILD_FILE_CUR_SONG,
     DATA_GUILD_FILE_QUEUE,
     DEFAULT_BOT_ICON,
-    DEFAULT_BOT_NAME,
     DEFAULT_FOOTER_TEXT,
     DEFAULT_I18N_DIR,
     DEFAULT_OWNER_GROUP_NAME,
@@ -79,7 +78,7 @@ from .constants import (
 from .constructs import ErrorResponse, GuildSpecificData, MusicBotResponse, Response
 from .entry import LocalFilePlaylistEntry, StreamPlaylistEntry, URLPlaylistEntry
 from .filecache import AudioFileCache
-from .i18n import _D, _L, _Dd, get_language
+from .i18n import _D, _L, _Dd, _Dn, get_language
 from .logs import muffle_discord_console_log, mute_discord_console_log
 from .opus_loader import load_opus_lib
 from .permissions import PermissionGroup, Permissions, PermissionsDefaults
@@ -753,7 +752,7 @@ class MusicBot(discord.Client):
         # Webhooks can't be voice members. discord.User has no .voice attribute.
         if isinstance(author, discord.User):
             raise exceptions.CommandError(
-                "Member is not voice-enabled and cannot use this command.",
+                "You must be in a voice channel to use this command.",
             )
 
         # If we've connected to a voice chat and we're in the same voice channel
@@ -761,7 +760,7 @@ class MusicBot(discord.Client):
             return
 
         raise exceptions.PermissionsError(
-            "You cannot use this command when not in the voice channel.",
+            "You must be in my voice channel to use this command.",
         )
 
     async def generate_invite_link(
@@ -796,7 +795,7 @@ class MusicBot(discord.Client):
                 channel.name,
             )
             raise exceptions.PermissionsError(
-                "DJ-Roomba does not have permission to Connect in channel:  `%(name)s`",
+                "I'm not allowed to join **%(name)s**.",
                 fmt_args={"name": channel.name},
             )
         if not chperms.speak:
@@ -805,7 +804,7 @@ class MusicBot(discord.Client):
                 channel.name,
             )
             raise exceptions.PermissionsError(
-                "DJ-Roomba does not have permission to Speak in channel:  `%(name)s`",
+                "I'm not allowed to speak in **%(name)s**.",
                 fmt_args={"name": channel.name},
             )
 
@@ -863,7 +862,7 @@ class MusicBot(discord.Client):
                     "DJ-Roomba VoiceClient connection attempt was cancelled. No retry."
                 )
                 raise exceptions.CommandError(
-                    "DJ-Roomba connection to voice was cancelled. This is odd. Maybe restart?"
+                    "Something stopped me from joining the voice channel. Try again."
                 ) from e
         else:
             log.critical(
@@ -871,8 +870,7 @@ class MusicBot(discord.Client):
                 {"channel": channel},
             )
             raise exceptions.CommandError(
-                "DJ-Roomba could not connect to the channel.\n"
-                "Try again later, or restart the bot if this continues."
+                "I can't join the voice channel. Try again later, or use `/restart`."
             )
 
         # request speaker automatically in stage channels.
@@ -885,11 +883,11 @@ class MusicBot(discord.Client):
                 await channel.guild.me.request_to_speak()
             except discord.Forbidden as e:
                 raise exceptions.PermissionsError(
-                    "DJ-Roomba does not have permission to speak."
+                    "I'm not allowed to speak in this channel."
                 ) from e
             except (discord.HTTPException, discord.ClientException) as e:
                 raise exceptions.MusicbotException(
-                    "DJ-Roomba could not request to speak."
+                    "I couldn't ask to speak in this channel."
                 ) from e
 
         return client
@@ -1076,8 +1074,7 @@ class MusicBot(discord.Client):
             if guild.id not in self.players:
                 if not create:
                     raise exceptions.CommandError(
-                        "The bot is not in a voice channel.\n"
-                        "Use the summon command to bring the bot to your voice channel."
+                        "I'm not in a voice channel. Bring me to yours with `/summon`."
                     )
 
                 voice_client = await self.get_voice_client(channel)
@@ -1088,7 +1085,7 @@ class MusicBot(discord.Client):
                     self._init_player(player, guild=guild)
                 else:
                     raise exceptions.MusicbotException(
-                        "Something is wrong, we didn't get the VoiceClient."
+                        "Something went wrong while I joined the voice channel."
                     )
 
         return self.players[guild.id]
@@ -1101,7 +1098,7 @@ class MusicBot(discord.Client):
         player = self.get_player_in(guild)
         if not player:
             raise exceptions.CommandError(
-                "The song was not added, because I left the voice channel."
+                "I didn't add the song, because I left the voice channel."
             )
         return player
 
@@ -1328,7 +1325,8 @@ class MusicBot(discord.Client):
                 send_to,
                 Response(
                     _D(
-                        "Skipping next song `%(title)s` as requester `%(user)s` is not in voice!",
+                        "Skipped **%(title)s** because **%(user)s** is not in the voice "
+                        "channel.",
                         ssd_,
                     )
                     % {"title": _D(entry.title, ssd_), "user": entry.author.name}
@@ -1574,7 +1572,8 @@ class MusicBot(discord.Client):
                 if not notice_sent:
                     res = Response(
                         _D(
-                            "Skipping songs added by %(user)s as they are not in voice!",
+                            "Skipping the songs added by **%(user)s**, who is not in the voice "
+                            "channel.",
                             self.server_data[guild.id],
                         )
                         % {"user": author.name},
@@ -1815,7 +1814,7 @@ class MusicBot(discord.Client):
                 error = str(ex)
             res = ErrorResponse(
                 _D(
-                    "Playback failed for song `%(song)s` due to an error:\n```\n%(error)s```",
+                    "I couldn't play **%(song)s**.\n%(error)s",
                     ssd,
                 )
                 % {"song": song, "error": error},
@@ -2035,7 +2034,7 @@ class MusicBot(discord.Client):
                 exc_info=self.config.debug_mode,
             )
             raise exceptions.MusicbotException(
-                "[Dev Bug] Tried sending an invalid response object."
+                "Something went wrong in my code: this is not a message."
             )
 
         fallback_channel = content.sent_from
@@ -2244,7 +2243,8 @@ class MusicBot(discord.Client):
         except discord.Forbidden as e:
             raise exceptions.CommandError(
                 "I can't add the emojis to click on in this channel.\n"
-                "I need the permissions `Add Reactions` and `Read Message History`."
+                "I need the permissions **Add Reactions** and **Read Message "
+                "History**."
             ) from e
         finally:
             click.cancel()
@@ -2976,7 +2976,7 @@ class MusicBot(discord.Client):
 
         if self.config.song_blocklist.is_blocked(song_subject):
             raise exceptions.CommandError(
-                "The requested song `%(subject)s` is blocked by the song block list.",
+                "**%(subject)s** is on the song block list.",
                 fmt_args={"subject": song_subject},
             )
 
@@ -3132,11 +3132,11 @@ class MusicBot(discord.Client):
         Displays DJ Roomba bot info including version, GitHub links, and credits.
         """
         return Response(
-            f"DJ Roomba `{BOTVERSION}` — a Python-based Discord music bot, a fork of Just-Some-Bots/MusicBot, "
-            "with additional features and a cleaner Discord presence.\n\n"
-            f"DJ-Roomba GitHub: `https://github.com/Jimgersnap/DJ-Roomba`\n"
-            f"MusicBot GitHub: `https://github.com/Just-Some-Bots/MusicBot`\n\n"
-            "DJ Roomba avatar created by VeryBear: `https://www.teepublic.com/user/verybear`",
+            "I'm DJ-Roomba, a music bot for Discord, based on MusicBot.\n"
+            f"Current version: `{BOTVERSION}`\n\n"
+            "DJ-Roomba: <https://github.com/Jimgersnap/DJ-Roomba>\n"
+            "MusicBot: <https://github.com/Just-Some-Bots/MusicBot>\n"
+            "Avatar by VeryBear: <https://www.teepublic.com/user/verybear>",
             delete_after=60,
         )
 
@@ -3158,14 +3158,14 @@ class MusicBot(discord.Client):
         """
         if player.is_stopped:
             raise exceptions.CommandError(
-                "Nothing is currently playing so the queue cannot be modified.",
+                "Nothing is playing. Add a song with `/play`.",
                 delete_after=20,
             )
 
         length = len(player.playlist.entries)
         if length < 2:
             raise exceptions.CommandError(
-                "Nothing can be promoted since there are not enough songs in the queue.",
+                "The queue needs at least **2** songs for this.",
                 delete_after=20,
             )
 
@@ -3179,19 +3179,19 @@ class MusicBot(discord.Client):
                 pos = int(position)
             except ValueError as e:
                 raise exceptions.CommandError(
-                    "That's not a valid song position. Please choose a number between `2` and `%(max)s`.",
+                    "Choose a position from **2** to **%(max)s**.",
                     fmt_args={"max": length},
                     delete_after=20,
                 ) from e
 
             if pos == 1:
                 raise exceptions.CommandError(
-                    "That song is already going to play next.",
+                    "This song already plays next.",
                     delete_after=20,
                 )
             if pos < 1 or pos > length:
                 raise exceptions.CommandError(
-                    "I can't find that song in the queue. Please choose a number between `2` and `%(max)s`.",
+                    "Choose a position from **2** to **%(max)s**.",
                     fmt_args={"max": length},
                     delete_after=20,
                 )
@@ -3201,16 +3201,16 @@ class MusicBot(discord.Client):
         player.playlist.entries = deque(entries_list)
         await self.serialize_queue(player.voice_client.guild)
 
+        text = _D("Moved **%(title)s** to the top of the queue.", ssd_)
+        text %= {"title": _D(entry.title, ssd_)}
         try:
             time_until = await player.playlist.estimate_time_until(1, player)
-            eta_str = format_song_duration(time_until)
+            eta = _D("Playing in `%(eta)s`.", ssd_)
+            text += "\n" + eta % {"eta": format_song_duration(time_until)}
         except Exception:  # pylint: disable=broad-except
-            eta_str = "unknown"
+            log.debug("Could not estimate the time until playing.", exc_info=True)
 
-        return Response(
-            f"**{entry.title}** has been promoted to the top of the queue.\n\nEstimated time until playing: `{eta_str}`",
-            delete_after=20,
-        )
+        return Response(text, delete_after=20)
 
     @command_helper(
         desc=_Dd(
@@ -3229,13 +3229,13 @@ class MusicBot(discord.Client):
         """
         if not author.voice:
             raise exceptions.CommandError(
-                "You must be in a voice channel to stop the queue session.",
+                "You must be in a voice channel to use this command.",
                 delete_after=20,
             )
 
         if not player.current_entry:
             raise exceptions.CommandError(
-                "I'm not playing anything right now.", delete_after=20
+                "Nothing is playing. Add a song with `/play`.", delete_after=20
             )
 
         player.repeatsong = False
@@ -3244,8 +3244,7 @@ class MusicBot(discord.Client):
         player.playlist.clear()
 
         return Response(
-            f"The current song has been stopped and the queue has been cleared in `{player.voice_client.channel.name}`.\n"
-            f"Start a new session by queuing songs with `{self._get_prefix(ssd_)}play`.",
+            _D("Stopped the song and cleared the queue.", ssd_),
             delete_after=30,
         )
 
@@ -3266,7 +3265,7 @@ class MusicBot(discord.Client):
         player = self.get_player_in(guild)
         if not player:
             raise exceptions.CommandError(
-                "I am not connected to a voice channel.",
+                "I'm not in a voice channel. Bring me to yours with `/summon`.",
                 delete_after=15,
             )
 
@@ -3295,15 +3294,16 @@ class MusicBot(discord.Client):
                 name="MB_HandleInactivePlayer",
             )
 
-        return Response(
-            f"Reconnected to `{voice_channel.name}`."
-            + (
-                f" Queue restored with **{len(saved_entries)}** song(s)."
-                if saved_entries
-                else ""
-            ),
-            delete_after=20,
-        )
+        text = _D("Reconnected to **%(channel)s**.", ssd_)
+        text %= {"channel": voice_channel.name}
+        if saved_entries:
+            text += "\n" + _Dn(
+                _Dd("The queue has **%(number)s** song."),
+                _Dd("The queue has **%(number)s** songs."),
+                len(saved_entries),
+                ssd_,
+            )
+        return Response(text, delete_after=20)
 
     @command_helper(
         desc=_Dd(
@@ -3357,10 +3357,10 @@ class MusicBot(discord.Client):
             if cmd and self.config.usealias:
                 alias_list = self.aliases.for_command(cmd)
                 if alias_list:
-                    aliases = _D("**Aliases for this command:**\n", ssd_)
+                    aliases = _D("**Aliases of this command:**\n", ssd_)
                     for alias in alias_list:
                         aliases += _D(
-                            "`%(alias)s` alias of `%(command)s %(args)s`\n",
+                            "`%(alias)s` for `%(command)s %(args)s`\n",
                             ssd_,
                         ) % {
                             "alias": alias[0],
@@ -3393,9 +3393,7 @@ class MusicBot(discord.Client):
                 ):
                     alias_usage = ""
                     if alias_of:
-                        alias_usage = _D(
-                            "**Alias of command:**\n  `%(command)s`\n", ssd_
-                        ) % {
+                        alias_usage = _D("**Alias of:** `%(command)s`\n", ssd_) % {
                             "command": alias_of,
                         }
 
@@ -3410,7 +3408,10 @@ class MusicBot(discord.Client):
                         delete_after=self.config.delete_delay_long,
                     )
 
-                raise exceptions.CommandError("No such command")
+                raise exceptions.CommandError(
+                    "I don't know this command. Use `%(prefix)shelp` to see all commands.",
+                    fmt_args={"prefix": self._get_prefix(ssd_)},
+                )
 
         elif message.author.id == self.config.owner_id:
             commands = await self.gen_cmd_list(message, list_all_cmds=True)
@@ -3429,16 +3430,19 @@ class MusicBot(discord.Client):
         all_note = ""
         if not is_all:
             all_note = _D(
-                "The list above shows only commands permitted for your use.\n"
-                "For a list of all commands, run: %(example_all)s\n",
+                "This list shows only the commands you may use.\n"
+                "For all commands, use %(example_all)s.\n",
                 ssd_,
             ) % {"example_all": example_help_all}
 
         desc = _D(
-            "**Commands by name:** *(without prefix)*\n"
-            "```\n%(command_list)s\n```\n"
-            "**Command Prefix:** %(prefix)s\n\n"
-            "For help with a particular command, run: %(example_command)s\n"
+            "**Commands:**\n"
+            "```\n"
+            "%(command_list)s\n"
+            "```\n"
+            "**Command prefix:** %(prefix)s\n"
+            "\n"
+            "For help with a command, use %(example_command)s.\n"
             "%(all_note)s",
             ssd_,
         ) % {
@@ -3486,13 +3490,14 @@ class MusicBot(discord.Client):
 
         if not user_mentions and not leftover_args:
             raise exceptions.CommandError(
-                "You must mention a user or provide their ID number.",
+                "Mention a user, or give their ID.",
             )
 
         option = option.lower()
         if option not in ["+", "-", "?", "add", "remove", "status"]:
             raise exceptions.CommandError(
-                "Invalid sub-command given. Use `%(prefix)shelp blockuser` for usage examples.",
+                "I don't know this option. Use `%(prefix)shelp blockuser` to see "
+                "examples.",
                 fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
@@ -3508,14 +3513,12 @@ class MusicBot(discord.Client):
 
         if not user_mentions and not unknown_users:
             raise exceptions.CommandError(
-                "I couldn't find the user(s) you specified.",
+                "I can't find these users.",
             )
 
         for user in user_mentions.copy():
             if option in ["+", "add"] and user.id == self.config.owner_id:
-                raise exceptions.CommandError(
-                    "The owner cannot be added to the block list."
-                )
+                raise exceptions.CommandError("The owner can't be blocked.")
 
             if option in ["+", "add"] and self.config.user_blocklist.is_blocked(user):
                 log.info(
@@ -3535,52 +3538,45 @@ class MusicBot(discord.Client):
 
         # allow management regardless, but tell the user if it will apply.
         if self.config.user_blocklist_enabled:
-            status_msg = _D("User block list is currently enabled.", ssd_)
+            status_msg = _D("The user block list is on.", ssd_)
         else:
-            status_msg = _D("User block list is currently disabled.", ssd_)
+            status_msg = _D("The user block list is off.", ssd_)
 
         old_len = len(self.config.user_blocklist)
         user_ids = {str(user.id) for user in user_mentions}
 
         if option in ["+", "add"]:
             if not user_mentions:
-                raise exceptions.CommandError(
-                    "Cannot add the users you listed, they are already added."
-                )
+                raise exceptions.CommandError("These users are already blocked.")
 
             async with self.aiolocks["user_blocklist"]:
                 is_saved = self.config.user_blocklist.append_items(user_ids)
             if not is_saved:
                 raise exceptions.CommandError(
-                    "The block list file could not be changed, check logs for more info..."
+                    "I couldn't change the block list file. My log has the details."
                 )
 
             n_users = len(self.config.user_blocklist) - old_len
-            return Response(
-                _D(
-                    "%(number)s user(s) have been added to the block list.\n"
-                    "%(status)s",
-                    ssd_,
-                )
-                % {
-                    "number": n_users,
-                    "status": status_msg,
-                }
+            text = _Dn(
+                _Dd("Blocked **%(number)s** user."),
+                _Dd("Blocked **%(number)s** users."),
+                n_users,
+                ssd_,
             )
+            return Response(f"{text}\n{status_msg}")
 
         if not unknown_users and self.config.user_blocklist.is_disjoint(user_mentions):
-            return Response(_D("None of those users are in the blacklist.", ssd_))
+            return Response(_D("These users are not blocked.", ssd_))
 
         if option in ["?", "status"]:
             ustatus = ""
             for user in user_mentions:
-                blocked = _D("User: `%(user)s` is not blocked.\n", ssd_)
+                blocked = _D("**%(user)s** is not blocked.\n", ssd_)
                 if self.config.user_blocklist.is_blocked(user):
-                    blocked = _D("User: `%(user)s` is blocked.\n", ssd_)
+                    blocked = _D("**%(user)s** is blocked.\n", ssd_)
                 ustatus += blocked % {"user": user.name}
             return Response(
-                _D("**Block list status:**\n%(status)s\n%(users)s", ssd_)
-                % {"status": status_msg, "users": ustatus},
+                f"{ustatus}{status_msg}",
             )
 
         async with self.aiolocks["user_blocklist"]:
@@ -3591,17 +3587,17 @@ class MusicBot(discord.Client):
             )
         if not is_saved:
             raise exceptions.CommandError(
-                "The block list file could not be changed, check logs for more info..."
+                "I couldn't change the block list file. My log has the details."
             )
 
         n_users = old_len - len(self.config.user_blocklist)
-        return Response(
-            _D(
-                "%(number)s user(s) have been removed from the block list.\n%(status)s",
-                ssd_,
-            )
-            % {"number": n_users, "status": status_msg}
+        text = _Dn(
+            _Dd("Unblocked **%(number)s** user."),
+            _Dd("Unblocked **%(number)s** users."),
+            n_users,
+            ssd_,
         )
+        return Response(f"{text}\n{status_msg}")
 
     @command_helper(
         usage=["{cmd} <add | remove> [SUBJECT]\n"],
@@ -3634,27 +3630,28 @@ class MusicBot(discord.Client):
             valid_url = self._get_song_url_or_none(song_subject, _player)
             if not valid_url:
                 raise exceptions.CommandError(
-                    "You must provide a song subject if no song is currently playing.",
+                    "Nothing is playing. Tell me what to block.",
                 )
             song_subject = valid_url
 
         option = option.lower()
         if option not in ["+", "-", "add", "remove"]:
             raise exceptions.CommandError(
-                "Invalid sub-command given. Use `%(prefix)shelp blocksong` for usage examples.",
+                "I don't know this option. Use `%(prefix)shelp blocksong` to see "
+                "examples.",
                 fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
         # allow management regardless, but tell the user if it will apply.
         if self.config.song_blocklist_enabled:
-            status_msg = "Song block list is currently enabled."
+            status_msg = "The song block list is on."
         else:
-            status_msg = "Song block list is currently disabled."
+            status_msg = "The song block list is off."
 
         if option in ["+", "add"]:
             if self.config.song_blocklist.is_blocked(song_subject):
                 raise exceptions.CommandError(
-                    "Subject `%(subject)s` is already in the song block list.",
+                    "`%(subject)s` is already on the song block list.",
                     fmt_args={"subject": song_subject},
                 )
 
@@ -3676,12 +3673,12 @@ class MusicBot(discord.Client):
                 is_saved = self.config.song_blocklist.append_items([song_subject])
             if not is_saved:
                 raise exceptions.CommandError(
-                    "The block list file could not be changed, check logs for more info..."
+                    "I couldn't change the block list file. My log has the details."
                 )
 
             return Response(
                 _D(
-                    "Added subject `%(subject)s` to the song block list.\n%(status)s",
+                    "Added `%(subject)s` to the song block list.\n%(status)s",
                     ssd_,
                 )
                 % {"subject": song_subject, "status": status_msg}
@@ -3691,19 +3688,19 @@ class MusicBot(discord.Client):
         # is_blocked() also finds a part of the subject.
         if song_subject not in self.config.song_blocklist.items:
             raise exceptions.CommandError(
-                "The subject is not in the song block list and cannot be removed.",
+                "This is not on the song block list.",
             )
 
         async with self.aiolocks["song_blocklist"]:
             is_saved = self.config.song_blocklist.remove_items([song_subject])
         if not is_saved:
             raise exceptions.CommandError(
-                "The block list file could not be changed, check logs for more info..."
+                "I couldn't change the block list file. My log has the details."
             )
 
         return Response(
             _D(
-                "Subject `%(subject)s` has been removed from the block list.\n%(status)s",
+                "Removed `%(subject)s` from the song block list.\n%(status)s",
                 ssd_,
             )
             % {"subject": song_subject, "status": status_msg}
@@ -3786,7 +3783,8 @@ class MusicBot(discord.Client):
             "reload",
         ]:
             raise exceptions.CommandError(
-                "Invalid sub-command given. Use `%(prefix)shelp autoplaylist` for usage examples.",
+                "I don't know this option. Use `%(prefix)shelp autoplaylist` to see "
+                "examples.",
                 fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
@@ -3795,7 +3793,7 @@ class MusicBot(discord.Client):
             url = self._get_song_url_or_none(opt_url, None if opt_url else _player)
 
             if not url:
-                raise exceptions.CommandError("The supplied song link is invalid")
+                raise exceptions.CommandError("This song link doesn't work.")
             return url
 
         def _find_playlist_name(name: str) -> str:
@@ -3815,7 +3813,7 @@ class MusicBot(discord.Client):
             name = _find_playlist_name(opt_url)
             if not self.playlist_mgr.playlist_exists(name):
                 raise exceptions.CommandError(
-                    "No playlist file exists with the name: `%(playlist)s`",
+                    "There is no playlist file `%(playlist)s`.",
                     fmt_args={"playlist": name},
                 )
             return name
@@ -3831,8 +3829,7 @@ class MusicBot(discord.Client):
         if option in ["+", "add"] and opt_url.lower() == "all":
             if not _player or not _player.playlist.entries:
                 raise exceptions.CommandError(
-                    "The queue is empty. Add some songs with `%(prefix)splay`!",
-                    fmt_args={"prefix": self._get_prefix(ssd_)},
+                    "The queue is empty. Add a song with `/play`."
                 )
 
             added_songs = set()
@@ -3847,8 +3844,12 @@ class MusicBot(discord.Client):
                 )
 
             return Response(
-                _D("Added %(number)d songs to the autoplaylist.", ssd_)
-                % {"number": len(added_songs)},
+                _Dn(
+                    _Dd("Added **%(number)s** song to the autoplaylist."),
+                    _Dd("Added **%(number)s** songs to the autoplaylist."),
+                    len(added_songs),
+                    ssd_,
+                )
             )
 
         if option in ["+", "add"]:
@@ -3891,7 +3892,7 @@ class MusicBot(discord.Client):
                 _player.autoplaylist = list(apl)
             return Response(
                 _D(
-                    "Loaded a fresh copy of the playlist: `%(file)s`",
+                    "Restarted the playlist `%(file)s`.",
                     ssd_,
                 )
                 % {"file": apl.filename}
@@ -3905,8 +3906,9 @@ class MusicBot(discord.Client):
             names = "\n".join([f"`{pl}`" for pl in self.playlist_mgr.playlist_names])
             return Response(
                 _D(
-                    "**Current Playlist:** `%(playlist)s`\n"
-                    "**Available Playlists:**\n%(names)s",
+                    "**Current playlist:** `%(playlist)s`\n"
+                    "**Available playlists:**\n"
+                    "%(names)s",
                     ssd_,
                 )
                 % {"playlist": filename, "names": names},
@@ -3916,7 +3918,7 @@ class MusicBot(discord.Client):
         if option == "set":
             if not opt_url:
                 raise exceptions.CommandError(
-                    "You must provide a playlist filename.",
+                    "Give the name of a playlist file.",
                 )
 
             opt_url = _find_playlist_name(opt_url)
@@ -3934,12 +3936,12 @@ class MusicBot(discord.Client):
             new_msg = ""
             if not self.playlist_mgr.playlist_exists(opt_url):
                 new_msg = _D(
-                    "\nThis playlist is new, you must add songs to save it to disk!",
+                    "\nThis playlist is new. Add a song to save it.",
                     ssd_,
                 )
             return Response(
                 _D(
-                    "The playlist for this server has been updated to: `%(name)s`%(note)s",
+                    "This server now uses the playlist `%(name)s`.%(note)s",
                     ssd_,
                 )
                 % {"name": opt_url, "note": new_msg},
@@ -3951,8 +3953,7 @@ class MusicBot(discord.Client):
             await pl.clear_all_tracks(f"Playlist was cleared by user: {author}")
             _remove_from_players(pl)
             return Response(
-                _D("The playlist `%(playlist)s` has been cleared.", ssd_)
-                % {"playlist": plname}
+                _D("Cleared the playlist `%(playlist)s`.", ssd_) % {"playlist": plname}
             )
 
         if option == "queue":
@@ -3966,8 +3967,7 @@ class MusicBot(discord.Client):
             plname = _get_playlist_name()
 
             premsg = _D(
-                "The tracks in playlist `%(playlist)s` will be added to the queue.\n"
-                "Please wait while DJ-Roomba processes the playlist.",
+                "Adding the songs from `%(playlist)s` to the queue. Please wait.",
                 ssd_,
             ) % {"playlist": plname}
             await self.safe_send_message(
@@ -3986,7 +3986,7 @@ class MusicBot(discord.Client):
                 if isinstance(e, exceptions.MusicbotException):
                     raise
                 raise exceptions.CommandError(
-                    "Failed to extract info due to error:\n%(raw_error)s",
+                    "I couldn't read the playlist.\n%(raw_error)s",
                     fmt_args={"raw_error": e},
                 ) from e
 
@@ -3996,7 +3996,7 @@ class MusicBot(discord.Client):
                 player = await self.get_player(voice_channel, create=True)
                 if player.karaoke_mode and not permissions.bypass_karaoke_mode:
                     raise exceptions.PermissionsError(
-                        "Karaoke mode is enabled, please try again when its disabled!",
+                        "Karaoke mode is on. You can add songs when it's off.",
                     )
                 await self._do_playlist_checks(player, author, info)
                 entries, _pos = await player.playlist.import_from_info(
@@ -4009,13 +4009,13 @@ class MusicBot(discord.Client):
                 if len(entries) and player.is_stopped:
                     player.play()
 
-            return Response(
-                _D(
-                    "Added %(number)d track(s) to the queue from playlist `%(playlist)s`",
-                    ssd_,
-                )
-                % {"number": len(entries), "playlist": plname}
+            text = _Dn(
+                _Dd("Added **%(number)s** song from `%(playlist)s` to the queue."),
+                _Dd("Added **%(number)s** songs from `%(playlist)s` to the queue."),
+                len(entries),
+                ssd_,
             )
+            return Response(text % {"playlist": plname})
 
         if option == "reload":
             plname = _get_playlist_name()
@@ -4023,9 +4023,9 @@ class MusicBot(discord.Client):
             await pl.load(force=True)
             if not pl.loaded:
                 raise exceptions.CommandError(
-                    "The playlist could not be loaded, check logs for more info..."
+                    "I couldn't load the playlist. My log has the details."
                 )
-            return Response(_D("The playlist has been reloaded from disk.", ssd_))
+            return Response(_D("Reloaded the playlist.", ssd_))
 
         return None
 
@@ -4044,8 +4044,7 @@ class MusicBot(discord.Client):
         """
         url = await self.generate_invite_link()
         return Response(
-            _D("Click here to add me to a discord server:\n%(url)s", ssd_)
-            % {"url": url},
+            _D("Add me to a server with this link:\n%(url)s", ssd_) % {"url": url},
         )
 
     @command_helper(
@@ -4086,16 +4085,15 @@ class MusicBot(discord.Client):
         # TODO: correct the language here, since this could be playlist or search results?
         # I have to do extra checks anyways because you can request an arbitrary number of search results
         if not permissions.allow_playlists and num_songs > 1:
-            raise exceptions.PermissionsError(
-                "You are not allowed to request playlists"
-            )
+            raise exceptions.PermissionsError("You are not allowed to add playlists.")
 
         if (
             permissions.max_playlist_length
             and num_songs > permissions.max_playlist_length
         ):
             raise exceptions.PermissionsError(
-                "Playlist has too many entries (%(songs)s but max is %(max)s)",
+                "This playlist has too many songs: **%(songs)s**. The limit is "
+                "**%(max)s**.",
                 fmt_args={"songs": num_songs, "max": permissions.max_playlist_length},
             )
 
@@ -4106,9 +4104,10 @@ class MusicBot(discord.Client):
             > permissions.max_songs
         ):
             raise exceptions.PermissionsError(
-                "The playlist entries will exceed your queue limit.\n"
-                "There are %(songs)s in the list, and %(queued)s already in queue.\n"
-                "The limit is %(max)s for your group.",
+                "This playlist is too long for your queue limit.\n"
+                "Songs in the playlist: **%(songs)s**\n"
+                "Your songs in the queue: **%(queued)s**\n"
+                "Your limit: **%(max)s**",
                 fmt_args={
                     "songs": num_songs,
                     "queued": player.playlist.count_for_user(author),
@@ -4239,7 +4238,7 @@ class MusicBot(discord.Client):
                 channel,
                 Response(
                     _D(
-                        "Bot was previously paused, resuming playback now.",
+                        "Resumed the music.",
                         self.server_data[player.voice_client.channel.guild.id],
                     )
                 ),
@@ -4324,7 +4323,7 @@ class MusicBot(discord.Client):
         )
 
         return Response(
-            _D("Shuffled playlist items into the queue from `%(request)s`", ssd_)
+            _D("Shuffled the songs from `%(request)s` into the queue.", ssd_)
             % {"request": " ".join([song_url, *leftover_args])},
         )
 
@@ -4423,18 +4422,18 @@ class MusicBot(discord.Client):
         # TODO: perhaps a means of listing chapters and seeking to them. like `seek ch1` & `seek list`
         if not player or not player.current_entry:
             raise exceptions.CommandError(
-                "Cannot use seek if there is nothing playing.",
+                "Nothing is playing. Add a song with `/play`.",
             )
 
         if player.current_entry.duration is None:
             raise exceptions.CommandError(
-                "Cannot use seek on current track, it has an unknown duration.",
+                "I can't seek in this song, because I don't know its length.",
             )
 
         if not isinstance(
             player.current_entry, (URLPlaylistEntry, LocalFilePlaylistEntry)
         ):
-            raise exceptions.CommandError("Seeking is not supported for streams.")
+            raise exceptions.CommandError("I can't seek in a stream.")
 
         # take in all potential arguments.
         if leftover_args:
@@ -4444,7 +4443,7 @@ class MusicBot(discord.Client):
 
         if not seek_time:
             raise exceptions.CommandError(
-                "Cannot use seek without a time to position playback.",
+                "Tell me where to go, like `1:30` or `+20`.",
             )
 
         relative_seek: int = 0
@@ -4458,7 +4457,7 @@ class MusicBot(discord.Client):
         time_text = seek_time[1:] if relative_seek else seek_time
         if not is_time(time_text):
             raise exceptions.CommandError(
-                "Could not convert `%(input)s` to a valid time in seconds.",
+                "`%(input)s` is not a time. Use something like `1:30` or `+20`.",
                 fmt_args={"input": seek_time},
             )
 
@@ -4470,7 +4469,7 @@ class MusicBot(discord.Client):
                 f_seek_time += i_seek_time
             except (ValueError, TypeError) as e:
                 raise exceptions.CommandError(
-                    "Could not convert `%(input)s` to a valid time in seconds.",
+                    "`%(input)s` is not a time. Use something like `1:30` or `+20`.",
                     fmt_args={"input": seek_time},
                 ) from e
         else:
@@ -4480,29 +4479,20 @@ class MusicBot(discord.Client):
             f_seek_time = player.progress + (relative_seek * f_seek_time)
 
         if f_seek_time > player.current_entry.duration or f_seek_time < 0:
-            td = format_song_duration(player.current_entry.duration_td)
-            prog = format_song_duration(player.progress)
             raise exceptions.CommandError(
-                "Cannot seek to `%(input)s` (`%(seconds)s` seconds) in the current track with a length of `%(progress)s / %(total)s`",
+                "I can't go to `%(input)s`. The song is at `%(progress)s / %(total)s`.",
                 fmt_args={
                     "input": seek_time,
-                    "seconds": f"{f_seek_time:.2f}",
-                    "progress": prog,
-                    "total": td,
+                    "progress": format_song_duration(player.progress),
+                    "total": format_song_duration(player.current_entry.duration_td),
                 },
             )
 
         player.restart_song(f_seek_time)
 
         return Response(
-            _D(
-                "Seeking to time `%(input)s` (`%(seconds).2f` seconds) in the current song.",
-                ssd_,
-            )
-            % {
-                "input": seek_time,
-                "seconds": f_seek_time,
-            },
+            _D("Playing from `%(time)s`.", ssd_)
+            % {"time": format_song_duration(f_seek_time)},
         )
 
     @command_helper(
@@ -4521,58 +4511,47 @@ class MusicBot(discord.Client):
         option = option.lower() if option else ""
 
         if not player.current_entry:
-            return Response(
-                _D(
-                    "I'm not playing anything right now. Queue something with `%(prefix)splay`.",
-                    ssd_,
-                )
-                % {"prefix": self._get_prefix(ssd_)},
+            raise exceptions.CommandError(
+                "Nothing is playing. Add a song with `/play`."
             )
 
         if option not in ["all", "playlist", "on", "off", "song", ""]:
             raise exceptions.CommandError(
-                "Invalid sub-command. Use `%(prefix)shelp repeat` for usage examples.",
+                "I don't know this option. Use `%(prefix)shelp repeat` to see "
+                "examples.",
                 fmt_args={"prefix": self._get_prefix(ssd_)},
             )
 
         if option in ["all", "playlist"]:
             player.loopqueue = True
             player.repeatsong = False
-            return Response(_D("Playlist is now repeating.", ssd_))
+            return Response(_D("Repeating the queue.", ssd_))
 
         if option in ["on", "song"]:
             player.repeatsong = True
             player.loopqueue = False
-            return Response(_D("I'll now loop the current song.", ssd_))
+            return Response(_D("Repeating this song.", ssd_))
 
         if option == "off":
             if not player.repeatsong and not player.loopqueue:
-                raise exceptions.CommandError("I'm not currently looping a song.")
+                raise exceptions.CommandError("Repeat is already off.")
 
-            message = _D("I'll no longer loop the current song.", ssd_)
-            if player.loopqueue:
-                message = _D("Playlist is no longer repeating.", ssd_)
             player.repeatsong = False
             player.loopqueue = False
-            return Response(message)
+            return Response(_D("Repeat is off.", ssd_))
 
         # without an option, go through the modes:  song, playlist, off.
         if player.repeatsong:
             player.loopqueue = True
             player.repeatsong = False
-            return Response(_D("Playlist is now repeating.", ssd_))
+            return Response(_D("Repeating the queue.", ssd_))
 
         if player.loopqueue:
-            if len(player.playlist.entries) > 0:
-                message = _D("Playlist is no longer repeating.", ssd_)
-            else:
-                message = _D("Song is no longer repeating.", ssd_)
             player.loopqueue = False
-        else:
-            player.repeatsong = True
-            message = _D("Song is now repeating.", ssd_)
+            return Response(_D("Repeat is off.", ssd_))
 
-        return Response(message)
+        player.repeatsong = True
+        return Response(_D("Repeating this song.", ssd_))
 
     @command_helper(
         # fmt: off
@@ -4597,12 +4576,8 @@ class MusicBot(discord.Client):
         Moves a song to another position within the playlist.
         """
         if not player.current_entry:
-            return Response(
-                _D(
-                    "There are no songs queued. Queue something with `%(prefix)splay`.",
-                    ssd_,
-                )
-                % {"prefix": self._get_prefix(ssd_)},
+            raise exceptions.CommandError(
+                "Nothing is playing. Add a song with `/play`."
             )
 
         indexes = []
@@ -4610,14 +4585,12 @@ class MusicBot(discord.Client):
             indexes.append(int(command) - 1)
             indexes.append(int(leftover_args[0]) - 1)
         except (ValueError, IndexError) as e:
-            raise exceptions.CommandError(
-                "Song positions must be whole numbers."
-            ) from e
+            raise exceptions.CommandError("A position must be a whole number.") from e
 
         for i in indexes:
             if i < 0 or i > len(player.playlist.entries) - 1:
                 raise exceptions.CommandError(
-                    "That position is outside the queue range."
+                    "This position is not in the queue. Use `/queue` to see all songs."
                 )
 
         song = player.playlist.delete_entry_at_index(indexes[0])
@@ -4625,11 +4598,12 @@ class MusicBot(discord.Client):
         player.playlist.insert_entry_at_index(indexes[1], song)
         await self.serialize_queue(player.voice_client.guild)
         return Response(
-            _D(
-                "Successfully moved song from position %(from)s in queue to position %(to)s!",
-                ssd_,
-            )
-            % {"from": indexes[0] + 1, "to": indexes[1] + 1},
+            _D("Moved **%(title)s** from position **%(from)s** to **%(to)s**.", ssd_)
+            % {
+                "title": _D(song.title, ssd_),
+                "from": indexes[0] + 1,
+                "to": indexes[1] + 1,
+            },
         )
 
     # Not a command :)
@@ -4719,8 +4693,10 @@ class MusicBot(discord.Client):
             self.create_task(
                 _prompt_for_playing(
                     _D(
-                        "This link contains a Playlist ID:\n"
-                        "`%(url)s`\n\nDo you want to queue the playlist too?",
+                        "This link is part of a playlist:\n"
+                        "`%(url)s`\n"
+                        "\n"
+                        "Do you want to add the playlist too?",
                         ssd_,
                     )
                     % {"url": song_url},
@@ -4762,7 +4738,7 @@ class MusicBot(discord.Client):
             "file://"
         ):
             raise exceptions.CommandError(
-                "Local media playback is not enabled.",
+                "Playing local files is turned off.",
             )
 
         # Validate song_url is actually a URL, or otherwise a search string.
@@ -4807,12 +4783,10 @@ class MusicBot(discord.Client):
         if "open.spotify.com" in song_url.lower():
             if self.config.spotify_enabled:
                 if not Spotify.is_url_supported(song_url):
-                    raise exceptions.CommandError(
-                        "Spotify URL is invalid or not currently supported."
-                    )
+                    raise exceptions.CommandError("I can't play this Spotify link.")
             else:
                 raise exceptions.CommandError(
-                    "Detected a Spotify URL, but Spotify is not enabled."
+                    "I can't play Spotify links, because Spotify is not set up."
                 )
 
         # This lock prevent spamming play commands to add entries that exceeds time limit/ maximum song limit
@@ -4822,13 +4796,13 @@ class MusicBot(discord.Client):
                 and player.playlist.count_for_user(author) >= permissions.max_songs
             ):
                 raise exceptions.PermissionsError(
-                    "You have reached your enqueued song limit (%(max)s)",
+                    "You reached your limit of songs in the queue: **%(max)s**.",
                     fmt_args={"max": permissions.max_songs},
                 )
 
             if player.karaoke_mode and not permissions.bypass_karaoke_mode:
                 raise exceptions.PermissionsError(
-                    "Karaoke mode is enabled, please try again when its disabled!",
+                    "Karaoke mode is on. You can add songs when it's off.",
                 )
 
             # Get processed info from ytdlp
@@ -4844,13 +4818,13 @@ class MusicBot(discord.Client):
                 if isinstance(e, exceptions.MusicbotException):
                     raise
                 raise exceptions.CommandError(
-                    "Failed to extract info due to error:\n%(raw_error)s",
+                    "I couldn't read the playlist.\n%(raw_error)s",
                     fmt_args={"raw_error": e},
                 ) from e
 
             if not info:
                 raise exceptions.CommandError(
-                    "That video cannot be played. Try using the stream command.",
+                    "I can't play this song. Try `/stream` instead.",
                 )
             player = self._get_player_to_add(guild)
 
@@ -4862,14 +4836,13 @@ class MusicBot(discord.Client):
                 if check_extractor(info.extractor, "search"):
                     # TOOD: UI, i18n stuff
                     raise exceptions.CommandError(
-                        "Search returned no results with %(extractor)s for:  %(url)s",
+                        "No results found for `%(url)s` with %(extractor)s.",
                         fmt_args={"url": song_url, "extractor": info.extractor},
                     )
 
             # If the result has usable entries, we assume it is a playlist
             # but with only one entry is may be a search result.
             listlen = 1
-            track_title = ""
             if info.has_entries and info.entry_count > 1:
                 await self._do_playlist_checks(player, author, info)
 
@@ -4905,13 +4878,16 @@ class MusicBot(discord.Client):
 
                 if not entry_list:
                     raise exceptions.CommandError(
-                        "No songs were added, all songs were over max duration (%(max)s seconds)",
-                        fmt_args={"max": permissions.max_song_length},
+                        "I added no songs. All of them are longer than `%(max)s`.",
+                        fmt_args={
+                            "max": format_song_duration(permissions.max_song_length)
+                        },
                     )
 
-                reply_text = _D(
-                    "Your requested playlist containing **%(number)s** songs has been added to the queue.\n"
-                    "Position in queue: %(position)s",
+                reply_text = _Dn(
+                    _Dd("Added **%(number)s** song to the queue."),
+                    _Dd("Added **%(number)s** songs to the queue."),
+                    listlen,
                     ssd_,
                 )
 
@@ -4933,10 +4909,10 @@ class MusicBot(discord.Client):
                     and info.duration_td.total_seconds() > permissions.max_song_length
                 ):
                     raise exceptions.PermissionsError(
-                        "Song duration exceeds limit (%(length)s > %(max)s)",
+                        "This song is too long: `%(length)s`. The limit is `%(max)s`.",
                         fmt_args={
-                            "length": info.duration,
-                            "max": permissions.max_song_length,
+                            "length": format_song_duration(info.duration_td),
+                            "max": format_song_duration(permissions.max_song_length),
                         },
                     )
 
@@ -4944,12 +4920,8 @@ class MusicBot(discord.Client):
                     info, channel=channel, author=author, head=head
                 )
 
-                reply_text = _D(
-                    "Added **%(track)s** to the queue.\n"
-                    "Position in queue: %(position)s",
-                    ssd_,
-                )
-                track_title = _D(entry.title, ssd_)
+                reply_text = _D("Added **%(track)s** to the queue.", ssd_)
+                reply_text %= {"track": _D(entry.title, ssd_)}
 
             log.debug("Added song(s) at position %s", position)
             # the queue may hold songs that never started, so any position counts.
@@ -4958,7 +4930,7 @@ class MusicBot(discord.Client):
                 player.play()
 
             if position == 1 and was_stopped:
-                pos_str = _D("**Up next.**", ssd_)
+                pos_str = _D("Up next.", ssd_)
 
             # shift the playing track to the end of queue and skip current playback.
             elif (
@@ -4980,7 +4952,7 @@ class MusicBot(discord.Client):
                     self.server_data[guild.id].current_playing_url = ""
 
                 player.skip()
-                pos_str = _D("**Skipping to your requested song now.**", ssd_)
+                pos_str = _D("Skipping to it now.", ssd_)
 
             else:
                 try:
@@ -4988,7 +4960,7 @@ class MusicBot(discord.Client):
                         position, player
                     )
                     pos_str = _D(
-                        "**%(position)s** — estimated time until playing: `%(eta)s`",
+                        "Position **%(position)s**. Playing in `%(eta)s`.",
                         ssd_,
                     ) % {
                         "position": position,
@@ -4996,20 +4968,14 @@ class MusicBot(discord.Client):
                     }
                 except exceptions.InvalidDataError:
                     pos_str = _D(
-                        "**%(position)s** — cannot estimate time until playing.",
+                        "Position **%(position)s**.",
                         ssd_,
                     ) % {"position": position}
                     log.warning(
                         "Cannot estimate time until playing for position: %d", position
                     )
 
-        reply_text %= {
-            "number": listlen,
-            "track": track_title,
-            "position": pos_str,
-        }
-
-        return Response(reply_text)
+        return Response(f"{reply_text}\n{pos_str}")
 
     @command_helper(
         usage=["{cmd} <URL>"],
@@ -5038,7 +5004,7 @@ class MusicBot(discord.Client):
         if not self.downloader.get_url_or_none(song_url) and not (
             self.config.enable_local_media and song_url.lower().startswith("file://")
         ):
-            raise exceptions.CommandError("The supplied song link is invalid")
+            raise exceptions.CommandError("This song link doesn't work.")
 
         await self._do_cmd_unpause_check(player, channel, author, message)
 
@@ -5048,13 +5014,13 @@ class MusicBot(discord.Client):
             and player.playlist.count_for_user(author) >= permissions.max_songs
         ):
             raise exceptions.PermissionsError(
-                "You have reached your enqueued song limit (%(max)s)",
+                "You reached your limit of songs in the queue: **%(max)s**.",
                 fmt_args={"max": permissions.max_songs},
             )
 
         if player.karaoke_mode and not permissions.bypass_karaoke_mode:
             raise exceptions.PermissionsError(
-                "Karaoke mode is enabled, please try again when its disabled!",
+                "Karaoke mode is on. You can add songs when it's off.",
             )
 
         await self.safe_send_typing(channel)
@@ -5068,13 +5034,13 @@ class MusicBot(discord.Client):
         except Exception as e:
             log.exception("Failed to get info from the stream request: %s", song_url)
             raise exceptions.CommandError(
-                "Failed to extract info due to error:\n%(raw_error)s",
+                "I couldn't read the playlist.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
             ) from e
 
         if info.has_entries:
             raise exceptions.CommandError(
-                "Streaming playlists is not yet supported.",
+                "I can't stream a playlist.",
             )
             # TODO: could process these and force them to be stream entries...
 
@@ -5096,10 +5062,10 @@ class MusicBot(discord.Client):
 
         return Response(
             _D(
-                "Connected to the stream successfully.\n**%(track)s**\n\nEnd the stream by typing `%(prefix)sskip`.",
+                "Added **%(track)s** to the queue.\nTo end the stream, use `/skip`.",
                 ssd_,
             )
-            % {"track": info.title, "prefix": self._get_prefix(ssd_)},
+            % {"track": info.title},
         )
 
     # TODO: cmd_streamnext maybe
@@ -5151,19 +5117,20 @@ class MusicBot(discord.Client):
             and player.playlist.count_for_user(author) >= permissions.max_songs
         ):
             raise exceptions.PermissionsError(
-                "You have reached your playlist item limit (%(max)s)",
+                "You reached your limit of songs in the queue: **%(max)s**.",
                 fmt_args={"max": permissions.max_songs},
             )
 
         if player.karaoke_mode and not permissions.bypass_karaoke_mode:
             raise exceptions.PermissionsError(
-                "Karaoke mode is enabled, please try again when its disabled!",
+                "Karaoke mode is on. You can add songs when it's off.",
             )
 
         def argcheck() -> None:
             if not leftover_args:
                 raise exceptions.CommandError(
-                    "Please specify a search query. Use `%(prefix)shelp search` for more information.",
+                    "Tell me what to search for. Use `%(prefix)shelp search` to see "
+                    "examples.",
                     fmt_args={"prefix": self._get_prefix(ssd_)},
                 )
 
@@ -5200,7 +5167,7 @@ class MusicBot(discord.Client):
 
             if items_requested > max_items:
                 raise exceptions.CommandError(
-                    "You cannot search for more than %(max)s videos",
+                    "You can't search for more than **%(max)s** songs.",
                     fmt_args={"max": max_items},
                 )
 
@@ -5223,7 +5190,7 @@ class MusicBot(discord.Client):
 
         search_msg = await self.safe_send_message(
             channel,
-            Response(_D("Searching for videos...", ssd)),
+            Response(_D("Searching.", ssd)),
         )
         await self.safe_send_typing(channel)
 
@@ -5245,8 +5212,7 @@ class MusicBot(discord.Client):
                 await self.safe_edit_message(
                     search_msg,
                     ErrorResponse(
-                        _D("Search failed due to an error: %(error)s", ssd_)
-                        % {"error": error},
+                        _D("The search failed.\n%(error)s", ssd_) % {"error": error},
                     ),
                     send_if_fail=True,
                 )
@@ -5258,13 +5224,13 @@ class MusicBot(discord.Client):
 
         entries = info.get_entries_objects() if info else []
         if not entries:
-            return Response(_D("No videos found.", ssd_))
+            raise exceptions.CommandError("No results found.")
 
         # Decide if the list approach or the reaction approach should be used
         if self.config.searchlist:
             # Text messages have the lowest limit. Leave some room for other text.
             title_size = max((DISCORD_MSG_CHAR_LIMIT - 300) // len(entries) - 30, 10)
-            lines = [_D("To select a song, type the corresponding number.", ssd_), ""]
+            lines = [_D("To pick a song, type its number.", ssd_), ""]
             for index, entry in enumerate(entries, 1):
                 # format_song_duration removes the hour section
                 # if the song is shorter than an hour
@@ -5278,7 +5244,7 @@ class MusicBot(discord.Client):
                 )
             content = Response(
                 "\n".join(lines) + _D("\n`0.` Cancel", ssd_),
-                title=_D("Search results from %(service)s:", ssd_)
+                title=_D("Search results from %(service)s", ssd_)
                 % {"service": service},
             )
             result_message = await self.safe_send_message(channel, content)
@@ -5316,7 +5282,7 @@ class MusicBot(discord.Client):
                     await self.safe_delete_message(choice)
                 if result_message:
                     await self.safe_delete_message(result_message)
-                await self.cmd_play(
+                return await self.cmd_play(
                     message,
                     player,
                     channel,
@@ -5326,14 +5292,6 @@ class MusicBot(discord.Client):
                     [],
                     entries[int(choice.content) - 1]["url"],
                 )
-
-                return Response(
-                    _D("Added song [%(track)s](%(url)s) to the queue.", ssd_)
-                    % {
-                        "track": entries[int(choice.content) - 1]["title"],
-                        "url": entries[int(choice.content) - 1]["url"],
-                    },
-                )
         else:
             # patch for loop-defined cell variable.
             res_msg_ids = []
@@ -5342,7 +5300,7 @@ class MusicBot(discord.Client):
                 result_message = await self.safe_send_message(
                     channel,
                     Response(
-                        _D("Result %(number)s of %(total)s: %(url)s", ssd)
+                        _D("Result **%(number)s** of **%(total)s**: %(url)s", ssd)
                         % {
                             "number": entries.index(entry) + 1,
                             "total": info.entry_count,
@@ -5379,7 +5337,7 @@ class MusicBot(discord.Client):
                 if emoji == EMOJI_CHECK_MARK_BUTTON:  # check
                     # play the next and respond, stop the search entry loop.
                     await self.safe_delete_message(result_message)
-                    await self.cmd_play(
+                    return await self.cmd_play(
                         message,
                         player,
                         channel,
@@ -5388,9 +5346,6 @@ class MusicBot(discord.Client):
                         permissions,
                         [],
                         entry["url"],
-                    )
-                    return Response(
-                        _D("Alright, coming right up!", ssd_),
                     )
 
                 if emoji == EMOJI_CROSS_MARK_BUTTON:  # cross
@@ -5425,13 +5380,7 @@ class MusicBot(discord.Client):
         if _player and _player.starting_entry:
             return Response(self.get_ready_text(ssd_, _player.starting_entry))
 
-        return Response(
-            _D(
-                "There are no songs queued! Queue something with `%(prefix)splay`.",
-                ssd_,
-            )
-            % {"prefix": self._get_prefix(ssd_)}
-        )
+        raise exceptions.CommandError("Nothing is playing. Add a song with `/play`.")
 
     @command_helper(
         desc=_Dd(
@@ -5463,12 +5412,8 @@ class MusicBot(discord.Client):
             return Response(self.get_ready_text(ssd_, _player.starting_entry))
 
         if not _player or not _player.current_entry:
-            return Response(
-                _D(
-                    "There are no songs queued! Queue something with `%(prefix)splay`.",
-                    ssd_,
-                )
-                % {"prefix": self._get_prefix(ssd_)}
+            raise exceptions.CommandError(
+                "Nothing is playing. Add a song with `/play`."
             )
 
         return Response(
@@ -5499,7 +5444,7 @@ class MusicBot(discord.Client):
 
             if not author.voice or not author.voice.channel:
                 raise exceptions.CommandError(
-                    "You are not connected to voice. Try joining a voice channel!",
+                    "You must be in a voice channel to use this command.",
                 )
 
             # either move an existing VoiceClient / MusicPlayer pair or make them.
@@ -5538,7 +5483,7 @@ class MusicBot(discord.Client):
             if message:
                 self.server_data[guild.id].last_np_channel = message.channel
 
-            text = _D("Connected to `%(channel)s`", ssd_) % {
+            text = _D("Connected to **%(channel)s**.", ssd_) % {
                 "channel": author.voice.channel
             }
             if next_entry:
@@ -5579,7 +5524,7 @@ class MusicBot(discord.Client):
             self.server_data[guild.id].follow_user = None
             return Response(
                 _D(
-                    "No longer following user `%(user)s`",
+                    "No longer following **%(user)s**.",
                     ssd_,
                 )
                 % {"user": bind_to_member.name}
@@ -5588,7 +5533,7 @@ class MusicBot(discord.Client):
         self.server_data[guild.id].follow_user = bind_to_member
         return Response(
             _D(
-                "Will follow user `%(user)s` between voice channels.",
+                "Following **%(user)s** between voice channels.",
                 ssd_,
             )
             % {"user": bind_to_member.name}
@@ -5605,11 +5550,13 @@ class MusicBot(discord.Client):
         if player.is_playing:
             player.pause()
             return Response(
-                _D("Paused music in `%(channel)s`", ssd_)
+                _D("Paused the music in **%(channel)s**.", ssd_)
                 % {"channel": player.voice_client.channel},
             )
 
-        raise exceptions.CommandError("I'm not playing anything right now.")
+        if player.is_paused:
+            raise exceptions.CommandError("The music is already paused.")
+        raise exceptions.CommandError("Nothing is playing. Add a song with `/play`.")
 
     @command_helper(desc=_Dd("Resumes playback if the player was previously paused."))
     async def cmd_resume(
@@ -5622,15 +5569,15 @@ class MusicBot(discord.Client):
         if player.is_paused:
             player.resume()
             return Response(
-                _D("Resumed music in `%(channel)s`", ssd_)
+                _D("Resumed the music in **%(channel)s**.", ssd_)
                 % {"channel": player.voice_client.channel.name},
             )
 
         if player.is_stopped and player.playlist:
             player.play()
-            return Response(_D("Resumed music queue", ssd_))
+            return Response(_D("Resumed the music.", ssd_))
 
-        return ErrorResponse(_D("I'm not currently paused.", ssd_))
+        return ErrorResponse(_D("The music is not paused.", ssd_))
 
     @command_helper(desc=_Dd("Shuffle all current tracks in the queue."))
     async def cmd_shuffle(
@@ -5668,7 +5615,7 @@ class MusicBot(discord.Client):
                 await asyncio.sleep(0.6)
 
             await self.safe_delete_message(hand)
-        return Response(_D("The queue has been shuffled.", ssd_))
+        return Response(_D("Shuffled the queue.", ssd_))
 
     @command_helper(desc=_Dd("Removes all songs currently in the queue."))
     async def cmd_clear(
@@ -5685,8 +5632,7 @@ class MusicBot(discord.Client):
         # Ensure player is not none and that it's not empty
         if _player and len(_player.playlist) < 1:
             raise exceptions.CommandError(
-                "There is nothing currently playing. Queue something with `%(prefix)splay`.",
-                fmt_args={"prefix": self._get_prefix(ssd_)},
+                "The queue is empty. Add a song with `/play`."
             )
 
         # Try to gracefully clear the guild queue if we're not in a vc.
@@ -5713,13 +5659,7 @@ class MusicBot(discord.Client):
             _player.playlist.clear()  # Clear playlist from vc
             await self.serialize_queue(guild)
 
-        return Response(
-            _D(
-                "The queue has been cleared. Start a new session with `%(prefix)splay`.",
-                ssd_,
-            )
-            % {"prefix": self._get_prefix(ssd_)}
-        )
+        return Response(_D("Cleared the queue.", ssd_))
 
     @command_helper(
         usage=[
@@ -5758,11 +5698,13 @@ class MusicBot(discord.Client):
         """
 
         if not player.playlist.entries:
-            raise exceptions.CommandError("There's nothing in the queue to remove.")
+            raise exceptions.CommandError(
+                "The queue is empty. Add a song with `/play`."
+            )
 
         if len(leftover_args) > 1 and not user_mentions:
             raise exceptions.CommandError(
-                "Use one position, or the first and the last position of a range.",
+                "Give one position, or the first and the last position of a range.",
             )
 
         # removing range (2 positions used, FROM and TO)
@@ -5773,14 +5715,13 @@ class MusicBot(discord.Client):
                 indexes.append(int(leftover_args[0]) - 1)
             except (ValueError, IndexError) as e:
                 raise exceptions.CommandError(
-                    "Song positions must be whole numbers."
+                    "A position must be a whole number."
                 ) from e
 
             for i in indexes:
                 if i < 0 or i > len(player.playlist.entries) - 1:
                     raise exceptions.CommandError(
-                        "Invalid positions. Use `%(prefix)squeue` to find queue positions.",
-                        fmt_args={"prefix": self._get_prefix(ssd_)},
+                        "These positions are not in the queue. Use `/queue` to see all songs."
                     )
 
             # if wrong indices are the wrong order, simply reverse order
@@ -5802,7 +5743,7 @@ class MusicBot(discord.Client):
 
             if not permission_to_remove:
                 raise exceptions.PermissionsError(
-                    "You do not have the permission to remove all the songs in the given range from the queue.\n"
+                    "You are not allowed to remove all of these songs."
                 )
 
             player.playlist.removerange(indexes[0], indexes[1])
@@ -5810,7 +5751,7 @@ class MusicBot(discord.Client):
 
             return Response(
                 _D(
-                    "Removed songs **%(from)s** through **%(to)s** from the queue.",
+                    "Removed songs **%(from)s** to **%(to)s** from the queue.",
                     ssd_,
                 )
                 % {"from": indexes[0] + 1, "to": indexes[1] + 1},
@@ -5823,23 +5764,22 @@ class MusicBot(discord.Client):
                     entries = [e for e in player.playlist.entries if e.author == user]
                     if not entries:
                         raise exceptions.CommandError(
-                            "Nothing found in the queue from user `%(user)s`",
+                            "**%(user)s** has no songs in the queue.",
                             fmt_args={"user": user.name},
                         )
                     for entry in entries:
                         player.playlist.entries.remove(entry)
                     await self.serialize_queue(player.voice_client.guild)
-                    return Response(
-                        _D(
-                            "Removed **%(number)s** song(s) added by **%(user)s** from the queue.",
-                            ssd_,
-                        )
-                        % {"number": len(entries), "user": user.name},
+                    text = _Dn(
+                        _Dd("Removed **%(number)s** song added by **%(user)s**."),
+                        _Dd("Removed **%(number)s** songs added by **%(user)s**."),
+                        len(entries),
+                        ssd_,
                     )
+                    return Response(text % {"user": user.name})
 
                 raise exceptions.PermissionsError(
-                    "You do not have the permission to remove that entry from the queue.\n"
-                    "You must be the one who queued it or have the Remove permission.",
+                    "You can only remove songs that you added.",
                 )
         # End user-mentions.
 
@@ -5851,14 +5791,12 @@ class MusicBot(discord.Client):
                 idx = int(position)
             except (TypeError, ValueError) as e:
                 raise exceptions.CommandError(
-                    "Invalid entry number. Use `%(prefix)squeue` to find queue positions.",
-                    fmt_args={"prefix": self._get_prefix(ssd_)},
+                    "This position is not in the queue. Use `/queue` to see all songs."
                 ) from e
 
         if idx < 1 or idx > len(player.playlist.entries):
             raise exceptions.CommandError(
-                "Invalid entry number. Use `%(prefix)squeue` to find queue positions.",
-                fmt_args={"prefix": self._get_prefix(ssd_)},
+                "This position is not in the queue. Use `/queue` to see all songs."
             )
 
         if (
@@ -5870,7 +5808,7 @@ class MusicBot(discord.Client):
             if entry.channel and entry.author:
                 return Response(
                     _D(
-                        "Removed **%(track)s** added by **%(user)s** from the queue.",
+                        "Removed **%(track)s** added by **%(user)s**.",
                         ssd_,
                     )
                     % {"track": _D(entry.title, ssd_), "user": entry.author.name},
@@ -5882,8 +5820,7 @@ class MusicBot(discord.Client):
             )
 
         raise exceptions.PermissionsError(
-            "You do not have the permission to remove that entry from the queue.\n"
-            "You must be the one who queued it or have the Remove permission.",
+            "You can only remove songs that you added.",
         )
 
     @command_helper(
@@ -5912,7 +5849,9 @@ class MusicBot(discord.Client):
         """
 
         if player.is_stopped:
-            raise exceptions.CommandError("I'm not playing anything to skip.")
+            raise exceptions.CommandError(
+                "Nothing is playing. Add a song with `/play`."
+            )
 
         if not player.current_entry:
             next_entry = player.playlist.peek()
@@ -5920,30 +5859,17 @@ class MusicBot(discord.Client):
                 if next_entry.is_downloading:
                     return Response(
                         _D(
-                            "**%(track)s** is still downloading, please wait.",
+                            "**%(track)s** is still downloading. Please wait.",
                             ssd_,
                         )
                         % {"track": _D(next_entry.title, ssd_)},
                     )
 
                 if next_entry.is_downloaded:
-                    return Response(
-                        _D("The next song will be played shortly. Please wait.", ssd_)
-                    )
+                    return Response(_D("The next song starts soon. Please wait.", ssd_))
 
-                return Response(
-                    _D(
-                        "Something odd is happening.\n"
-                        "You might want to restart the bot if it doesn't start working.",
-                        ssd_,
-                    )
-                )
-            return Response(
-                _D(
-                    "Something strange is happening.\n"
-                    "You might want to restart the bot if it doesn't start working.",
-                    ssd_,
-                )
+            raise exceptions.CommandError(
+                "Something went wrong. If the music doesn't start, use `/restart`."
             )
 
         current_entry = player.current_entry
@@ -5960,7 +5886,7 @@ class MusicBot(discord.Client):
         if permission_force_skip and (force_skip or self.config.legacy_skip):
             if not permissions.skip_looped and player.repeatsong:
                 raise exceptions.PermissionsError(
-                    "You do not have permission to force skip a looped song.",
+                    "You are not allowed to skip a repeating song.",
                 )
 
             # handle history playlist updates.
@@ -5974,18 +5900,18 @@ class MusicBot(discord.Client):
                 player.repeatsong = False
             player.skip()
             return Response(
-                _D("Force skipped **%(track)s**.", ssd_)
+                _D("Skipped **%(track)s**.", ssd_)
                 % {"track": _D(current_entry.title, ssd_)},
             )
 
         if not permission_force_skip and force_skip:
             raise exceptions.PermissionsError(
-                "You do not have permission to force skip."
+                "You are not allowed to skip without a vote."
             )
 
         if not permissions.skip_looped and player.repeatsong:
             raise exceptions.PermissionsError(
-                "You do not have permission to skip a looped song.",
+                "You are not allowed to skip a repeating song.",
             )
 
         if not count_members_in_voice(
@@ -5994,7 +5920,7 @@ class MusicBot(discord.Client):
             include_bots=self.config.bot_exception_ids,
         ):
             raise exceptions.CommandError(
-                "Only users who are listening in my voice channel can vote to skip."
+                "Only people who are listening can vote to skip."
             )
 
         # get the number of users in the channel who are not deaf, exclude bots with exceptions.
@@ -6037,33 +5963,20 @@ class MusicBot(discord.Client):
 
             player.skip()
             return Response(
-                _D(
-                    "Your skip for **%(track)s** was acknowledged.\n"
-                    "The vote to skip has been passed.%(next_up)s",
-                    ssd_,
-                )
-                % {
-                    "track": _D(current_entry.title, ssd_),
-                    "next_up": (
-                        _D(" Next song coming up!", ssd_)
-                        if player.playlist.peek()
-                        else ""
-                    ),
-                },
+                _D("Skipped **%(track)s**.", ssd_)
+                % {"track": _D(current_entry.title, ssd_)},
             )
 
         # TODO: When a song gets skipped, delete the old x needed to skip messages
-        return Response(
-            _D(
-                "Your skip for **%(track)s** was acknowledged.\n"
-                "Need **%(votes)s** more vote(s) to skip this song.",
-                ssd_,
-            )
-            % {
-                "track": _D(current_entry.title, ssd_),
-                "votes": skips_remaining,
-            },
+        text = _D("You voted to skip **%(track)s**.", ssd_)
+        text %= {"track": _D(current_entry.title, ssd_)}
+        votes = _Dn(
+            _Dd("**%(number)s** more vote is needed."),
+            _Dd("**%(number)s** more votes are needed."),
+            skips_remaining,
+            ssd_,
         )
+        return Response(f"{text}\n{votes}")
 
     @command_helper(
         usage=["{cmd} [VOLUME]"],
@@ -6091,7 +6004,7 @@ class MusicBot(discord.Client):
 
         if self.config.use_opus_probe:
             raise exceptions.CommandError(
-                "This cannot be changed while the option `UseOpusProbe` is enabled.",
+                "This can't be changed while the option `UseOpusProbe` is on.",
             )
 
         relative = False
@@ -6103,16 +6016,13 @@ class MusicBot(discord.Client):
 
         except ValueError as e:
             raise exceptions.CommandError(
-                "`%(new_volume)s` is not a valid number",
+                "`%(new_volume)s` is not a number. Choose one from **1** to **100**.",
                 fmt_args={"new_volume": new_volume},
             ) from e
 
-        vol_change = 0
-        if relative:
-            vol_change = int_volume
-            int_volume += round(player.volume * 100)
-
         old_volume = round(player.volume * 100)
+        if relative:
+            int_volume += old_volume
 
         if 0 < int_volume <= 100:
             player.volume = int_volume / 100.0
@@ -6121,24 +6031,13 @@ class MusicBot(discord.Client):
                 player.restart_song()
 
             return Response(
-                _D("Updated volume from **%(old)d** to **%(new)d**", ssd_)
+                _D("Updated volume from **%(old)d%%** to **%(new)d%%**.", ssd_)
                 % {"old": old_volume, "new": int_volume},
             )
 
-        if relative:
-            raise exceptions.CommandError(
-                "Unreasonable volume change provided: %(old_volume)s%(adjustment)s is %(new_volume)s.\n"
-                "Volume can only be set from 1 to 100.",
-                fmt_args={
-                    "old_volume": old_volume,
-                    "new_volume": old_volume + vol_change,
-                    "adjustment": f"{vol_change:+}",
-                },
-            )
-
         raise exceptions.CommandError(
-            "Unreasonable volume provided: %(volume)s. Provide a value between 1 and 100.",
-            fmt_args={"volume": new_volume},
+            "The volume can't be **%(volume)s%%**. Choose a number from **1** to **100**.",
+            fmt_args={"volume": int_volume},
         )
 
     @command_helper(
@@ -6161,25 +6060,24 @@ class MusicBot(discord.Client):
         """
         if self.config.use_opus_probe:
             raise exceptions.CommandError(
-                "This cannot be changed while the option `UseOpusProbe` is enabled.",
+                "This can't be changed while the option `UseOpusProbe` is on.",
             )
 
         if not player.current_entry:
             raise exceptions.CommandError(
-                "No track is playing, cannot set speed.\n"
-                "Use the config command to set a default playback speed.",
+                "Nothing is playing. Add a song with `/play`."
             )
 
         if not isinstance(
             player.current_entry, (URLPlaylistEntry, LocalFilePlaylistEntry)
         ):
             raise exceptions.CommandError(
-                "Speed cannot be applied to streamed media.",
+                "I can't change the speed of a stream.",
             )
 
         if not new_speed:
             raise exceptions.CommandError(
-                "You must provide a speed to set.",
+                "Choose a speed from **0.5** to **100**.",
             )
 
         try:
@@ -6188,15 +6086,14 @@ class MusicBot(discord.Client):
                 raise ValueError("Value out of range.")
         except (ValueError, TypeError) as e:
             raise exceptions.CommandError(
-                "The speed you provided is invalid. Use a number between 0.5 and 100.",
+                "Choose a speed from **0.5** to **100**.",
             ) from e
 
         player.current_entry.set_playback_speed(speed)
         player.restart_song()
 
         return Response(
-            _D("Setting playback speed to `%(speed).3f` for current track.", ssd_)
-            % {"speed": speed},
+            _D("Speed is now **%(speed)gx**.", ssd_) % {"speed": speed},
         )
 
     @owner_only
@@ -6236,7 +6133,7 @@ class MusicBot(discord.Client):
         alias = alias.strip().lower()
         if opt not in ["add", "remove", "save", "load"]:
             raise exceptions.CommandError(
-                "Invalid option for command: `%(option)s`",
+                "I don't know the option `%(option)s`.",
                 fmt_args={"option": opt},
             )
 
@@ -6244,40 +6141,40 @@ class MusicBot(discord.Client):
             self.aliases.load()
             if not self.aliases.is_loaded:
                 raise exceptions.CommandError(
-                    "The aliases file could not be read. See the log for details."
+                    "I couldn't read the aliases file. My log has the details."
                 )
-            return Response(_D("Aliases reloaded from config file.", ssd_))
+            return Response(_D("Reloaded the aliases.", ssd_))
 
         if opt == "save":
             try:
                 self.aliases.save()
-                return Response(_D("Aliases saved to config file.", ssd_))
+                return Response(_D("Saved the aliases.", ssd_))
             except (RuntimeError, OSError) as e:
                 raise exceptions.CommandError(
-                    "Failed to save aliases due to error:\n`%(raw_error)s`",
+                    "I couldn't save the aliases.\n%(raw_error)s",
                     fmt_args={"raw_error": e},
                 ) from e
 
         if opt == "add":
             if not alias or not cmd:
                 raise exceptions.CommandError(
-                    "You must supply an alias and a command to alias",
+                    "Give an alias and the command it is for.",
                 )
             if not hasattr(self, f"cmd_{cmd}"):
                 raise exceptions.CommandError(
-                    "The command `%(command)s` does not exist.",
+                    "There is no command `%(command)s`.",
                     fmt_args={"command": cmd},
                 )
             if hasattr(self, f"cmd_{alias}"):
                 raise exceptions.CommandError(
-                    "`%(alias)s` is a command, so it cannot be an alias.",
+                    "`%(alias)s` is a command, so it can't be an alias.",
                     fmt_args={"alias": alias},
                 )
             self.aliases.make_alias(alias, cmd, args)
             cmdstr = " ".join([cmd, args]).strip()
             return Response(
                 _D(
-                    "New alias added. `%(alias)s` is now an alias of `%(command)s`",
+                    "Added the alias `%(alias)s` for `%(command)s`.",
                     ssd_,
                 )
                 % {"alias": alias, "command": cmdstr}
@@ -6286,18 +6183,18 @@ class MusicBot(discord.Client):
         if opt == "remove":
             if not alias:
                 raise exceptions.CommandError(
-                    "You must supply an alias name to remove.",
+                    "Give the alias to remove.",
                 )
 
             if not self.aliases.exists(alias):
                 raise exceptions.CommandError(
-                    "The alias `%(alias)s` does not exist.",
+                    "There is no alias `%(alias)s`.",
                     fmt_args={"alias": alias},
                 )
 
             self.aliases.remove_alias(alias)
             return Response(
-                _D("Alias `%(alias)s` was removed.", ssd_) % {"alias": alias}
+                _D("Removed the alias `%(alias)s`.", ssd_) % {"alias": alias}
             )
 
         return None
@@ -6359,7 +6256,7 @@ class MusicBot(discord.Client):
         ]
         if option not in valid_options:
             raise exceptions.CommandError(
-                "Invalid option for command: `%(option)s`",
+                "I don't know the option `%(option)s`.",
                 fmt_args={"option": option},
             )
 
@@ -6371,12 +6268,12 @@ class MusicBot(discord.Client):
 
             if not missed:
                 missing = _D(
-                    "*All config options are present and accounted for!*",
+                    "All config options are there.",
                     ssd_,
                 )
             else:
                 missing = _D(
-                    "**Missing Options:**\n```\n%(missing)s```",
+                    "**Missing options:**\n```\n%(missing)s```",
                     ssd_,
                 ) % {"missing": missed}
 
@@ -6392,9 +6289,9 @@ class MusicBot(discord.Client):
                 changed += f"`{str(opt)}`\n"
 
             if not changed:
-                changed = _D("No config options appear to be changed.", ssd_)
+                changed = _D("No config options were changed.", ssd_)
             else:
-                changed = _D("**Changed Options:**\n%(changed)s", ssd_) % {
+                changed = _D("**Changed options:**\n%(changed)s", ssd_) % {
                     "changed": changed
                 }
 
@@ -6414,9 +6311,10 @@ class MusicBot(discord.Client):
                     non_edit_opts += f"`{opt}`\n"
 
             opt_list = _D(
-                "## Available Options:\n"
-                "**Editable Options:**\n%(editable)s\n"
-                "**Manual Edit Only:**\n%(manual)s",
+                "**Options you can change here:**\n"
+                "%(editable)s\n"
+                "**Options you can only change in the file:**\n"
+                "%(manual)s",
                 ssd_,
             ) % {
                 "editable": editable_opts,
@@ -6442,14 +6340,14 @@ class MusicBot(discord.Client):
 
                 return Response(
                     _D(
-                        "Config options reloaded from file successfully!\n"
-                        "Some options, like `YtdlpProxy`, are only read when the bot starts.",
+                        "Reloaded the config.\n"
+                        "Some options, like `YtdlpProxy`, are only read when I start.",
                         ssd_,
                     )
                 )
             except Exception as e:
                 raise exceptions.CommandError(
-                    "Unable to reload Config due to the following error:\n%(raw_error)s",
+                    "I couldn't reload the config.\n%(raw_error)s",
                     fmt_args={"raw_error": e},
                 ) from e
 
@@ -6467,17 +6365,17 @@ class MusicBot(discord.Client):
                 )
                 if len(possible_sections) > 1:
                     raise exceptions.CommandError(
-                        "The option given is ambiguous, please provide a section name.",
+                        "There is more than one option with this name. Give the section too.",
                     )
                 if not possible_sections and len(leftover_args) < 2:
                     raise exceptions.CommandError(
-                        "Could not resolve section name from option name. Please provide a valid section and option name.",
+                        "I can't find this option. Give the section and the option.",
                     )
                 # adjust the command arguments to include the resolved section.
                 leftover_args = [*possible_sections, *leftover_args]
             if len(leftover_args) < 2:
                 raise exceptions.CommandError(
-                    "You must provide a section name and option name for this command.",
+                    "Give a section and an option.",
                 )
 
         # Get the command args from leftovers and check them.
@@ -6489,33 +6387,30 @@ class MusicBot(discord.Client):
         if section_arg not in self.config.register.sections:
             sects = ", ".join(self.config.register.sections)
             raise exceptions.CommandError(
-                "The section `%(section)s` is not available.\n"
-                "The available sections are:  %(sections)s",
+                "There is no section `%(section)s`.\nThe sections are: %(sections)s",
                 fmt_args={"section": section_arg, "sections": sects},
             )
 
         if p_opt is None:
             option_arg = f"[{section_arg}] > {option_arg}"
             raise exceptions.CommandError(
-                "The option `%(option)s` is not available.",
+                "There is no option `%(option)s`.",
                 fmt_args={"option": option_arg},
             )
         opt = p_opt
         restart_note = ""
         if opt.option in STARTUP_OPTIONS:
             restart_note = _D(
-                "\nThe bot reads this option when it starts, so save it and restart the bot.",
+                "\nI only read this option when I start, so save it and restart me.",
                 ssd_,
             )
 
         # Display some commentary about the option and its default.
         if option == "help":
-            default = _D(
-                "This option can only be set by editing the config file.", ssd_
-            )
+            default = _D("This option can only be changed in the config file.", ssd_)
             if opt.editable:
                 default = _D(
-                    "By default this option is set to: %(default)s",
+                    "Default: `%(default)s`",
                     ssd_,
                 ) % {
                     "default": self.config.register.to_ini(opt, use_default=True)
@@ -6534,7 +6429,7 @@ class MusicBot(discord.Client):
         if option == "save":
             if not opt.editable:
                 raise exceptions.CommandError(
-                    "Option `%(option)s` is not editable. Cannot save to disk.",
+                    "The option `%(option)s` can only be changed in the config file.",
                     fmt_args={"option": opt},
                 )
 
@@ -6543,12 +6438,12 @@ class MusicBot(discord.Client):
 
             if not saved:
                 raise exceptions.CommandError(
-                    "Failed to save the option:  `%(option)s`",
+                    "I couldn't save the option `%(option)s`.",
                     fmt_args={"option": opt},
                 )
             return Response(
                 _D(
-                    "Successfully saved the option:  `%(config)s`",
+                    "Saved the option `%(config)s`.",
                     ssd_,
                 )
                 % {"config": opt}
@@ -6558,7 +6453,7 @@ class MusicBot(discord.Client):
         if option == "show":
             if not opt.editable:
                 raise exceptions.CommandError(
-                    "Option `%(option)s` is not editable, value cannot be displayed.",
+                    "The option `%(option)s` can only be seen in the config file.",
                     fmt_args={"option": opt},
                 )
             reg = self.config.register
@@ -6572,8 +6467,8 @@ class MusicBot(discord.Client):
             return Response(
                 _D(
                     "**Option:** `%(config)s`\n"
-                    "Current Value:  `%(loaded)s`\n"
-                    "INI File Value:  `%(ini)s`",
+                    "**Now:** `%(loaded)s`\n"
+                    "**In the file:** `%(ini)s`",
                     ssd_,
                 )
                 % {
@@ -6587,13 +6482,13 @@ class MusicBot(discord.Client):
         if option == "set":
             if not opt.editable:
                 raise exceptions.CommandError(
-                    "Option `%(option)s` is not editable. Cannot update setting.",
+                    "The option `%(option)s` can only be changed in the config file.",
                     fmt_args={"option": opt},
                 )
 
             if not value_arg:
                 raise exceptions.CommandError(
-                    "You must provide a section, option, and value for this sub command.",
+                    "Give a section, an option and a value.",
                 )
 
             log.debug(
@@ -6604,16 +6499,22 @@ class MusicBot(discord.Client):
                 updated = self.config.update_option(opt, value_arg)
             if not updated:
                 raise exceptions.CommandError(
-                    "Option `%(option)s` was not updated!",
+                    "I couldn't change the option `%(option)s`.",
                     fmt_args={"option": opt},
                 )
             return Response(
                 _D(
-                    "Option `%(config)s` was updated for this session.\n"
-                    "To save the change use `config save %(section)s %(option)s`",
+                    "Changed the option `%(config)s`.\n"
+                    "To keep it after a restart, use `%(prefix)sconfig save %(section)s "
+                    "%(option)s`.",
                     ssd_,
                 )
-                % {"config": opt, "section": opt.section, "option": opt.option}
+                % {
+                    "prefix": self._get_prefix(ssd_),
+                    "config": opt,
+                    "section": opt.section,
+                    "option": opt.option,
+                }
                 + restart_note
             )
 
@@ -6621,7 +6522,7 @@ class MusicBot(discord.Client):
         if option == "reset":
             if not opt.editable:
                 raise exceptions.CommandError(
-                    "Option `%(option)s` is not editable. Cannot reset to default.",
+                    "The option `%(option)s` can only be changed in the config file.",
                     fmt_args={"option": opt},
                 )
 
@@ -6640,16 +6541,18 @@ class MusicBot(discord.Client):
                 updated = self.config.update_option(opt, default_value)
             if not updated:
                 raise exceptions.CommandError(
-                    "Option `%(option)s` was not reset to default!",
+                    "I couldn't reset the option `%(option)s`.",
                     fmt_args={"option": opt},
                 )
             return Response(
                 _D(
-                    "Option `%(config)s` was reset to its default value `%(default)s`.\n"
-                    "To save the change use `config save %(section)s %(option)s`",
+                    "Reset the option `%(config)s` to `%(default)s`.\n"
+                    "To keep it after a restart, use `%(prefix)sconfig save %(section)s "
+                    "%(option)s`.",
                     ssd_,
                 )
                 % {
+                    "prefix": self._get_prefix(ssd_),
                     "config": opt,
                     "option": opt.option,
                     "section": opt.section,
@@ -6677,33 +6580,34 @@ class MusicBot(discord.Client):
         # info used to show old numbers until "update" was used.
         if opt not in ["info", "update", "clear"]:
             raise exceptions.CommandError(
-                "Invalid option specified, use: info or clear"
+                "I don't know this option. Use `info` or `clear`."
             )
 
         # report cache info as it is.
         if opt != "clear":
-            save_videos = [_D("Disabled", ssd_), _D("Enabled", ssd_)][
-                self.config.save_videos
-            ]
-            time_limit = _D("%(time)s days", ssd_) % {
-                "time": self.config.storage_limit_days
-            }
+            save_videos = [_D("off", ssd_), _D("on", ssd_)][self.config.save_videos]
+            time_limit = _Dn(
+                _Dd("%(number)s day"),
+                _Dd("%(number)s days"),
+                self.config.storage_limit_days,
+                ssd_,
+            )
             size_limit = format_size_from_bytes(self.config.storage_limit_bytes)
 
             if not self.config.storage_limit_bytes:
-                size_limit = _D("Unlimited", ssd_)
+                size_limit = _D("none", ssd_)
 
             if not self.config.storage_limit_days:
-                time_limit = _D("Unlimited", ssd_)
+                time_limit = _D("none", ssd_)
 
             cached_bytes, cached_files = self.filecache.scan_audio_cache()
             return Response(
                 _D(
-                    "**Video Cache:** *%(state)s*\n"
-                    "**Storage Limit:** *%(size)s*\n"
-                    "**Time Limit:** *%(time)s*\n"
-                    "\n"
-                    "**Cached Now:**  %(used)s in %(files)s file(s).",
+                    "Song cache: **%(state)s**\n"
+                    "Storage limit: **%(size)s**\n"
+                    "Time limit: **%(time)s**\n"
+                    "Used now: **%(used)s**\n"
+                    "Files: **%(files)s**",
                     ssd_,
                 )
                 % {
@@ -6721,17 +6625,17 @@ class MusicBot(discord.Client):
             files = len(self.filecache.get_files())
             if not files:
                 return Response(
-                    _D("No cache found to clear.", ssd_),
+                    _D("The song cache is empty.", ssd_),
                 )
             if not self.filecache.delete_old_audiocache():
                 raise exceptions.CommandError(
-                    "There is no storage limit, so no files are deleted.\n"
+                    "There is no storage limit, so I deleted no files.\n"
                     "Set `StorageLimitBytes` or `StorageLimitDays` in the config first.",
                 )
             return Response(
                 _D(
-                    "Deleted **%(number)s** of **%(total)s** cached file(s).\n"
-                    "Files in use, or within the storage limits, are kept.",
+                    "Deleted **%(number)s** of **%(total)s** files.\n"
+                    "I keep files that are in use or within the storage limits.",
                     ssd_,
                 )
                 % {
@@ -6746,7 +6650,7 @@ class MusicBot(discord.Client):
         self, ssd_: Optional[GuildSpecificData], entry: EntryTypes
     ) -> str:
         """Tell that `entry` will play soon. Downloading it can take a while."""
-        return _D("Getting this song ready:  **%(title)s**", ssd_) % {
+        return _D("Getting **%(title)s** ready.", ssd_) % {
             "title": _D(entry.title, ssd_)
         }
 
@@ -6772,8 +6676,7 @@ class MusicBot(discord.Client):
         starting_entry = player.starting_entry
         if not (clamp or total_entry_count or player.current_entry or starting_entry):
             raise exceptions.CommandError(
-                "There are no songs queued! Queue something with `%(prefix)splay`.",
-                fmt_args={"prefix": self._get_prefix(ssd_)},
+                "Nothing is playing. Add a song with `/play`."
             )
 
         # now check if page number is out of bounds.
@@ -6783,8 +6686,7 @@ class MusicBot(discord.Client):
             page_number = min(page_number, pages_total - 1)
         if page_number >= pages_total:
             raise exceptions.CommandError(
-                "Requested page number is out of bounds.\n"
-                "There are **%(total)s** pages.",
+                "This page doesn't exist. The last page is **%(total)s**.",
                 fmt_args={"total": pages_total},
             )
 
@@ -6895,8 +6797,7 @@ class MusicBot(discord.Client):
 
         if not _player:
             raise exceptions.CommandError(
-                "There are no songs queued! Queue something with `%(prefix)splay`.",
-                fmt_args={"prefix": self._get_prefix(ssd_)},
+                "Nothing is playing. Add a song with `/play`."
             )
 
         # handle the page argument. Users count pages from 1, page_number is from 0.
@@ -6904,7 +6805,7 @@ class MusicBot(discord.Client):
             page_number = max(abs(int(page)), 1) - 1
         except (ValueError, TypeError) as e:
             raise exceptions.CommandError(
-                "Queue page argument must be a whole number.",
+                "The page must be a whole number.",
             ) from e
 
         await self._show_queue_page(ssd_, channel, _player, page_number)
@@ -6938,9 +6839,7 @@ class MusicBot(discord.Client):
 
         if not q_msg:
             log.warning("Could not post queue message, no message to add reactions to.")
-            raise exceptions.CommandError(
-                "I couldn't get a reference to the queue message. Please try again."
-            )
+            raise exceptions.CommandError("I couldn't show the queue. Try again.")
 
         # set up the page arguments to be used by reactions.
         # this essentially make the pages wrap around.
@@ -7007,7 +6906,7 @@ class MusicBot(discord.Client):
         except ValueError:
             return Response(
                 _D(
-                    "Invalid parameter. Please provide a number of messages to search.",
+                    "Give the number of messages to search.",
                     ssd_,
                 )
             )
@@ -7038,18 +6937,22 @@ class MusicBot(discord.Client):
             (discord.DMChannel, discord.GroupChannel, discord.PartialMessageable),
         ):
             # TODO: maybe fix this to work?
-            raise exceptions.CommandError("Cannot use purge on private DM channel.")
+            raise exceptions.CommandError("I can't clean up private messages.")
 
         if channel.permissions_for(guild.me).manage_messages:
             deleted = await channel.purge(
                 check=check, limit=search_range, before=message
             )
             return Response(
-                _D("Cleaned up %(number)s message(s).", ssd_)
-                % {"number": len(deleted)},
+                _Dn(
+                    _Dd("Cleaned up **%(number)s** message."),
+                    _Dd("Cleaned up **%(number)s** messages."),
+                    len(deleted),
+                    ssd_,
+                )
             )
         return ErrorResponse(
-            _D("Bot does not have permission to manage messages.", ssd_)
+            _D("I'm not allowed to manage messages in this channel.", ssd_)
         )
 
     @command_helper(
@@ -7070,7 +6973,7 @@ class MusicBot(discord.Client):
         song_url = self.downloader.get_url_or_none(song_subject)
         if not song_url:
             raise exceptions.CommandError(
-                "The given URL was not a valid URL.",
+                "This is not a link.",
             )
 
         try:
@@ -7080,12 +6983,12 @@ class MusicBot(discord.Client):
         # TODO: i18n stuff with translatable exceptions.
         except Exception as e:
             raise exceptions.CommandError(
-                "Could not extract info from input url\n%(raw_error)s\n",
+                "I couldn't read this link.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
             )
 
         if not info.get("entries", None):
-            raise exceptions.CommandError("This does not seem to be a playlist.")
+            raise exceptions.CommandError("This is not a playlist.")
 
         filename = "playlist.txt"
         if info.title:
@@ -7105,7 +7008,7 @@ class MusicBot(discord.Client):
                 fcontent.write(line.encode("utf8"))
 
             fcontent.seek(0)
-            msg_str = _D("Here is the playlist dump for:  %(url)s", ssd_) % {
+            msg_str = _D("Here are the links from this playlist: %(url)s", ssd_) % {
                 "url": song_url
             }
             datafile = discord.File(fcontent, filename=filename)
@@ -7130,12 +7033,12 @@ class MusicBot(discord.Client):
         """
         if not user_mentions:
             return Response(
-                _D("Your user ID is `%(id)s`", ssd_) % {"id": author.id},
+                _D("Your ID is `%(id)s`.", ssd_) % {"id": author.id},
             )
 
         usr = user_mentions[0]
         return Response(
-            _D("The user ID for `%(username)s` is `%(id)s`", ssd_)
+            _D("The ID of **%(username)s** is `%(id)s`.", ssd_)
             % {"username": usr.name, "id": usr.id},
         )
 
@@ -7254,22 +7157,24 @@ class MusicBot(discord.Client):
                     user = await self.fetch_user(int(target))
                 except (discord.NotFound, ValueError) as e:
                     raise exceptions.CommandError(
-                        "Invalid user ID or server nickname, please double-check the ID and try again.",
+                        "I can't find this user. Check the ID or the nickname.",
                     ) from e
             else:
                 user = getuser
 
         if not user:
             raise exceptions.CommandError(
-                "Could not determine the discord User.  Try again.",
+                "I can't find this user. Try again.",
             )
 
         permissions = self.permissions.for_user(user)
 
         if user == author:
             perms = _D(
-                "Your command permissions in %(server)s are:\n"
-                "```\n%(permissions)s\n```",
+                "Your permissions in **%(server)s**:\n"
+                "```\n"
+                "%(permissions)s\n"
+                "```",
                 ssd_,
             ) % {
                 "server": guild.name,
@@ -7277,8 +7182,10 @@ class MusicBot(discord.Client):
             }
         else:
             perms = _D(
-                "The command permissions for %(username)s in %(server)s are:\n"
-                "```\n%(permissions)s\n```",
+                "The permissions of **%(username)s** in **%(server)s**:\n"
+                "```\n"
+                "%(permissions)s\n"
+                "```",
                 ssd_,
             ) % {
                 "username": user.name,
@@ -7345,7 +7252,7 @@ class MusicBot(discord.Client):
         ]
         if option not in valid_options:
             raise exceptions.CommandError(
-                "Invalid option for command: `%(option)s`",
+                "I don't know the option `%(option)s`.",
                 fmt_args={"option": option},
             )
 
@@ -7359,12 +7266,10 @@ class MusicBot(discord.Client):
 
                 self.permissions = new_permissions
 
-                return Response(
-                    _D("Permissions reloaded from file successfully!", ssd_)
-                )
+                return Response(_D("Reloaded the permissions.", ssd_))
             except Exception as e:
                 raise exceptions.CommandError(
-                    "Unable to reload Permissions due to an error:\n%(raw_error)s",
+                    "I couldn't reload the permissions.\n%(raw_error)s",
                     fmt_args={"raw_error": e},
                 ) from e
 
@@ -7384,9 +7289,10 @@ class MusicBot(discord.Client):
 
             groups = "".join(gl)
             opt_list = _D(
-                "## Available Groups:\n%(groups)s\n"
-                "## Available Options:\n"
-                "%(options)s\n",
+                "**Available groups:**\n"
+                "%(groups)s\n"
+                "**Available permissions:**\n"
+                "%(options)s",
                 ssd_,
             ) % {
                 "groups": groups,
@@ -7400,7 +7306,7 @@ class MusicBot(discord.Client):
         # sub commands beyond here need at least one of leftover_args
         if not leftover_args:
             raise exceptions.CommandError(
-                "You must provide a group or option name for this command.",
+                "Give a group or a permission.",
             )
 
         # Get the command args from leftovers and check them.
@@ -7418,10 +7324,7 @@ class MusicBot(discord.Client):
             group_arg = leftover_args.pop(0)
         if option in ["set", "show"]:
             if not leftover_args:
-                raise exceptions.CommandError(
-                    "The %(option)s sub-command requires a group and permission name.",
-                    fmt_args={"option": option},
-                )
+                raise exceptions.CommandError("Give a group and a permission.")
             option_arg = leftover_args.pop(0)
 
         value_arg = mentions_to_ids(" ".join(leftover_args))
@@ -7436,8 +7339,7 @@ class MusicBot(discord.Client):
         if group_arg not in known_groups and option != "add":
             sects = ", ".join(self.permissions.register.sections)
             raise exceptions.CommandError(
-                "The group `%(group)s` is not available.\n"
-                "The available groups are:  %(sections)s",
+                "There is no group `%(group)s`.\nThe groups are: %(sections)s",
                 fmt_args={"group": group_arg, "sections": sects},
             )
 
@@ -7447,7 +7349,7 @@ class MusicBot(discord.Client):
             if p_opt is None:
                 option_arg = f"[{group_arg}] > {option_arg}"
                 raise exceptions.CommandError(
-                    "The permission `%(option)s` is not available.",
+                    "There is no permission `%(option)s`.",
                     fmt_args={"option": option_arg},
                 )
             opt = p_opt
@@ -7455,7 +7357,7 @@ class MusicBot(discord.Client):
         # Display some commentary about the option and its default.
         if option == "help":
             default = _D(
-                "This permission can only be set by editing the permissions file.",
+                "This permission can only be changed in the permissions file.",
                 ssd_,
             )
             # TODO:  perhaps use empty display values here.
@@ -7464,7 +7366,7 @@ class MusicBot(discord.Client):
                 if dval == "":
                     dval = " "
                 default = _D(
-                    "By default this permission is set to: `%(value)s`",
+                    "Default: `%(value)s`",
                     ssd_,
                 ) % {"value": dval}
             return Response(
@@ -7487,13 +7389,13 @@ class MusicBot(discord.Client):
                 )
             if group_arg in self.permissions.register.sections:
                 raise exceptions.CommandError(
-                    "Cannot add group `%(group)s` it already exists.",
+                    "The group `%(group)s` already exists.",
                     fmt_args={"group": group_arg},
                 )
             # its values would count for all groups of the INI file.
             if group_arg == "DEFAULT":
                 raise exceptions.CommandError(
-                    "This name cannot be used:  `%(group)s`",
+                    "A group can't have the name `%(group)s`.",
                     fmt_args={"group": group_arg},
                 )
             async with self.aiolocks["permission_edit"]:
@@ -7501,35 +7403,36 @@ class MusicBot(discord.Client):
 
             return Response(
                 _D(
-                    "Successfully added new group:  `%(group)s`\n"
-                    "You can now customize the permissions with:  `setperms set %(group)s`\n"
-                    "Make sure to save the new group with:  `setperms save %(group)s`",
+                    "Added the group `%(group)s`.\n"
+                    "To change its permissions, use `%(prefix)ssetperms set %(group)s`.\n"
+                    "To keep it after a restart, use `%(prefix)ssetperms save %(group)s`.",
                     ssd_,
                 )
-                % {"group": group_text}
+                % {"prefix": self._get_prefix(ssd_), "group": group_text}
             )
 
         if option == "remove":
             if group_arg in [DEFAULT_OWNER_GROUP_NAME, DEFAULT_PERMS_GROUP_NAME]:
-                raise exceptions.CommandError("Cannot remove built-in group.")
+                raise exceptions.CommandError("This group can't be removed.")
 
             async with self.aiolocks["permission_edit"]:
                 self.permissions.remove_group(group_arg)
 
             return Response(
                 _D(
-                    "Successfully removed group:  `%(group)s`\n"
-                    "Make sure to save this change with:  `setperms save %(group)s`",
+                    "Removed the group `%(group)s`.\n"
+                    "To keep this after a restart, use `%(prefix)ssetperms save "
+                    "%(group)s`.",
                     ssd_,
                 )
-                % {"group": group_text}
+                % {"prefix": self._get_prefix(ssd_), "group": group_text}
             )
 
         # Save the current config value to the INI file.
         if option == "save":
             if group_arg == DEFAULT_OWNER_GROUP_NAME:
                 raise exceptions.CommandError(
-                    "The owner group is not editable.",
+                    "The owner group can't be changed.",
                 )
 
             async with self.aiolocks["permission_edit"]:
@@ -7537,12 +7440,11 @@ class MusicBot(discord.Client):
 
             if not saved:
                 raise exceptions.CommandError(
-                    "Failed to save the group:  `%(group)s`",
+                    "I couldn't save the group `%(group)s`.",
                     fmt_args={"group": group_arg},
                 )
             return Response(
-                _D("Successfully saved the group:  `%(group)s`", ssd_)
-                % {"group": group_arg}
+                _D("Saved the group `%(group)s`.", ssd_) % {"group": group_arg}
             )
 
         # Display the current permissions group and INI file values.
@@ -7554,8 +7456,8 @@ class MusicBot(discord.Client):
             return Response(
                 _D(
                     "**Permission:** `%(permission)s`\n"
-                    "Current Value:  `%(loaded)s`\n"
-                    "INI File Value:  `%(ini)s`",
+                    "**Now:** `%(loaded)s`\n"
+                    "**In the file:** `%(ini)s`",
                     ssd_,
                 )
                 % {
@@ -7569,7 +7471,7 @@ class MusicBot(discord.Client):
         if option == "set":
             if group_arg == DEFAULT_OWNER_GROUP_NAME:
                 raise exceptions.CommandError(
-                    "The owner group is not editable.",
+                    "The owner group can't be changed.",
                 )
 
             log.debug(
@@ -7582,19 +7484,20 @@ class MusicBot(discord.Client):
                 updated = self.permissions.update_option(opt, value_arg)
             if not updated:
                 raise exceptions.CommandError(
-                    "Permission `%(option)s` was not updated!",
+                    "I couldn't change the permission `%(option)s`.",
                     fmt_args={"option": opt},
                 )
             return Response(
                 _D(
-                    "Permission `%(permission)s` was updated for this session.\n"
-                    "To save the change use `setperms save %(section)s %(option)s`",
+                    "Changed the permission `%(permission)s`.\n"
+                    "To keep it after a restart, use `%(prefix)ssetperms save "
+                    "%(section)s`.",
                     ssd_,
                 )
                 % {
+                    "prefix": self._get_prefix(ssd_),
                     "permission": opt,
                     "section": group_text,
-                    "option": opt.option,
                 }
             )
 
@@ -7623,19 +7526,17 @@ class MusicBot(discord.Client):
 
         except discord.HTTPException as e:
             raise exceptions.CommandError(
-                "Failed to change username. Did you change names too many times?\n"
-                "Remember name changes are limited to twice per hour.\n"
+                "I couldn't change my name. Discord allows only **2** changes per "
+                "hour."
             ) from e
 
         except Exception as e:
             raise exceptions.CommandError(
-                "Failed to change username due to error:  \n%(raw_error)s",
+                "I couldn't change my name.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
             ) from e
 
-        return Response(
-            _D("Set the bot's username to `%(name)s`", ssd_) % {"name": name}
-        )
+        return Response(_D("My name is now **%(name)s**.", ssd_) % {"name": name})
 
     @command_helper(
         usage=["{cmd} <NICK>"], desc=_Dd("Change the DJ-Roomba's nickname.")
@@ -7653,7 +7554,7 @@ class MusicBot(discord.Client):
         """
 
         if not channel.permissions_for(guild.me).change_nickname:
-            raise exceptions.CommandError("Unable to change nickname: no permission.")
+            raise exceptions.CommandError("I'm not allowed to change my nickname.")
 
         nick = " ".join([nick, *leftover_args])
 
@@ -7661,13 +7562,11 @@ class MusicBot(discord.Client):
             await guild.me.edit(nick=nick)
         except Exception as e:
             raise exceptions.CommandError(
-                "Failed to set nickname due to error:  \n%(raw_error)s",
+                "I couldn't change my nickname.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
             ) from e
 
-        return Response(
-            _D("Set the bot's nickname to `%(nick)s`", ssd_) % {"nick": nick}
-        )
+        return Response(_D("My nickname is now **%(nick)s**.", ssd_) % {"nick": nick})
 
     @command_helper(
         # fmt: off
@@ -7701,25 +7600,26 @@ class MusicBot(discord.Client):
                     emoji = None
                 if not emoji:
                     raise exceptions.CommandError(
-                        "Custom emoji must be from this server to use as a prefix.",
+                        "As a prefix, I can only use emojis from this server.",
                     )
 
             if "clear" == prefix:
                 ssd_.clear_command_prefix()
                 await ssd_.save_guild_options_file()
-                return Response(_D("Server command prefix is cleared.", ssd_))
+                return Response(
+                    _D("This server uses the default command prefix again.", ssd_)
+                )
 
             ssd_.command_prefix = prefix
             await ssd_.save_guild_options_file()
             return Response(
-                _D("Server command prefix is now:  %(prefix)s", ssd_)
-                % {"prefix": prefix},
+                _D("The command prefix is now: %(prefix)s", ssd_) % {"prefix": prefix},
                 delete_after=self.config.delete_delay_long,
             )
 
         raise exceptions.CommandError(
-            "Prefix per server is not enabled!\n"
-            "Use the config command to update the prefix instead.",
+            "Servers can't have their own prefix. The option "
+            "`EnablePrefixPerGuild` is off.",
         )
 
     @command_helper(
@@ -7748,12 +7648,12 @@ class MusicBot(discord.Client):
         This does not depend on an option, outside of default language.
         """
         if not ssd_:
-            raise exceptions.CommandError("This command can only be used in guilds.")
+            raise exceptions.CommandError("This command only works in a server.")
 
         subcmd = subcmd.lower()
         if subcmd not in ["show", "set", "reset"]:
             raise exceptions.CommandError(
-                "Invalid sub-command given. Use the help command for more information."
+                "I don't know this option. Use `show`, `set` or `reset`."
             )
 
         langdir = pathlib.Path(DEFAULT_I18N_DIR)
@@ -7764,8 +7664,10 @@ class MusicBot(discord.Client):
         if subcmd == "show":
             return Response(
                 _D(
-                    "**Current Language:** `%(locale)s`\n"
-                    "**Available Languages:**\n```\n%(languages)s```",
+                    "**Current language:** `%(locale)s`\n"
+                    "**Available languages:**\n"
+                    "```\n"
+                    "%(languages)s```",
                     ssd_,
                 )
                 % {
@@ -7779,14 +7681,14 @@ class MusicBot(discord.Client):
             names = {name.lower(): name for name in available_langs}
             if lang_code.lower() not in names:
                 raise exceptions.CommandError(
-                    "Cannot set language to `%(locale)s` it is not available.",
+                    "I don't have the language `%(locale)s`.",
                     fmt_args={"locale": lang_code},
                 )
             lang_code = names[lang_code.lower()]
             ssd_.lang_code = lang_code
             await ssd_.save_guild_options_file()
             return Response(
-                _D("Language for this server now set to: `%(locale)s`", ssd_)
+                _D("The language of this server is now `%(locale)s`.", ssd_)
                 % {"locale": lang_code},
             )
 
@@ -7795,7 +7697,7 @@ class MusicBot(discord.Client):
             await ssd_.save_guild_options_file()
             return Response(
                 _D(
-                    "Language for this server has been reset to: `%(locale)s`",
+                    "Reset the language of this server to `%(locale)s`.",
                     ssd_,
                 )
                 % {"locale": get_language(ssd_)},
@@ -7827,7 +7729,7 @@ class MusicBot(discord.Client):
         elif url:
             thing = url
         else:
-            raise exceptions.CommandError("You must provide a URL or attach a file.")
+            raise exceptions.CommandError("Give a link, or attach a file.")
 
         try:
             timeout = aiohttp.ClientTimeout(total=10)
@@ -7837,11 +7739,11 @@ class MusicBot(discord.Client):
 
         except Exception as e:
             raise exceptions.CommandError(
-                "Unable to change avatar due to error:  \n%(raw_error)s",
+                "I couldn't change my avatar.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
             ) from e
 
-        return Response(_D("Changed the bot's avatar.", ssd_))
+        return Response(_D("Changed my avatar.", ssd_))
 
     @command_helper(
         desc=_Dd("Force DJ-Roomba to disconnect from the discord server."),
@@ -7854,9 +7756,7 @@ class MusicBot(discord.Client):
         voice_client = self.get_player_in(guild)
         if voice_client:
             await self.disconnect_voice_client(guild)
-            return Response(
-                _D("Disconnected from server `%(guild)s`", ssd) % {"guild": guild.name},
-            )
+            return Response(_D("Left the voice channel.", ssd))
 
         # check for a raw voice client instead.
         for vc in self.voice_clients:
@@ -7869,13 +7769,10 @@ class MusicBot(discord.Client):
 
             if vc.channel.guild and vc.channel.guild == guild:
                 await self.disconnect_voice_client(guild)
-                return Response(
-                    _D("Disconnected a playerless voice client? [BUG]", ssd)
-                )
+                return Response(_D("Left the voice channel.", ssd))
 
         raise exceptions.CommandError(
-            "Not currently connected to server `%(guild)s`",
-            fmt_args={"guild": guild.name},
+            "I'm not in a voice channel. Bring me to yours with `/summon`."
         )
 
     @command_helper(
@@ -7915,7 +7812,8 @@ class MusicBot(discord.Client):
         opt = opt.strip().lower()
         if opt not in ["soft", "full", "upgrade", "uppip", "upgit"]:
             raise exceptions.CommandError(
-                "Invalid option given, use one of:  soft, full, upgrade, uppip, or upgit"
+                "I don't know this option. Use `soft`, `full`, `upgrade`, `uppip` or "
+                "`upgit`."
             )
 
         ssd = self.server_data[guild.id]
@@ -8006,7 +7904,7 @@ class MusicBot(discord.Client):
 
         if leave_guild is None:
             raise exceptions.CommandError(
-                "No guild was found with the ID or name `%(input)s`",
+                "I can't find the server `%(input)s`.",
                 fmt_args={"input": guild_name},
             )
 
@@ -8014,14 +7912,14 @@ class MusicBot(discord.Client):
 
         guild_name = leave_guild.name
         guild_owner = (
-            leave_guild.owner.name if leave_guild.owner else _D("Unknown Owner", ssd_)
+            leave_guild.owner.name if leave_guild.owner else _D("unknown", ssd_)
         )
         guild_id = leave_guild.id
         # TODO: this response doesn't make sense if the command is issued
         # from within the server being left.
         return Response(
             _D(
-                "Left the guild: `%(name)s` (Owner: `%(owner)s`, ID: `%(id)s`)",
+                "Left the server **%(name)s** of **%(owner)s**. Its ID is `%(id)s`.",
                 ssd_,
             )
             % {"name": guild_name, "owner": guild_owner, "id": guild_id}
@@ -8041,7 +7939,9 @@ class MusicBot(discord.Client):
         uid = str(uuid.uuid4())
         ssd = self.server_data[guild.id]
         log.critical("Activating debug breakpoint ID: %(uuid)s", {"uuid": uid})
-        return Response(_D("Logged breakpoint with ID:  %(uuid)s", ssd) % {"uuid": uid})
+        return Response(
+            _D("Logged a breakpoint with the ID `%(uuid)s`.", ssd) % {"uuid": uid}
+        )
 
     @dev_only
     @command_helper(
@@ -8079,9 +7979,7 @@ class MusicBot(discord.Client):
         Interact with objgraph to make it spill the beans.
         """
         if not objgraph:
-            raise exceptions.CommandError(
-                "Could not import `objgraph`, is it installed?"
-            )
+            raise exceptions.CommandError("I can't find the package `objgraph`.")
 
         await self.safe_send_typing(channel)
 
@@ -8171,8 +8069,11 @@ class MusicBot(discord.Client):
             except Exception as e:
                 log.exception("Debug code failed to execute.")
                 raise exceptions.CommandError(
-                    "Failed to execute debug code:\n%(py_code)s\n"
-                    "Exception: ```\n%(ex_name)s:\n%(ex_text)s```",
+                    "The code failed.\n"
+                    "%(py_code)s\n"
+                    "```\n"
+                    "%(ex_name)s:\n"
+                    "%(ex_text)s```",
                     fmt_args={
                         "py_code": codeblock.format(code),
                         "ex_name": type(e).__name__,
@@ -8190,7 +8091,7 @@ class MusicBot(discord.Client):
     async def cmd_makeini(self, ssd_: Optional[GuildSpecificData]) -> CommandResponse:
         """Generates an example ini file, used for comparing example_options.ini to documentation in code."""
         self.config.register.write_default_ini(write_path(EXAMPLE_OPTIONS_FILE))
-        return Response(_D("Saved the requested INI file to disk. Go check it", ssd_))
+        return Response(_D("Saved the default INI file.", ssd_))
 
     @owner_only
     @command_helper(
@@ -8225,19 +8126,19 @@ class MusicBot(discord.Client):
             if not await loop.run_in_executor(
                 None, check_bot_updates, git_bin, branch_name
             ):
-                git_status = _D("No updates in branch `%(branch)s` remote.", ssd_) % {
+                git_status = _D("No updates in the branch `%(branch)s`.", ssd_) % {
                     "branch": branch_name
                 }
             else:
                 git_status = _D(
-                    "New commits are available in `%(branch)s` branch remote.",
+                    "There are updates in the branch `%(branch)s`.",
                     ssd_,
                 ) % {"branch": branch_name}
                 updates = True
         except (OSError, ValueError, ConnectionError, RuntimeError):
             failed = True
             log.exception("Failed while checking for updates via git command.")
-            git_status = _D("Error while checking, see logs for details.", ssd_)
+            git_status = _D("The check failed. My log has the details.", ssd_)
 
         # attempt to fetch pip info.
         try:
@@ -8271,30 +8172,34 @@ class MusicBot(discord.Client):
                 ver = meta.get("version", "")
                 if name and ver:
                     pip_packages += _D(
-                        "Update for `%(name)s` to version: `%(version)s`\n", ssd_
+                        "`%(name)s` can be updated to `%(version)s`.\n", ssd_
                     ) % {"name": name, "version": ver}
             if pip_packages:
                 pip_status = pip_packages
                 updates = True
             else:
-                pip_status = _D("No updates for dependencies found.", ssd_)
+                pip_status = _D("No updates.", ssd_)
         except (OSError, ValueError, ConnectionError):
             failed = True
             log.exception("Failed to get pip update status due to some error.")
-            pip_status = _D("Error while checking, see logs for details.", ssd_)
+            pip_status = _D("The check failed. My log has the details.", ssd_)
 
         if updates:
-            header = _D("There are updates for DJ-Roomba available for download.", ssd_)
+            header = _D("There are updates for me.", ssd_)
         elif failed:
-            header = _D("Could not check for all updates.", ssd_)
+            header = _D("I couldn't check for all updates.", ssd_)
         else:
-            header = _D("DJ-Roomba is totally up-to-date!", ssd_)
+            header = _D("I'm up to date.", ssd_)
 
         return Response(
             _D(
-                "%(status)s\n\n"
-                "**Source Code Updates:**\n%(git_status)s\n\n"
-                "**Dependency Updates:**\n%(pip_status)s",
+                "%(status)s\n"
+                "\n"
+                "**My code:**\n"
+                "%(git_status)s\n"
+                "\n"
+                "**Packages I need:**\n"
+                "%(pip_status)s",
                 ssd_,
             )
             % {
@@ -8317,12 +8222,8 @@ class MusicBot(discord.Client):
         """
         uptime = time.time() - self._init_time
         delta = format_song_duration(uptime)
-        name = DEFAULT_BOT_NAME
-        if self.user:
-            name = self.user.name
         return Response(
-            _D("%(name)s has been online for `%(time)s`", ssd_)
-            % {"name": name, "time": delta},
+            _D("I have been online for `%(time)s`.", ssd_) % {"time": delta},
         )
 
     @owner_only
@@ -8353,12 +8254,13 @@ class MusicBot(discord.Client):
             # Display Auto for region instead of None
             region = vc.channel.rtc_region or "auto"
             vclats += _D(
-                "- `%(delay).0f ms` (`%(avg).0f ms` Avg.) in region: `%(region)s` using %(bitrate)s kbps.\n",
+                "`%(delay).0f ms` (average `%(avg).0f ms`) in the region "
+                "**%(region)s** with **%(bitrate)s kbps**\n",
                 ssd_,
             ) % {"delay": vl, "avg": vla, "region": region, "bitrate": kbitrate}
 
         if not vclats:
-            vclats = _D("No voice clients connected.\n", ssd_)
+            vclats = _D("I'm not in a voice channel.\n", ssd_)
 
         sl = self.latency * 1000
         cur_suffix = "kbps"
@@ -8367,9 +8269,10 @@ class MusicBot(discord.Client):
             cur_suffix = "mbps"
         return Response(
             _D(
-                "**API Latency:** `%(delay).0f ms`\n"
-                "**VoiceClient Latency:**\n%(voices)s\n"
-                "Using approximately %(rate).2f %(suffix)s of bandwidth total.",
+                "**Discord latency:** `%(delay).0f ms`\n"
+                "**Voice latency:**\n"
+                "%(voices)s\n"
+                "**Bandwidth in use:** **%(rate).2f %(suffix)s**",
                 ssd_,
             )
             % {"delay": sl, "voices": vclats, "rate": cur_bw, "suffix": cur_suffix}
@@ -8395,12 +8298,14 @@ class MusicBot(discord.Client):
                 # TRANSLATORS: short for automatic, displayed when voice region is not selected.
                 vcr = vc.channel.rtc_region or _D("auto", ssd_)
                 voice_lat = _D(
-                    "\n**Voice Latency:** `%(delay).0f ms` (`%(average).0f ms` Avg.) in region `%(region)s` using %(bitrate)s kbps",
+                    "\n"
+                    "**Voice latency:** `%(delay).0f ms` (average `%(average).0f ms`) in "
+                    "the region **%(region)s** with **%(bitrate)s kbps**",
                     ssd_,
                 ) % {"delay": vl, "average": vla, "region": vcr, "bitrate": bitrate}
         sl = self.latency * 1000
         return Response(
-            _D("**API Latency:** `%(delay).0f ms`%(voice)s", ssd_)
+            _D("**Discord latency:** `%(delay).0f ms`%(voice)s", ssd_)
             % {"delay": sl, "voice": voice_lat},
         )
 
@@ -8413,8 +8318,8 @@ class MusicBot(discord.Client):
         """Command to check DJ-Roomba version string in discord."""
         return Response(
             _D(
-                "https://github.com/Jimgersnap/DJ-Roomba\n"
-                "Current version:  `%(version)s`",
+                "Current version: `%(version)s`\n"
+                "<https://github.com/Jimgersnap/DJ-Roomba>",
                 ssd_,
             )
             % {"version": BOTVERSION}
@@ -8453,14 +8358,14 @@ class MusicBot(discord.Client):
         opt = opt.lower()
         if opt == "on":
             if self.downloader.cookies_enabled:
-                raise exceptions.CommandError("Cookies already enabled.")
+                raise exceptions.CommandError("Cookies are already on.")
 
             if (
                 not self.config.disabled_cookies_path.is_file()
                 and not self.config.cookies_path.is_file()
             ):
                 raise exceptions.CommandError(
-                    "Cookies must be uploaded to be enabled. (Missing cookies file.)"
+                    "There is no cookies file yet. Upload one first."
                 )
 
             # check for cookies file and use it.
@@ -8473,10 +8378,10 @@ class MusicBot(discord.Client):
                     self.downloader.enable_ytdl_cookies()
                 except OSError as e:
                     raise exceptions.CommandError(
-                        "Could not enable cookies due to error:  %(raw_error)s",
+                        "I couldn't turn on cookies.\n%(raw_error)s",
                         fmt_args={"raw_error": e},
                     ) from e
-            return Response(_D("Cookies have been enabled.", ssd_))
+            return Response(_D("Cookies are on.", ssd_))
 
         if opt == "off":
             if self.downloader.cookies_enabled:
@@ -8487,17 +8392,16 @@ class MusicBot(discord.Client):
                     self.config.cookies_path.rename(self.config.disabled_cookies_path)
                 except OSError as e:
                     raise exceptions.CommandError(
-                        "Could not rename cookies file due to error:  %(raw_error)s\n"
-                        "Cookies temporarily disabled and will be re-enabled on next restart.",
+                        "I couldn't rename the cookies file, so cookies are only off until "
+                        "the next restart.\n"
+                        "%(raw_error)s",
                         fmt_args={"raw_error": e},
                     ) from e
-            return Response(_D("Cookies have been disabled.", ssd_))
+            return Response(_D("Cookies are off.", ssd_))
 
         # check for attached files and inspect them for use.
         if not message.attachments:
-            raise exceptions.CommandError(
-                "No attached uploads were found, try again while uploading a cookie file."
-            )
+            raise exceptions.CommandError("Attach a cookies file to your message.")
 
         # no song can be loaded with a wrong file, so check it before it is used.
         new_file = self.config.cookies_path.with_suffix(".new")
@@ -8507,18 +8411,19 @@ class MusicBot(discord.Client):
                 youtube_dl.cookies.YoutubeDLCookieJar(new_file).load()
             except (OSError, ValueError) as e:
                 raise exceptions.CommandError(
-                    "This is not a cookies file in Netscape format:  %(raw_error)s",
+                    "This is not a cookies file in the Netscape format.\n"
+                    "%(raw_error)s",
                     fmt_args={"raw_error": e},
                 ) from e
             new_file.replace(self.config.cookies_path)
         except discord.HTTPException as e:
             raise exceptions.CommandError(
-                "Error downloading the cookies file from discord:  %(raw_error)s",
+                "I couldn't download the cookies file.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
             ) from e
         except OSError as e:
             raise exceptions.CommandError(
-                "Could not save cookies to disk:  %(raw_error)s",
+                "I couldn't save the cookies file.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
             ) from e
         finally:
@@ -8537,7 +8442,7 @@ class MusicBot(discord.Client):
         # this also replaces older cookies.
         self.downloader.enable_ytdl_cookies()
 
-        return Response(_D("Cookies uploaded and enabled.", ssd_))
+        return Response(_D("Saved the cookies file. Cookies are on.", ssd_))
 
     async def on_message(self, message: discord.Message) -> None:
         """
@@ -8657,7 +8562,7 @@ class MusicBot(discord.Client):
                 await self.safe_send_message(
                     message.channel,
                     ErrorResponse(
-                        _D("You cannot use this bot in private messages.", None)
+                        _D("I don't take commands in private messages.", None)
                     ),
                 )
                 return
@@ -8715,7 +8620,7 @@ class MusicBot(discord.Client):
                 and not user_permissions.can_use_command(command, sub_cmd)
             ):
                 raise exceptions.PermissionsError(
-                    "This command is not allowed for your permissions group:  %(group)s",
+                    "Your permission group `%(group)s` can't use this command.",
                     fmt_args={"group": user_permissions.name},
                 )
 
@@ -8753,7 +8658,7 @@ class MusicBot(discord.Client):
                     # TODO: enable ignore-non-voice commands to work here
                     # by looking for the first available VC if author has none.
                     raise exceptions.CommandError(
-                        "This command requires you to be in a Voice channel."
+                        "You must be in a voice channel to use this command."
                     )
 
             # this is the optional-player arg.
@@ -8898,7 +8803,7 @@ class MusicBot(discord.Client):
                 )
             else:
                 er = ErrorResponse(
-                    _D("Something went wrong. The bot's log has the details.", ssd),
+                    _D("Something went wrong. My log has the details.", ssd),
                     reply_to=message,
                 )
             await self.safe_send_message(message.channel, er)
@@ -8942,14 +8847,14 @@ class MusicBot(discord.Client):
         if emoji_regex.match(prefix_l):
             emoji_prefix = True
             prefix_note = _D(
-                "**Example with prefix:**\n%(prefix)s`%(command)s ...`\n",
+                "**Example with prefix:**\n%(prefix)s`%(command)s`\n",
                 ssd,
             ) % {"prefix": prefix_l, "command": cmd_name}
 
-        desc = _D(cmd_desc, ssd) or _D("No description given.\n", ssd)
+        desc = _D(cmd_desc, ssd) or _D("This command has no description.\n", ssd)
         if desc[-1] != "\n":
             desc += "\n"
-        usage = _D("No usage given.", ssd)
+        usage = _D("This command has no examples.", ssd)
         if cmd_usage and isinstance(cmd_usage, list):
             cases = []
             for case in cmd_usage:
@@ -9338,7 +9243,7 @@ class MusicBot(discord.Client):
                         owner,
                         Response(
                             _D(
-                                "Left `%(guild)s` due to bot owner not being found in it.",
+                                "Left **%(guild)s**, because my owner is not in that server.",
                                 None,
                             )
                             % {"guild": guild.name},

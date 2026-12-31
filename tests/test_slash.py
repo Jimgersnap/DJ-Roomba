@@ -170,13 +170,15 @@ class QueueCommandTest(BotTestCase):
         player.play()
         await asyncio.sleep(0.01)
         for command in ("queue", "nowplaying"):
-            self.assertIn("ready:  **A**", await self.run_command(command, self.user))
+            self.assertIn(
+                "Getting **A** ready.", await self.run_command(command, self.user)
+            )
         np_args = (None, player, MagicMock(), self.guild)
         for response in (
             await self.bot.cmd_np(*np_args),
             await self.bot.cmd_songprogress(None, player),
         ):
-            self.assertIn("ready:  **A**", str(response.description))
+            self.assertIn("Getting **A** ready.", str(response.description))
         ready.set()
         await asyncio.sleep(0.01)
         for command in ("queue", "nowplaying"):
@@ -187,7 +189,9 @@ class QueueCommandTest(BotTestCase):
         player.playlist.entries.append(song)
         self.bot.players.clear()
         self.bot.get_player = AsyncMock(return_value=player)  # type: ignore
-        self.assertIn("ready:  **A**", await self.run_command("summon", self.user))
+        self.assertIn(
+            "Getting **A** ready.", await self.run_command("summon", self.user)
+        )
 
     async def test_block_and_unblock_a_user(self) -> None:
         """Blocking the owner is refused, and names in the file can be removed."""
@@ -267,7 +271,7 @@ class QueueCommandTest(BotTestCase):
         player = self.make_player("A", "B", "C")
         permissions = self.bot.permissions.for_user(self.user)
         permissions.max_songs = 2
-        text = "You have reached your playlist item limit"
+        text = "You reached your limit of songs"
         with self.assertRaisesRegex(exceptions.PermissionsError, text):
             await self.run_command("search", self.user, query="song")
         with self.assertRaisesRegex(exceptions.PermissionsError, text):
@@ -288,16 +292,17 @@ class QueueCommandTest(BotTestCase):
         permissions.max_search_items = 5
         extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
         for words, query in ((["song"], "search5:song"), (["0", "a"], "search1:a")):
-            await self.bot.cmd_search(
-                None,
-                MagicMock(),
-                self.make_player(),
-                AsyncMock(),
-                self.guild,
-                self.user,
-                permissions,
-                words,
-            )
+            with self.assertRaisesRegex(exceptions.CommandError, "No results"):
+                await self.bot.cmd_search(
+                    None,
+                    MagicMock(),
+                    self.make_player(),
+                    AsyncMock(),
+                    self.guild,
+                    self.user,
+                    permissions,
+                    words,
+                )
             self.assertIn(query, extract_info.await_args.args[0])
 
     async def test_search_service(self) -> None:
@@ -311,16 +316,17 @@ class QueueCommandTest(BotTestCase):
     async def test_search_for_a_special_digit(self) -> None:
         """int() can't read it, so it is a part of the search."""
         extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
-        await self.bot.cmd_search(
-            None,
-            MagicMock(),
-            self.make_player(),
-            AsyncMock(),
-            self.guild,
-            self.user,
-            self.bot.permissions.for_user(self.user),
-            ["²"],
-        )
+        with self.assertRaisesRegex(exceptions.CommandError, "No results"):
+            await self.bot.cmd_search(
+                None,
+                MagicMock(),
+                self.make_player(),
+                AsyncMock(),
+                self.guild,
+                self.user,
+                self.bot.permissions.for_user(self.user),
+                ["²"],
+            )
         self.assertTrue(extract_info.await_args.args[0].endswith(":²"))
 
     async def test_song_length_limit(self) -> None:
@@ -467,8 +473,8 @@ class LanguageTest(BotTestCase):
         player = self.make_player("A", "B")
         with patch.dict("builtins.__dict__", _D=translate):
             for name, args, expected in (
-                ("volume", {"level": 500}, "translated: Unreasonable volume"),
-                ("shufflequeue", {}, "translated: The queue has been shuffled."),
+                ("volume", {"level": 500}, "translated: The volume can't be"),
+                ("shufflequeue", {}, "translated: Shuffled the queue."),
             ):
                 inter = make_interaction(self.bot, self.user, self.guild, {})
                 try:
@@ -712,7 +718,9 @@ class ButtonTest(BotTestCase):
         with patch.object(self.bot, "get_player", AsyncMock()) as get_player:
             for button in (view.pause_resume_btn, view.skip_btn, view.repeat_btn):
                 inter = await self.press(view, button, self.owner)
-                self.assertEqual(inter.sent, ["Nothing is playing right now."])
+                self.assertEqual(
+                    inter.sent, ["Nothing is playing. Add a song with `/play`."]
+                )
         get_player.assert_not_called()
 
     async def test_buttons_check_permissions(self) -> None:

@@ -46,7 +46,7 @@ def register(bot: "MusicBot") -> None:
         # Extract the first URL from the message.
         match = _URL_RE.search(message.content)
         if not match:
-            raise exceptions.CommandError("No URL found in that message.")
+            raise exceptions.CommandError("This message has no link.")
 
         url = match.group(0).rstrip(".,;!?)*|")  # strip punctuation and Markdown
         await ctx.play(url, head=False)

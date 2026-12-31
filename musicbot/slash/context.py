@@ -60,7 +60,9 @@ class SlashContext:
                 "User in block list: %(id)s/%(name)s  tried command: %(command)s",
                 {"id": self.author.id, "name": self.author, "command": command},
             )
-            raise exceptions.PermissionsError("You are blocked from using this bot.")
+            raise exceptions.PermissionsError(
+                "You are blocked, so I don't take your commands."
+            )
 
         if command in self.permissions.ignore_non_voice:
             self.bot.check_ignore_non_voice(self.guild, self.author)
@@ -70,7 +72,7 @@ class SlashContext:
 
         if not self.permissions.can_use_command(command, sub):
             raise exceptions.PermissionsError(
-                "This command is not allowed for your permissions group:  %(group)s",
+                "Your permission group `%(group)s` can't use this command.",
                 fmt_args={"group": self.permissions.name},
             )
 
@@ -81,7 +83,7 @@ class SlashContext:
     def require_guild(self) -> discord.Guild:
         """Return the guild or raise CommandError if not in a server."""
         if not self.guild:
-            raise exceptions.CommandError("This command can only be used in a server.")
+            raise exceptions.CommandError("This command only works in a server.")
         return self.guild
 
     def get_player_in(self) -> Optional["MusicPlayer"]:
@@ -99,11 +101,11 @@ class SlashContext:
         """
         if not self.guild or not isinstance(self.author, discord.Member):
             raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
+                "You must be in a voice channel to use this command."
             )
         if not self.author.voice or not self.author.voice.channel:
             raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
+                "You must be in a voice channel to use this command."
             )
         return await self.bot.get_player(
             self.author.voice.channel,

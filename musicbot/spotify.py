@@ -116,7 +116,7 @@ class SpotifyTrack(SpotifyObject):
         super().__init__(track_data, origin_url)
         if not SpotifyObject.is_track_data(track_data):
             raise SpotifyError(
-                "Invalid track_data, must be of type `track` got `%(type)s`",
+                "Spotify sent a `%(type)s` instead of a song.",
                 fmt_args={"type": self.spotify_type},
             )
 
@@ -547,7 +547,7 @@ class Spotify:
         if "tracks" not in data and "items" in data:
             data["tracks"] = data.pop("items")
         if not data.get("tracks"):
-            raise SpotifyError("Spotify does not share the songs of this playlist.")
+            raise SpotifyError("Spotify doesn't share the songs of this playlist.")
         return data
 
     async def make_api_req(self, endpoint: str) -> Dict[str, Any]:
@@ -564,13 +564,13 @@ class Spotify:
             async with self.aiosession.get(url, headers=headers) as r:
                 if r.status != 200:
                     raise SpotifyError(
-                        "Response status is not OK: [%(status)s] %(reason)s",
+                        "Spotify refused the request: `%(status)s` %(reason)s",
                         fmt_args={"status": r.status, "reason": r.reason},
                     )
                 # log.everything("Spotify API GET:  %s\nData:  %s", url, await r.text() )
                 data = await r.json()  # type: Dict[str, Any]
                 if not isinstance(data, dict):
-                    raise SpotifyError("Response JSON did not decode to a dict!")
+                    raise SpotifyError("Spotify sent an answer that I can't read.")
 
                 return data
         except (
@@ -586,7 +586,7 @@ class Spotify:
             else:
                 error = str(e) or type(e).__name__
             raise SpotifyError(
-                "Could not make GET to URL:  %(url)s  Reason:  %(raw_error)s",
+                "I couldn't reach %(url)s\n%(raw_error)s",
                 fmt_args={"url": url, "raw_error": error},
             ) from e
 
@@ -601,13 +601,13 @@ class Spotify:
             async with self.aiosession.post(url, data=payload, headers=headers) as r:
                 if r.status != 200:
                     raise SpotifyError(
-                        "Response status is not OK: [%(status)s] %(reason)s",
+                        "Spotify refused the request: `%(status)s` %(reason)s",
                         fmt_args={"status": r.status, "reason": r.reason},
                     )
 
                 data = await r.json()  # type: Dict[str, Any]
                 if not isinstance(data, dict):
-                    raise SpotifyError("Response JSON did not decode to a dict!")
+                    raise SpotifyError("Spotify sent an answer that I can't read.")
 
                 return data
         except (
@@ -623,7 +623,7 @@ class Spotify:
             else:
                 error = str(e) or type(e).__name__
             raise SpotifyError(
-                "Could not make POST to URL:  %(url)s  Reason:  %(raw_error)s",
+                "I couldn't reach %(url)s\n%(raw_error)s",
                 fmt_args={"url": url, "raw_error": error},
             ) from e
 

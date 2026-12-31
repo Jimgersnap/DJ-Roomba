@@ -705,8 +705,7 @@ class PermissionGroup:
 
         # the extractor is not allowed.
         raise PermissionsError(
-            "You do not have permission to play the requested media.\n"
-            "The yt-dlp extractor `%(extractor)s` is not permitted in your group.",
+            "You are not allowed to play songs from `%(extractor)s`.",
             fmt_args={"extractor": extractor},
         )
 

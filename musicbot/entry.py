@@ -600,7 +600,7 @@ class URLPlaylistEntry(FilePlaylistEntry):
                 self.info = info
             else:
                 raise InvalidDataError(
-                    "Cannot download Spotify links, processing error with type: %(type)s",
+                    "I can't download a Spotify link of the type `%(type)s`.",
                     fmt_args={"type": info.ytdl_type},
                 )
 
@@ -661,7 +661,7 @@ class URLPlaylistEntry(FilePlaylistEntry):
         except YoutubeDLError as e:
             # as a base exception for any exceptions raised by yt_dlp.
             raise ExtractionError(
-                "Download failed due to a yt-dlp error: %(raw_error)s",
+                "The download failed.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
             ) from e
 
@@ -676,7 +676,7 @@ class URLPlaylistEntry(FilePlaylistEntry):
                 exc_info=self.playlist.bot.config.debug_mode,
             )
             raise MusicbotException(
-                "Download failed due to an unhandled exception: %(raw_error)s",
+                "The download failed.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
             ) from e
 

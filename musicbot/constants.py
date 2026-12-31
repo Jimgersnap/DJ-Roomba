@@ -37,8 +37,7 @@ except (subprocess.SubprocessError, OSError, ValueError) as e:
     VERSION = "version_unknown"  # pylint: disable=invalid-name
 
 # constant string exempt from i18n
-DEFAULT_FOOTER_TEXT: str = f"DJ Roomba ({VERSION})"
-DEFAULT_BOT_NAME: str = "DJ Roomba"
+DEFAULT_FOOTER_TEXT: str = f"DJ-Roomba ({VERSION})"
 DEFAULT_BOT_ICON: str = (
     "https://raw.githubusercontent.com/Jimgersnap/DJ-Roomba/dev/docs/images/icon.png"
 )

@@ -103,7 +103,7 @@ class OnMessageTest(BotTestCase):
         self.guild.get_member_named = {"Big Bob": self.user}.get
         await self.ran(f"{self.bot.config.command_prefix}perms Big Bob")
         send: Any = self.bot.safe_send_message
-        self.assertIn("for user2 in", send.await_args.args[1].description)
+        self.assertIn("permissions of **user2**", send.await_args.args[1].description)
 
     async def test_shuffleplay_shows_the_whole_search(self) -> None:
         bot: Any = self.bot
@@ -136,7 +136,7 @@ class OnMessageTest(BotTestCase):
         bot: Any = self.bot
         bot.get_player = AsyncMock()
         send = bot.safe_send_message
-        no_songs = "There are no songs queued"
+        no_songs = "Nothing is playing"
         self.owner.voice = None
         for songs in ([], ["A", "B"]):
             if songs:
@@ -146,7 +146,7 @@ class OnMessageTest(BotTestCase):
                 ("np", no_songs, "A"),
                 ("nowplaying", no_songs, "A"),
                 ("songprogress", no_songs, "A"),
-                ("autoplaylist show", "Current Playlist", "Current Playlist"),
+                ("autoplaylist show", "Current playlist", "Current playlist"),
             ):
                 send.reset_mock()
                 await self.ran(f"{bot.config.command_prefix}{command}")
@@ -211,7 +211,7 @@ class OnMessageTest(BotTestCase):
         blocklist.append_items(["222", "333", "name"])
         for text in ("222", "<@333>", "name"):
             response = await self.bot.cmd_blockuser(None, [], "Remove", [text])
-            self.assertIn("1 user(s)", response.description)
+            self.assertIn("**1** user.", response.description)
         self.assertEqual(UserBlocklist(file).items, set())
         for option in ("remove", "add"):
             with self.assertRaises(exceptions.CommandError):
@@ -389,12 +389,12 @@ class CheckUpdatesTest(BotTestCase):
                 ),
             ):
                 response: Any = await self.bot.cmd_checkupdates(None, AsyncMock())
-            self.assertEqual("up-to-date" in response.description, expected)
+            self.assertEqual("up to date" in response.description, expected)
         with patch("asyncio.create_subprocess_exec", AsyncMock(return_value=pip)):
             with patch("shutil.which", return_value=None):
                 response = await self.bot.cmd_checkupdates(None, AsyncMock())
-        self.assertIn("Could not check for all", response.description)
-        self.assertIn("No updates for dependencies", response.description)
+        self.assertIn("couldn't check for all", response.description)
+        self.assertIn("**Packages I need:**\nNo updates.", response.description)
 
 
 class LogTest(unittest.TestCase):
@@ -619,7 +619,7 @@ class SettingsTest(BotTestCase):
             ("InstaSkip", "False"),
         ):
             response = await self.bot.cmd_setperms(None, ["Default", option], "show")
-            self.assertIn(f"Current Value:  `{value}`", response.description)
+            self.assertIn(f"**Now:** `{value}`", response.description)
 
     async def test_options_that_need_a_restart(self) -> None:
         options = {o.option: o for o in self.bot.config.register.option_list}
@@ -628,7 +628,7 @@ class SettingsTest(BotTestCase):
             section = options[name].section
             for sub, args in (("set", ["4"]), ("reset", [])):
                 response = await self.bot.cmd_config(None, sub, [section, name, *args])
-                self.assertEqual("restart" in response.description, expected)
+                self.assertEqual("restart me" in response.description, expected)
 
     async def test_config_without_the_section(self) -> None:
         register = self.bot.config.register
@@ -643,11 +643,11 @@ class SettingsTest(BotTestCase):
             await self.bot.cmd_config(None, "set", text.split())
             self.assertEqual(getattr(self.bot.config, attribute), value)
         for text, error in (
-            ("Playbak DefaultSpeed 2", "not available"),
-            ("DefaultSped", "Could not resolve"),
-            ("Playback", "must provide a section"),
-            ("", "must provide a section"),
-            ("StatusMessage", "must provide a section, option, and value"),
+            ("Playbak DefaultSpeed 2", "There is no section"),
+            ("DefaultSped", "can't find this option"),
+            ("Playback", "Give a section"),
+            ("", "Give a section"),
+            ("StatusMessage", "Give a section, an option and a value"),
         ):
             with self.assertRaisesRegex(exceptions.CommandError, error):
                 await self.bot.cmd_config(None, "set", text.split())
@@ -660,11 +660,11 @@ class SettingsTest(BotTestCase):
             ("Playback", "UseOpusAudio", "yes"),
         ):
             response = await self.bot.cmd_config(None, "show", [section, option])
-            self.assertIn(f"Current Value:  `{value}`", response.description)
+            self.assertIn(f"**Now:** `{value}`", response.description)
         response = await self.bot.cmd_config(
             None, "help", ["ChatCommands", "BindToChannels"]
         )
-        self.assertIn("is set to: (empty)", response.description)
+        self.assertIn("Default: `(empty)`", response.description)
 
     async def test_help_shows_no_placeholders(self) -> None:
         for option in (
@@ -767,7 +767,7 @@ class SettingsTest(BotTestCase):
 
         self.assertIn('save "My Friends"`', await run("add", "“My Friends”"))
         shown = await run("set", '"My Friends" UserList 5 6')
-        self.assertIn('save "My Friends" UserList`', shown)
+        self.assertIn('save "My Friends"`', shown)
         self.assertEqual(groups["My Friends"].user_list, {5, 6})
         self.assertIn("5, 6", await run("show", '"My Friends" UserList'))
         await run("remove", '"My Friends"')
@@ -976,8 +976,6 @@ class SettingsTest(BotTestCase):
         ssd = self.bot.server_data[self.guild.id]
         for data, prefix in ((ssd, "??"), (None, self.bot.config.command_prefix)):
             ssd._command_prefix = "??"
-            hint: Any = await self.bot.cmd_repeat(data, self.make_player())
-            self.assertIn(f"`{prefix}play`", hint.description)
             with self.assertRaises(exceptions.CommandError) as caught:
                 await self.bot.cmd_repeat(data, self.make_player("A"), "x")
             self.assertIn(f"`{prefix}help repeat`", str(caught.exception))
@@ -1044,7 +1042,7 @@ class BlocklistTest(BotTestCase):
         with self.assertRaises(exceptions.CommandError):
             await run("remove", "espresso")
         self.assertEqual(blocklist.items, {"press"})
-        self.assertIn("removed", await run("remove", "press"))
+        self.assertIn("Removed", await run("remove", "press"))
         self.assertEqual(blocklist.items, set())
 
         blocklist._blocklist_file.unlink()
@@ -1058,7 +1056,7 @@ class BlocklistTest(BotTestCase):
         blocklist._blocklist_file.unlink()
         for option, name in (("add", "222"), ("remove", "111")):
             user = MagicMock(spec=discord.Member, id=int(name))
-            with self.assertRaisesRegex(exceptions.CommandError, "not be changed"):
+            with self.assertRaisesRegex(exceptions.CommandError, "couldn't change"):
                 await self.bot.cmd_blockuser(None, [user], option, [])
         self.assertEqual(blocklist.items, {"111"})
 
@@ -1243,8 +1241,8 @@ class SearchTest(BotTestCase):
 
     async def test_no_results(self) -> None:
         for self.bot.config.searchlist in (True, False):
-            answer = await self.search(0)
-            self.assertEqual(answer.description, "No videos found.")
+            with self.assertRaisesRegex(exceptions.CommandError, "No results found"):
+                await self.search(0)
 
 
 class LanguageTest(BotTestCase):
@@ -1723,7 +1721,7 @@ class CacheCommandTest(BotTestCase):
     async def test_info(self) -> None:
         for option in ("info", "update"):
             response = await self.bot.cmd_cache(None, option)
-            self.assertIn("2.930 KiB in 3 file(s)", response.description)
+            self.assertIn("**2.930 KiB**\nFiles: **3**", response.description)
 
     async def test_clear(self) -> None:
         config = self.bot.config
@@ -2370,7 +2368,7 @@ class AutoPlaylistTest(BotTestCase):
             self.bot.safe_send_message.assert_awaited_once()
             send_to, message = self.bot.safe_send_message.await_args.args
             self.assertIs(send_to, entry.author if use_dm else entry.channel)
-            self.assertIn("Skipping next song `A`", message.description)
+            self.assertIn("Skipped **A**", message.description)
 
     async def test_now_playing_mention(self) -> None:
         bot: Any = self.bot

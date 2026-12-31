@@ -96,25 +96,23 @@ class SearchView(discord.ui.View):
                 pass
             schedule_delete(self.bot, self.message)
 
-    @discord.ui.select(placeholder="Pick a result to add it to the queue...")
+    @discord.ui.select(placeholder="Pick a song to add to the queue")
     async def result_select(
         self, interaction: discord.Interaction, select: discord.ui.Select
     ) -> None:
         ctx = SlashContext(interaction, self.bot)
-        ssd = ctx.ssd
         if interaction.user.id != self.author.id:
             raise exceptions.CommandError(
-                "Only the person who searched can pick a result."
+                "Only the person who searched can pick a song."
             )
 
         await interaction.response.defer()
 
         entry = self.entries[int(select.values[0])]
-        title = entry.get("title", "Unknown")
         url = entry.get("url") or entry.get("webpage_url", "")
 
         ctx.unpause(self.player)
-        await self.bot._cmd_play(
+        response = await self.bot._cmd_play(
             None,
             self.player,
             self.channel,
@@ -126,14 +124,9 @@ class SearchView(discord.ui.View):
             head=False,
         )
 
-        result_embed = discord.Embed(
-            description=_D("Added **%(title)s** to the queue.", ssd) % {"title": title},
-            color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
-        )
-        self.bot.add_footer(result_embed)
-        message = await interaction.edit_original_response(
-            embed=result_embed, view=None
-        )
+        if response:
+            self.bot.add_footer(response)
+        message = await interaction.edit_original_response(embed=response, view=None)
         self.stop()
         schedule_delete(self.bot, message)
 
@@ -271,7 +264,7 @@ def register(bot: "MusicBot") -> None:
 
         if not isinstance(ctx.author, discord.Member):
             raise exceptions.CommandError(
-                "This command requires you to be in a voice channel."
+                "You must be in a voice channel to use this command."
             )
 
         await defer(interaction)
@@ -284,13 +277,13 @@ def register(bot: "MusicBot") -> None:
             and player.playlist.count_for_user(ctx.author) >= ctx.permissions.max_songs
         ):
             raise exceptions.PermissionsError(
-                "You have reached your playlist item limit (%(max)s)",
+                "You reached your limit of songs in the queue: **%(max)s**.",
                 fmt_args={"max": ctx.permissions.max_songs},
             )
 
         if player.karaoke_mode and not ctx.permissions.bypass_karaoke_mode:
             raise exceptions.PermissionsError(
-                "Karaoke mode is enabled, please try again when it's disabled."
+                "Karaoke mode is on. You can add songs when it's off."
             )
 
         bot._do_song_blocklist_check(query)
@@ -308,7 +301,7 @@ def register(bot: "MusicBot") -> None:
         except Exception as e:
             log.warning("Search failed: %s", e)
             raise exceptions.CommandError(
-                "Search failed. Please try again or use a direct URL with `/play`."
+                "The search failed. Try again, or use a link with `/play`."
             ) from e
 
         if not info:
@@ -319,7 +312,7 @@ def register(bot: "MusicBot") -> None:
             raise exceptions.CommandError("No results found.")
 
         embed = discord.Embed(
-            title=(_D("Search results for: %(query)s", ctx.ssd) % {"query": query})[
+            title=(_D("Search results for %(query)s", ctx.ssd) % {"query": query})[
                 :DISCORD_EMBED_TITLE_LIMIT
             ],
             color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),

@@ -58,6 +58,16 @@ def _D(  # pylint: disable=invalid-name
     return msg
 
 
+def _Dn(  # pylint: disable=invalid-name
+    one: str, many: str, number: int, ssd: Optional["GuildSpecificData"]
+) -> str:
+    """
+    Pick the text for `number`, translate it, and put `%(number)s` in.
+    Mark both texts with _Dd(), so they are collected for translation.
+    """
+    return _D(one if number == 1 else many, ssd).replace("%(number)s", str(number))
+
+
 def _Dd(msg: str) -> str:  # pylint: disable=invalid-name
     """
     Marks strings for translation as part of discord domain.
