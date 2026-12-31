@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-424-g1124a92\n"
+"Project-Id-Version: v2.1.0-427-g282a93e\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-11-11 16:38-0800\n"
 "PO-Revision-Date: 2024-11-12 00:39\n"
@@ -812,33 +812,8 @@ msgstr ""
 msgid "    Enable or disable cookies.txt file without deleting it."
 msgstr "    Activer ou désactiver le fichier cookies.txt sans le supprimer."
 
-#. Used by: _Dd
-#: musicbot/bot.py:8399
-msgid ""
-"Allows management of the cookies feature in yt-dlp.\n"
-"When updating cookies, you must upload a file named cookies.txt\n"
-"If cookies are disabled, uploading will enable the feature.\n"
-"Uploads will delete existing cookies, including disabled cookies file.\n"
-"\n"
-"WARNING:\n"
-"  Copying cookies can risk exposing your personal information or accounts,\n"
-"  and may result in account bans or theft if you are not careful.\n"
-"  It is not recommended due to these risks, and you should not use this\n"
-"  feature if you do not understand how to avoid the risks."
-msgstr ""
-"Permet de gérer la fonctionnalité des cookies dans yt-dlp.\n"
-"Lors de la mise à jour des cookies, vous devez télécharger un fichier nommé cookies.txt\n"
-"Si les cookies sont désactivés, le téléchargement activera la fonctionnalité.\n"
-"Les téléchargements supprimeront les cookies existants, y compris le fichier de cookies désactivé.\n"
-"\n"
-"AVERTISSEMENT :\n"
-"  La copie des cookies peut risquer d'exposer vos informations personnelles ou vos comptes,\n"
-"  et peut entraîner l'interdiction ou le vol de compte si vous ne faites pas attention.\n"
-"  Elle n'est pas recommandée en raison de ces risques, et vous ne devez pas utiliser cette\n"
-"  fonctionnalité si vous ne savez pas comment éviter les risques."
-
 #. Used by: _D
-#: musicbot/bot.py:8950
+#: musicbot/bot.py:8951
 #, python-format
 msgid ""
 "**Example usage:**\n"
@@ -1986,7 +1961,7 @@ msgstr ""
 
 #. Used by: CommandError
 #: musicbot/bot.py:755 musicbot/bot.py:3238 musicbot/bot.py:3968
-#: musicbot/bot.py:5456 musicbot/bot.py:8720 musicbot/slash/context.py:104
+#: musicbot/bot.py:5456 musicbot/bot.py:8721 musicbot/slash/context.py:104
 #: musicbot/slash/context.py:108 musicbot/slash/control.py:45
 #: musicbot/slash/playback_options.py:295
 msgid "You must be in a voice channel to use this command."
@@ -2430,19 +2405,19 @@ msgid "Opening **%(title)s**. It plays as soon as it's ready."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:9003
+#: musicbot/bot.py:9004
 #, python-format
 msgid "I left **%(channel)s** because nobody is listening."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:9006
+#: musicbot/bot.py:9007
 #, python-format
 msgid "I left **%(channel)s** because nothing is playing."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:9009
+#: musicbot/bot.py:9010
 msgid "To bring me back, join a voice channel and use `/summon` or `/play`."
 msgstr ""
 
@@ -2575,8 +2550,8 @@ msgstr ""
 #: musicbot/bot.py:4524 musicbot/bot.py:4589 musicbot/bot.py:5392
 #: musicbot/bot.py:5425 musicbot/bot.py:5568 musicbot/bot.py:5862
 #: musicbot/bot.py:6127 musicbot/bot.py:6738 musicbot/bot.py:6859
-#: musicbot/slash/queue.py:162 musicbot/slash/utility.py:112
-#: musicbot/slash/utility.py:160 musicbot/slash/utility.py:237
+#: musicbot/slash/queue.py:162 musicbot/slash/utility.py:129
+#: musicbot/slash/utility.py:177 musicbot/slash/utility.py:264
 msgid "Nothing is playing. Add a song with `/play`."
 msgstr ""
 
@@ -4280,17 +4255,17 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:8420
+#: musicbot/bot.py:8421
 msgid "Cookies are already on."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:8427
+#: musicbot/bot.py:8428
 msgid "There is no cookies file yet. Upload one first."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:8440
+#: musicbot/bot.py:8441
 #, python-format
 msgid ""
 "I couldn't turn on cookies.\n"
@@ -4298,12 +4273,12 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8443
+#: musicbot/bot.py:8444
 msgid "Cookies are on."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:8454
+#: musicbot/bot.py:8455
 #, python-format
 msgid ""
 "I couldn't rename the cookies file, so cookies are only off until the next restart.\n"
@@ -4311,17 +4286,17 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8459
+#: musicbot/bot.py:8460
 msgid "Cookies are off."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:8463
+#: musicbot/bot.py:8464
 msgid "Attach a cookies file to your message."
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:8473
+#: musicbot/bot.py:8474
 #, python-format
 msgid ""
 "This is not a cookies file in the Netscape format.\n"
@@ -4329,7 +4304,7 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:8480
+#: musicbot/bot.py:8481
 #, python-format
 msgid ""
 "I couldn't download the cookies file.\n"
@@ -4337,7 +4312,7 @@ msgid ""
 msgstr ""
 
 #. Used by: CommandError
-#: musicbot/bot.py:8485
+#: musicbot/bot.py:8486
 #, python-format
 msgid ""
 "I couldn't save the cookies file.\n"
@@ -4345,28 +4320,28 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8504
+#: musicbot/bot.py:8505
 msgid "Saved the cookies file. Cookies are on."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8624
+#: musicbot/bot.py:8625
 msgid "I don't take commands in private messages."
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/bot.py:8682 musicbot/slash/context.py:75
+#: musicbot/bot.py:8683 musicbot/slash/context.py:75
 #, python-format
 msgid "Your permission group `%(group)s` can't use this command."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8865 musicbot/slash/responses.py:118
+#: musicbot/bot.py:8866 musicbot/slash/responses.py:118
 msgid "Something went wrong. My log has the details."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8909
+#: musicbot/bot.py:8910
 #, python-format
 msgid ""
 "**Example with prefix:**\n"
@@ -4374,17 +4349,17 @@ msgid ""
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8913
+#: musicbot/bot.py:8914
 msgid "This command has no description.\n"
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:8916
+#: musicbot/bot.py:8917
 msgid "This command has no examples."
 msgstr ""
 
 #. Used by: _D
-#: musicbot/bot.py:9305
+#: musicbot/bot.py:9306
 #, python-format
 msgid "Left **%(guild)s**, because my owner is not in that server."
 msgstr ""
@@ -4583,6 +4558,45 @@ msgid ""
 "This option can cause delay between playing songs, as the whole track must be processed.\n"
 "The command equalize can turn it on or off for one server, without a restart."
 msgstr ""
+
+#. Used by: _Dd
+#: musicbot/bot.py:8399
+msgid ""
+"Allows management of the cookies feature in yt-dlp.\n"
+"When updating cookies, you must upload a file named cookies.txt\n"
+"The tool youtube_cookies.py makes this file for you.\n"
+"If cookies are disabled, uploading will enable the feature.\n"
+"Uploads will delete existing cookies, including disabled cookies file.\n"
+"\n"
+"WARNING:\n"
+"  Copying cookies can risk exposing your personal information or accounts,\n"
+"  and may result in account bans or theft if you are not careful.\n"
+"  It is not recommended due to these risks, and you should not use this\n"
+"  feature if you do not understand how to avoid the risks."
+msgstr ""
+
+#~ msgid ""
+#~ "Allows management of the cookies feature in yt-dlp.\n"
+#~ "When updating cookies, you must upload a file named cookies.txt\n"
+#~ "If cookies are disabled, uploading will enable the feature.\n"
+#~ "Uploads will delete existing cookies, including disabled cookies file.\n"
+#~ "\n"
+#~ "WARNING:\n"
+#~ "  Copying cookies can risk exposing your personal information or accounts,\n"
+#~ "  and may result in account bans or theft if you are not careful.\n"
+#~ "  It is not recommended due to these risks, and you should not use this\n"
+#~ "  feature if you do not understand how to avoid the risks."
+#~ msgstr ""
+#~ "Permet de gérer la fonctionnalité des cookies dans yt-dlp.\n"
+#~ "Lors de la mise à jour des cookies, vous devez télécharger un fichier nommé cookies.txt\n"
+#~ "Si les cookies sont désactivés, le téléchargement activera la fonctionnalité.\n"
+#~ "Les téléchargements supprimeront les cookies existants, y compris le fichier de cookies désactivé.\n"
+#~ "\n"
+#~ "AVERTISSEMENT :\n"
+#~ "  La copie des cookies peut risquer d'exposer vos informations personnelles ou vos comptes,\n"
+#~ "  et peut entraîner l'interdiction ou le vol de compte si vous ne faites pas attention.\n"
+#~ "  Elle n'est pas recommandée en raison de ces risques, et vous ne devez pas utiliser cette\n"
+#~ "  fonctionnalité si vous ne savez pas comment éviter les risques."
 
 #~ msgid ""
 #~ "Tries to use ffmpeg to get volume normalizing options for use in playback.\n"
