@@ -574,6 +574,27 @@ class JoinAndLeaveTest(BotTestCase):
         await asyncio.sleep(0.1)
         bot.disconnect_voice_client.assert_awaited_once()
 
+    async def test_player_timer_starts_when_the_bot_joins(self) -> None:
+        """The first song may fail, so the bot must not wait for it to end."""
+        bot: Any = self.bot
+        bot.config.leave_player_inactive_for = 0.05
+        bot.disconnect_voice_client = AsyncMock()
+        for state, is_starting, leaves in (
+            (MusicPlayerState.STOPPED, False, True),
+            (MusicPlayerState.STOPPED, True, False),
+            (MusicPlayerState.PLAYING, False, False),
+        ):
+            with self.subTest(state=state, is_starting=is_starting):
+                bot.disconnect_voice_client.reset_mock()
+                player = self.make_player()
+                bot._init_player(player, guild=self.guild)
+                await asyncio.sleep(0.01)
+                player.state = state
+                if is_starting:
+                    await player._play_lock.acquire()
+                await asyncio.sleep(0.1)
+                self.assertEqual(bot.disconnect_voice_client.await_count, leaves)
+
     async def test_user_pause_after_auto_pause(self) -> None:
         """Resume ends the auto pause, so a new pause belongs to the user."""
         self.bot.config.auto_pause = True

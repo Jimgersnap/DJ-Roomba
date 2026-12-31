@@ -1187,6 +1187,10 @@ class MusicBot(discord.Client):
         if guild:
             self.players[guild.id] = player
             self._restore_player(player, guild)
+            # maybe no song ever starts, so do not wait for the end of one.
+            self.create_task(
+                self.handle_player_inactivity(player), name="MB_HandleInactivePlayer"
+            )
 
         return player
 
@@ -3098,6 +3102,8 @@ class MusicBot(discord.Client):
             if (
                 current_player
                 and not current_player.is_playing
+                # if the song fails to start, that starts a new timer.
+                and not current_player.is_starting
                 and current_player.voice_client.is_connected()
                 and channel.id not in self.config.autojoin_channels
             ):
@@ -3294,11 +3300,6 @@ class MusicBot(discord.Client):
         new_player = await self.get_player(voice_channel, create=True)
         if saved_entries and not was_paused:
             new_player.play()
-        else:
-            self.create_task(
-                self.handle_player_inactivity(new_player),
-                name="MB_HandleInactivePlayer",
-            )
 
         text = _D("Reconnected to **%(channel)s**.", ssd_)
         text %= {"channel": voice_channel.name}
