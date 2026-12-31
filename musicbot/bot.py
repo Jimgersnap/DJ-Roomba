@@ -1280,9 +1280,13 @@ class MusicBot(discord.Client):
             await player.wait_until_started()
             await self._delete_expiring_message(msg)
 
-    async def on_player_play(self, player: MusicPlayer, entry: EntryTypes) -> None:
+    async def on_player_play(
+        self, player: MusicPlayer, entry: EntryTypes, restarted: bool = False
+    ) -> None:
         """
         Event called by MusicPlayer when playback of an entry is started.
+
+        :param: restarted:  The song only goes on, so users know about it already.
         """
         log.debug("Running on_player_play")
         ssd_ = self.server_data[player.voice_client.channel.guild.id]
@@ -1332,6 +1336,9 @@ class MusicBot(discord.Client):
                     % {"title": _D(entry.title, ssd_), "user": entry.author.name}
                 ),
             )
+            return
+
+        if restarted:
             return
 
         if self.config.dm_nowplaying and entry.author:
@@ -1492,7 +1499,8 @@ class MusicBot(discord.Client):
         """
         log.debug("Running on_player_stop")
         self.create_task(self.update_now_playing_status(), name="MB_UpdateStatus")
-        if self.config.delete_nowplaying:
+        # seek and others only restart the song, so its message and buttons stay.
+        if self.config.delete_nowplaying and not player.is_restarting:
             await self._delete_np_message(player.voice_client.guild)
         self.create_task(
             self.handle_player_inactivity(player), name="MB_HandleInactivePlayer"
@@ -4419,6 +4427,9 @@ class MusicBot(discord.Client):
         """
         Allows for playback seeking functionality in non-streamed entries.
         """
+        if player:
+            await player.wait_until_restarted()
+
         # TODO: perhaps a means of listing chapters and seeking to them. like `seek ch1` & `seek list`
         if not player or not player.current_entry:
             raise exceptions.CommandError(
@@ -6028,6 +6039,7 @@ class MusicBot(discord.Client):
             player.volume = int_volume / 100.0
 
             if self.config.use_opus_audio and int_volume != old_volume:
+                await player.wait_until_restarted()
                 player.restart_song()
 
             return Response(
@@ -6058,6 +6070,7 @@ class MusicBot(discord.Client):
         """
         Check for playing entry and apply a speed to ffmpeg for playback.
         """
+        await player.wait_until_restarted()
         if self.config.use_opus_probe:
             raise exceptions.CommandError(
                 "This can't be changed while the option `UseOpusProbe` is on.",

@@ -926,6 +926,51 @@ class RepeatTest(BotTestCase):
             self.assertEqual(entry.start_time, start, text)
             self.start_playing(player, entry)
 
+    async def test_fast_seeks_add_up(self) -> None:
+        player = self.make_running_player("A", "B")
+        await asyncio.gather(
+            *(
+                self.bot.cmd_seek(None, self.guild, player, [], text)
+                for text in ("+15", "+15", "-10", "+15")
+            )
+        )
+        await player.wait_until_restarted()
+        current: Any = player.current_entry
+        self.assertEqual(current.title, "A")
+        self.assertEqual(current.start_time, 5 + 15 + 15 - 10 + 15)
+        self.assertEqual(self.queue_of(player), ["B"])
+
+    async def test_restart_gives_up_waiting(self) -> None:
+        player = self.make_player("A")  # nothing starts its songs.
+        player.restart_song()
+        with patch("musicbot.player.RESTART_TIMEOUT", 0.01):
+            await player.wait_until_restarted()
+        self.assertTrue(player.is_restarting)
+        player.kill()
+        self.assertFalse(player.is_restarting)
+
+    async def test_seek_keeps_the_now_playing_message(self) -> None:
+        for dm in (False, True):
+            self.bot.config.dm_nowplaying = dm
+            player = self.make_running_player("A", "B")
+            data = self.bot.server_data[self.guild.id]
+            message = data.last_np_msg = AsyncMock(spec=discord.Message)
+            send: Any = self.bot.safe_send_message
+            send.reset_mock()
+            with patch.object(self.bot, "safe_delete_message") as delete:
+                await self.bot.cmd_seek(None, self.guild, player, [], "+15")
+                await player.wait_until_restarted()
+                await asyncio.sleep(0.01)
+                delete.assert_not_called()
+                send.assert_not_called()
+                self.assertIs(data.last_np_msg, message)
+                # the next song gets its own message.
+                player.skip()
+                await asyncio.sleep(0.05)
+                delete.assert_any_call(message)
+                send.assert_awaited_once()
+            self.assertEqual(self.queue_of(player), [])
+
     async def test_broken_song_is_not_repeated(self) -> None:
         for mode in ("repeatsong", "loopqueue"):
             for sound in (b"", b"sound"):

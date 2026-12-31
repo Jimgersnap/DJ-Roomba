@@ -30,6 +30,8 @@ FFmpegSources = Union[PCMVolumeTransformer[FFmpegPCMAudio], FFmpegOpusAudio]
 
 log = logging.getLogger(__name__)
 
+RESTART_TIMEOUT: float = 5.0  # seconds
+
 
 class MusicPlayerState(Enum):
     STOPPED = 0  # When the player isn't playing anything
@@ -136,6 +138,10 @@ class MusicPlayer(EventEmitter, Serializable):
         # True if the settings of a paused song were changed.
         self._restart_on_resume: bool = False
         self._play_lock = asyncio.Lock()
+        # Not set while restart_song() stops the song and starts it again.
+        self._restarted = asyncio.Event()
+        self._restarted.set()
+        self._restarted_entry: Optional[EntryTypes] = None
         self._current_player: Optional[VoiceClient] = None
         self._current_entry: Optional[EntryTypes] = None
         self._entry_up_next: Optional[EntryTypes] = None
@@ -196,7 +202,7 @@ class MusicPlayer(EventEmitter, Serializable):
         A paused song stays paused, and does this in resume().
         """
         entry = self._current_entry
-        if entry is None:
+        if entry is None or self.is_restarting:
             return
         if self.is_paused and self._source:
             if start_time is not None:
@@ -208,7 +214,27 @@ class MusicPlayer(EventEmitter, Serializable):
         self.playlist.insert_entry_at_index(0, entry)
         # it has not ended, so it does not belong in the history yet.
         self.bot.server_data[self.voice_client.guild.id].current_playing_url = ""
+        self._restarted.clear()
+        self._restarted_entry = entry
         self.skip()
+
+    @property
+    def is_restarting(self) -> bool:
+        """True while a song stops only to go on at another time or volume."""
+        return not self._restarted.is_set()
+
+    async def wait_until_restarted(self) -> None:
+        """
+        Wait until a restarted song plays again, so the next change can use its time.
+        Without a voice connection that can take long, so this gives up after a while.
+        """
+        end = self.loop.time() + RESTART_TIMEOUT
+        # someone else who waited may have restarted it again.
+        while self.is_restarting and self.loop.time() < end:
+            try:
+                await asyncio.wait_for(self._restarted.wait(), end - self.loop.time())
+            except asyncio.TimeoutError:
+                pass
 
     def stop(self) -> None:
         """
@@ -304,6 +330,7 @@ class MusicPlayer(EventEmitter, Serializable):
             "MusicPlayer.kill() is called:  %s", repr(self)
         )
         self.state = MusicPlayerState.DEAD
+        self._restarted.set()
         self.playlist.clear()
         self._events.clear()
         self._kill_current_player()
@@ -455,6 +482,7 @@ class MusicPlayer(EventEmitter, Serializable):
 
                 # If nothing left to play, transition to the stopped state.
                 if not entry:
+                    self._restarted.set()
                     self.stop()
                     return
 
@@ -462,6 +490,7 @@ class MusicPlayer(EventEmitter, Serializable):
                     await self._start(entry)
                 except Exception as e:  # pylint: disable=broad-exception-caught
                     log.warning("Failed to start playback.", exc_info=e)
+                    self._restarted.set()
                     self._source = None
                     if not self.voice_client.is_connected():
                         # the song is fine, so keep it until we are connected.
@@ -474,7 +503,11 @@ class MusicPlayer(EventEmitter, Serializable):
                     self.emit("error", player=self, entry=entry, ex=e)
                     return
 
-                self.emit("play", player=self, entry=entry)
+                # another song may have taken its place in the queue.
+                restarted = entry is self._restarted_entry
+                self._restarted_entry = None
+                self._restarted.set()
+                self.emit("play", player=self, entry=entry, restarted=restarted)
 
     async def _start(self, entry: EntryTypes) -> None:
         """Create the FFmpeg process for `entry` and start to play it."""

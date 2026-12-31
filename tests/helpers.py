@@ -60,7 +60,11 @@ from musicbot.permissions import (  # noqa: E402, F401
     Permissions,
     PermissionsDefaults,
 )
-from musicbot.player import MusicPlayer, MusicPlayerState  # noqa: E402
+from musicbot.player import (  # noqa: E402
+    MusicPlayer,
+    MusicPlayerState,
+    SourcePlaybackCounter,
+)
 from musicbot.playlist import Playlist  # noqa: E402
 from musicbot.spotify import Spotify, SpotifyPlaylist  # noqa: E402, F401
 from musicbot.utils import write_file  # noqa: E402, F401
@@ -222,6 +226,19 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         player._current_player = player.voice_client
         player.voice_client.after = player._playback_finished
         player.state = MusicPlayerState.PLAYING
+        player._restarted.set()
+
+    def make_running_player(self, *titles: str) -> MusicPlayer:
+        """Like make_player(), but songs from the queue start to play by themselves."""
+
+        async def start(entry: Any) -> None:
+            await asyncio.sleep(0.01)
+            self.start_playing(player, entry)
+            player._source = SourcePlaybackCounter(MagicMock(), entry.start_time)
+
+        player = self.make_player(*titles)
+        player._start = start  # type: ignore[method-assign]
+        return self.bot._init_player(player)
 
     @staticmethod
     def queue_of(player: MusicPlayer) -> List[str]:
