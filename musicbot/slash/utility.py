@@ -38,7 +38,8 @@ VOLUME_STEP: int = 5  # percent
 
 class NowPlayingView(discord.ui.View):
     """
-    Attaches buttons to the now-playing embed:  ⏪ ⏸/▶ ⏩ ⏭ and 🔁 🔉 🔊
+    Attaches one row of buttons to the now-playing embed:  ⏪ ⏸/▶ ⏩ ⏭ ⋯
+    Discord allows only 5 in a row, so ⋯ switches to the others:  🔁 🔉 🔊 ⋯
     Each button follows the same rules as the command it stands for.
     They have no text, because longer rows do not fit on a phone.
     """
@@ -48,6 +49,8 @@ class NowPlayingView(discord.ui.View):
         self.bot = bot
         self._player = player
         self.message: Optional[discord.Message] = None
+        self._shows_more = False
+        self._show_row()
         self._refresh_buttons()
 
     @property
@@ -74,6 +77,20 @@ class NowPlayingView(discord.ui.View):
                 except discord.HTTPException:
                     pass  # most likely it was deleted.
         return ssd.last_np_view
+
+    def _show_row(self) -> None:
+        """Show the main buttons or the others, always in one row."""
+        row = [
+            self.seek_back_btn,
+            self.pause_resume_btn,
+            self.seek_forward_btn,
+            self.skip_btn,
+        ]
+        if self._shows_more:
+            row = [self.repeat_btn, self.volume_down_btn, self.volume_up_btn]
+        self.clear_items()
+        for button in (*row, self.more_btn):
+            self.add_item(button)
 
     def _refresh_buttons(self) -> None:
         """Make the buttons show the settings of the player."""
@@ -139,13 +156,13 @@ class NowPlayingView(discord.ui.View):
             new_volume=str(min(max(volume, 1), 100)),
         )
 
-    @discord.ui.button(emoji="⏪", row=0)
+    @discord.ui.button(emoji="⏪")
     async def seek_back_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         await self._seek(interaction, -SEEK_STEP)
 
-    @discord.ui.button(emoji="⏸️", row=0)
+    @discord.ui.button(emoji="⏸️")
     async def pause_resume_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
@@ -162,13 +179,13 @@ class NowPlayingView(discord.ui.View):
         self._refresh_buttons()
         await interaction.response.edit_message(view=self)
 
-    @discord.ui.button(emoji="⏩", row=0)
+    @discord.ui.button(emoji="⏩")
     async def seek_forward_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         await self._seek(interaction, SEEK_STEP)
 
-    @discord.ui.button(emoji="⏭️", row=0)
+    @discord.ui.button(emoji="⏭️")
     async def skip_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
@@ -183,7 +200,7 @@ class NowPlayingView(discord.ui.View):
         )
         await invoke_response(interaction, response)
 
-    @discord.ui.button(emoji="🔁", row=1)
+    @discord.ui.button(emoji="🔁")
     async def repeat_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
@@ -193,17 +210,27 @@ class NowPlayingView(discord.ui.View):
         self._refresh_buttons()
         await interaction.response.edit_message(view=self)
 
-    @discord.ui.button(emoji="🔉", row=1)
+    @discord.ui.button(emoji="🔉")
     async def volume_down_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         await self._change_volume(interaction, -VOLUME_STEP)
 
-    @discord.ui.button(emoji="🔊", row=1)
+    @discord.ui.button(emoji="🔊")
     async def volume_up_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         await self._change_volume(interaction, VOLUME_STEP)
+
+    @discord.ui.button(label="⋯")
+    async def more_btn(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        await self._check(interaction, "nowplaying")
+        self._shows_more = not self._shows_more
+        self._show_row()
+        self._refresh_buttons()
+        await interaction.response.edit_message(view=self)
 
 
 # ------------------------------------------------------------------ #

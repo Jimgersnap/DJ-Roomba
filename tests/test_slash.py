@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 from discord import AppCommandOptionType as OptionType, app_commands
+from discord.ui.view import ViewStore
 
 from musicbot import exceptions
 from musicbot.constructs import Response
@@ -679,6 +680,14 @@ class ViewTest(BotTestCase):
         self.assertEqual(view.volume_up_btn.label, "40%")
 
 
+def all_buttons(view: NowPlayingView) -> List[Any]:
+    """The buttons of both rows. Only one row is visible at a time."""
+    buttons = list(view.children)
+    view._shows_more = not view._shows_more
+    view._show_row()
+    return buttons + [b for b in view.children if b not in buttons]
+
+
 class ButtonTest(BotTestCase):
     async def press(self, view: Any, button: Any, user: Any) -> Any:
         inter = make_interaction(self.bot, user, self.guild, {})
@@ -742,12 +751,34 @@ class ButtonTest(BotTestCase):
             await player.wait_until_restarted()
         self.assertEqual(player.current_entry.title, "A")
 
-    async def test_button_rows_fit_on_a_phone(self) -> None:
+    async def test_buttons_are_always_in_one_row(self) -> None:
+        player = self.make_player("A")
+        view = NowPlayingView(self.bot, player)
+        store = ViewStore(MagicMock())
+        volume = f"{round(player.volume * 100)}%"
+        main, more = ["⏪", "⏸️", "⏩", "⏭️", "⋯"], ["🔁", "🔉", f"🔊 {volume}", "⋯"]
+        for expected in (main, more, main):
+            store.add_view(view, 1)
+            rows = [row["components"] for row in view.to_components()]
+            self.assertEqual(len(rows), 1)
+            shown = [
+                " ".join(filter(None, (b.get("emoji", {}).get("name"), b.get("label"))))
+                for b in rows[0]
+            ]
+            self.assertEqual(shown, expected)
+            # only the visible buttons are kept, and none after the song.
+            self.assertEqual(len(store._views[1]), len(expected))
+            await self.press(view, view.more_btn, self.user)
+        store.add_view(view, 1)
+        view.stop()
+        self.assertEqual(store._views, {})
+
+    async def test_only_listeners_can_switch_the_buttons(self) -> None:
         view = NowPlayingView(self.bot, self.make_player("A"))
-        rows = [row["components"] for row in view.to_components()]
-        self.assertEqual([len(row) for row in rows], [4, 3])
-        texts = [button.get("label") for row in rows for button in row]
-        self.assertEqual([t for t in texts if t], [view.volume_up_btn.label])
+        not_in_voice = make_member(3)
+        not_in_voice.voice = None
+        await self.press(view, view.more_btn, not_in_voice)
+        self.assertIn(view.skip_btn, view.children)
 
     async def test_repeat_button_replaces_queue_repeat(self) -> None:
         player = self.make_player("A", "B")
@@ -780,7 +811,7 @@ class ButtonTest(BotTestCase):
         view = NowPlayingView(self.bot, self.make_player("A"))
         self.bot.players.clear()
         with patch.object(self.bot, "get_player", AsyncMock()) as get_player:
-            for button in view.children:
+            for button in all_buttons(view):
                 inter = await self.press(view, button, self.owner)
                 self.assertEqual(
                     inter.sent, ["Nothing is playing. Add a song with `/play`."]
@@ -793,7 +824,7 @@ class ButtonTest(BotTestCase):
         group = self.bot.permissions.for_user(self.user)
         group.command_blacklist = {"pause", "repeat", "seek", "skip", "volume"}
         volume, song = player.volume, player.current_entry
-        for button in view.children:
+        for button in all_buttons(view):
             await self.press(view, button, self.user)
         self.assertEqual((player.volume, player.current_entry), (volume, song))
         self.assertTrue(player.is_playing)
