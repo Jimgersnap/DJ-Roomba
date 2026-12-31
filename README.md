@@ -16,7 +16,7 @@ DJ Roomba is a Discord music bot that you run yourself. It is written in [Python
 - **You decide who may do what:** permission groups for roles and users.
 
 <p align="center">
-  <img src="docs/images/now-playing.png" alt="The answers to /play and /nowplaying, with buttons for pause, skip and repeat" width="49%">
+  <img src="docs/images/now-playing.png" alt="The answers to /play and /nowplaying, with buttons to seek, pause, skip, repeat, and change the volume" width="49%">
   <img src="docs/images/queue-search.png" alt="The answers to /queue and /search, with page buttons and a menu of results" width="49%">
 </p>
 <p align="center"><sub>Illustration based on the bot's real messages, with made-up songs and users. It is not a screenshot.</sub></p>
