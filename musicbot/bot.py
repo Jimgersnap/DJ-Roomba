@@ -1210,7 +1210,7 @@ class MusicBot(discord.Client):
             time_str += format_song_duration(entry.duration_td) if known else "~"
         size = 30
         bar = "".join("■" if played >= i / size else "□" for i in range(size))
-        return f"`({time_str})`\n{bar}"
+        return f"`{time_str}`\n{bar}"
 
     def make_np_message(
         self,
@@ -1230,14 +1230,14 @@ class MusicBot(discord.Client):
         else:
             log.warning("No thumbnail set for entry with URL: %s", entry.url)
 
-        added_by = _D("[autoplaylist]", ssd_)
+        added_by = _D("the autoplaylist", ssd_)
         if entry.author:
             added_by = entry.author.name
-        content.add_field(
-            name=_D("Added By:", ssd_),
-            value=_D("`%(user)s`", ssd_) % {"user": added_by},
-            inline=False,
-        )
+        content.add_field(name=_D("Added by:", ssd_), value=f"**{added_by}**")
+
+        if entry.duration is not None and not show_progress:
+            length = format_song_duration(entry.duration_td)
+            content.add_field(name=_D("Length:", ssd_), value=f"`{length}`")
 
         if show_progress:
             content.add_field(
@@ -1342,19 +1342,22 @@ class MusicBot(discord.Client):
             return
 
         if self.config.dm_nowplaying and entry.author:
+            title = f"**{_D(entry.title, ssd_)}**"
+            if entry.duration is not None:
+                title += f" `{format_song_duration(entry.duration_td)}`"
             if self.config.now_playing_mentions:
                 newmsg = _D(
-                    "%(mention)s - your song `%(title)s` is now playing in %(channel)s!",
+                    "%(mention)s, your song %(title)s is now playing in **%(channel)s**.",
                     ssd_,
                 )
             else:
                 newmsg = _D(
-                    "Now playing in %(channel)s: `%(title)s` added by %(author)s!",
+                    "Now playing in **%(channel)s**: %(title)s added by **%(author)s**.",
                     ssd_,
                 )
             newmsg %= {
                 "mention": entry.author.mention,
-                "title": _D(entry.title, ssd_),
+                "title": title,
                 "channel": player.voice_client.channel.name,
                 "author": entry.author.name,
             }
@@ -6800,16 +6803,16 @@ class MusicBot(discord.Client):
             song_total = (
                 format_song_duration(player.current_entry.duration_td)
                 if player.current_entry.duration is not None
-                else _D("(unknown duration)", ssd_)
+                else "~"
             )
-            added_by = _D("[autoplaylist]", ssd_)
+            added_by = _D("the autoplaylist", ssd_)
             cur_entry_channel = player.current_entry.channel
             cur_entry_author = player.current_entry.author
             if cur_entry_channel and cur_entry_author:
                 added_by = cur_entry_author.name
 
             current_progress = _D(
-                "Currently playing: **%(title)s** added by **%(user)s**. `(%(progress)s / %(total)s)`\n\n",
+                "Now playing: **%(title)s** `%(progress)s / %(total)s` added by **%(user)s**\n\n",
                 ssd_,
             ) % {
                 "title": _D(player.current_entry.title, ssd_),
@@ -6835,7 +6838,7 @@ class MusicBot(discord.Client):
                 log.debug("Skipped the current playlist entry.")
                 continue
 
-            added_by = _D("[autoplaylist]", ssd_)
+            added_by = _D("the autoplaylist", ssd_)
             if item.channel and item.author:
                 added_by = item.author.name
 

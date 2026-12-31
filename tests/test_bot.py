@@ -1135,17 +1135,43 @@ class NowPlayingTest(BotTestCase):
         auto = make_entry("B")
         for entry, progress, added_by in (
             (player.current_entry, True, "user2"),
-            (auto, False, "[autoplaylist]"),
+            (auto, False, "the autoplaylist"),
         ):
             message = self.bot.make_np_message(None, player, entry, progress)
             fields = {str(field.name): str(field.value) for field in message.fields}
             self.assertEqual(message.title, entry.title)
-            self.assertEqual(fields["Added By:"], f"`{added_by}`")
+            self.assertEqual(fields["Added by:"], f"**{added_by}**")
+            # the progress shows the length too.
+            self.assertEqual(fields.get("Length:"), None if progress else "`01:40`")
             self.assertEqual(fields["URL:"], entry.url)
             self.assertEqual("Progress:" in fields, progress)
             if progress:
                 bar = "■" * 2 + "□" * 28
-                self.assertEqual(fields["Progress:"], f"`(00:05 / 01:40)`\n{bar}")
+                self.assertEqual(fields["Progress:"], f"`00:05 / 01:40`\n{bar}")
+        # the length of a stream or a file is not always known.
+        auto.info["duration"] = None
+        for field in self.bot.make_np_message(None, player, auto).fields:
+            self.assertNotEqual(field.name, "Length:")
+
+    async def test_message_in_a_dm(self) -> None:
+        player = self.make_player("A")
+        entry: Any = player.current_entry
+        player.voice_client.channel.name = "Lounge"
+        self.bot.config.dm_nowplaying = True
+        send: Any = self.bot.safe_send_message
+        for mentions, length, text in (
+            (
+                False,
+                100,
+                "Now playing in **Lounge**: **A** `01:40` added by **user2**.",
+            ),
+            (True, None, "@2, your song **A** is now playing in **Lounge**."),
+        ):
+            self.bot.config.now_playing_mentions = mentions
+            entry.info["duration"] = length
+            entry.author.mention = "@2"
+            await self.bot.on_player_play(player, entry)
+            self.assertEqual(send.await_args.args[1].description, text)
 
     async def test_long_title_is_cut(self) -> None:
         player = self.make_player("A" * 300)
@@ -1153,7 +1179,7 @@ class NowPlayingTest(BotTestCase):
         self.assertEqual(message.title, "A" * 256)
         message = await self.bot.cmd_songprogress(None, player)
         self.assertEqual(message.title, "A" * 256)
-        self.assertTrue(message.description.startswith("`(00:05 / 01:40)`\n■■□"))
+        self.assertTrue(message.description.startswith("`00:05 / 01:40`\n■■□"))
 
 
 class SearchTest(BotTestCase):
