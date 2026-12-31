@@ -26,6 +26,10 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
+# What one press of a button changes.
+SEEK_STEP: int = 15  # seconds
+VOLUME_STEP: int = 5  # percent
+
 
 # ------------------------------------------------------------------ #
 #  Now Playing view with control buttons                               #
@@ -34,8 +38,9 @@ log = logging.getLogger(__name__)
 
 class NowPlayingView(discord.ui.View):
     """
-    Attaches ⏸/▶ · ⏭ · 🔁 buttons to the now-playing embed.
+    Attaches buttons to the now-playing embed:  ⏪ ⏸/▶ ⏩ ⏭ and 🔁 🔉 🔊
     Each button follows the same rules as the command it stands for.
+    They have no text, because longer rows do not fit on a phone.
     """
 
     def __init__(self, bot: "MusicBot", player: "MusicPlayer") -> None:
@@ -43,8 +48,7 @@ class NowPlayingView(discord.ui.View):
         self.bot = bot
         self._player = player
         self.message: Optional[discord.Message] = None
-        self._refresh_pause_label()
-        self._refresh_repeat_label()
+        self._refresh_buttons()
 
     @property
     def player(self) -> "MusicPlayer":
@@ -71,21 +75,23 @@ class NowPlayingView(discord.ui.View):
                     pass  # most likely it was deleted.
         return ssd.last_np_view
 
-    def _refresh_pause_label(self) -> None:
-        if self.player.is_paused:
-            self.pause_resume_btn.label = "▶ Resume"
-            self.pause_resume_btn.style = discord.ButtonStyle.green
-        else:
-            self.pause_resume_btn.label = "⏸ Pause"
-            self.pause_resume_btn.style = discord.ButtonStyle.secondary
+    def _refresh_buttons(self) -> None:
+        """Make the buttons show the settings of the player."""
+        styles = discord.ButtonStyle
+        paused, repeats = self.player.is_paused, self.player.repeatsong
+        self.pause_resume_btn.emoji = "▶️" if paused else "⏸️"
+        self.pause_resume_btn.style = styles.green if paused else styles.secondary
+        self.repeat_btn.style = styles.blurple if repeats else styles.secondary
+        self.volume_up_btn.label = f"{round(self.player.volume * 100)}%"
 
-    def _refresh_repeat_label(self) -> None:
-        if self.player.repeatsong:
-            self.repeat_btn.label = "🔁 Song (on)"
-            self.repeat_btn.style = discord.ButtonStyle.blurple
-        else:
-            self.repeat_btn.label = "🔁 Repeat"
-            self.repeat_btn.style = discord.ButtonStyle.secondary
+    async def update_message(self) -> None:
+        """Show settings that were changed with a command."""
+        self._refresh_buttons()
+        if self.message:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass  # most likely it was deleted.
 
     async def on_error(
         self,
@@ -109,7 +115,37 @@ class NowPlayingView(discord.ui.View):
         await ctx.get_player()
         return ctx
 
-    @discord.ui.button(label="⏸ Pause", style=discord.ButtonStyle.secondary)
+    async def _seek(self, interaction: discord.Interaction, step: int) -> None:
+        """Go `step` seconds forward or back, but not before the start."""
+        ctx = await self._check(interaction, "seek")
+        await interaction.response.defer()
+        await self.player.wait_until_restarted()
+        await self.bot.cmd_seek(
+            ssd_=ctx.ssd,
+            guild=ctx.require_guild(),
+            player=self.player,
+            leftover_args=[],
+            seek_time=f"{step:+}" if self.player.progress + step > 0 else "0",
+        )
+
+    async def _change_volume(self, interaction: discord.Interaction, step: int) -> None:
+        """Change the volume by `step` percent, but keep it from 1 to 100."""
+        ctx = await self._check(interaction, "volume")
+        await interaction.response.defer()
+        volume = round(self.player.volume * 100) + step
+        await self.bot.cmd_volume(
+            ssd_=ctx.ssd,
+            player=self.player,
+            new_volume=str(min(max(volume, 1), 100)),
+        )
+
+    @discord.ui.button(emoji="⏪", row=0)
+    async def seek_back_btn(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        await self._seek(interaction, -SEEK_STEP)
+
+    @discord.ui.button(emoji="⏸️", row=0)
     async def pause_resume_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
@@ -123,10 +159,16 @@ class NowPlayingView(discord.ui.View):
             raise exceptions.CommandError(
                 "Nothing is playing. Add a song with `/play`."
             )
-        self._refresh_pause_label()
+        self._refresh_buttons()
         await interaction.response.edit_message(view=self)
 
-    @discord.ui.button(label="⏭ Skip", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(emoji="⏩", row=0)
+    async def seek_forward_btn(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        await self._seek(interaction, SEEK_STEP)
+
+    @discord.ui.button(emoji="⏭️", row=0)
     async def skip_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
@@ -141,15 +183,27 @@ class NowPlayingView(discord.ui.View):
         )
         await invoke_response(interaction, response)
 
-    @discord.ui.button(label="🔁 Repeat", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(emoji="🔁", row=1)
     async def repeat_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         await self._check(interaction, "repeat")
         self.player.repeatsong = not self.player.repeatsong
         self.player.loopqueue = False
-        self._refresh_repeat_label()
+        self._refresh_buttons()
         await interaction.response.edit_message(view=self)
+
+    @discord.ui.button(emoji="🔉", row=1)
+    async def volume_down_btn(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        await self._change_volume(interaction, -VOLUME_STEP)
+
+    @discord.ui.button(emoji="🔊", row=1)
+    async def volume_up_btn(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        await self._change_volume(interaction, VOLUME_STEP)
 
 
 # ------------------------------------------------------------------ #

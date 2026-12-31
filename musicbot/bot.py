@@ -6042,6 +6042,12 @@ class MusicBot(discord.Client):
                 await player.wait_until_restarted()
                 player.restart_song()
 
+            # the buttons of the now playing message show the volume.
+            if ssd_ and ssd_.last_np_view:
+                self.create_task(
+                    ssd_.last_np_view.update_message(), name="MB_UpdateButtons"
+                )
+
             return Response(
                 _D("Updated volume from **%(old)d%%** to **%(new)d%%**.", ssd_)
                 % {"old": old_volume, "new": int_volume},

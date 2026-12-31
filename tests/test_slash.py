@@ -665,8 +665,18 @@ class ViewTest(BotTestCase):
     async def test_repeat_button_shows_the_state(self) -> None:
         player = self.make_player("A")
         for player.repeatsong in (True, False):
-            label = str(NowPlayingView(self.bot, player).repeat_btn.label)
-            self.assertEqual("(on)" in label, player.repeatsong)
+            style = NowPlayingView(self.bot, player).repeat_btn.style
+            self.assertEqual(style is discord.ButtonStyle.blurple, player.repeatsong)
+
+    async def test_volume_command_changes_the_buttons(self) -> None:
+        player = self.make_player("A")
+        view = await NowPlayingView.replace_last(self.bot, player)
+        view.message = AsyncMock(spec=discord.Message)
+        data = self.bot.server_data[self.guild.id]
+        await self.bot.cmd_volume(data, player, "40")
+        await asyncio.sleep(0)
+        view.message.edit.assert_awaited_once_with(view=view)
+        self.assertEqual(view.volume_up_btn.label, "40%")
 
 
 class ButtonTest(BotTestCase):
@@ -684,6 +694,60 @@ class ButtonTest(BotTestCase):
         self.assertEqual(player.current_entry.title, "A")
         await self.press(view, view.skip_btn, self.owner)
         self.assertIsNone(player.current_entry)
+
+    async def test_seek_buttons(self) -> None:
+        player = self.make_running_player("A", "B")  # it played 5 of 100 seconds.
+        view = NowPlayingView(self.bot, player)
+        back, forward = view.seek_back_btn, view.seek_forward_btn
+        await asyncio.gather(*(self.press(view, forward, self.user) for _ in range(3)))
+        await player.wait_until_restarted()
+        self.assertEqual(player.progress, 50)
+        for button, start in ((back, 35), (back, 20), (back, 5), (back, 0)):
+            inter = await self.press(view, button, self.user)
+            self.assertEqual(inter.sent, [])
+            await player.wait_until_restarted()
+            self.assertEqual(player.progress, start)
+        # there are no 15 seconds left.
+        await self.bot.cmd_seek(None, self.guild, player, [], "90")
+        inter = await self.press(view, forward, self.user)
+        self.assertEqual(
+            inter.sent, ["I can't go to `+15`. The song is at `01:30 / 01:40`."]
+        )
+        self.assertEqual(player.current_entry.title, "A")
+
+    async def test_seek_buttons_while_paused(self) -> None:
+        player = self.make_running_player("A")
+        await self.bot.cmd_seek(None, self.guild, player, [], "20")
+        await player.wait_until_restarted()
+        player.pause()
+        view = NowPlayingView(self.bot, player)
+        for _ in range(2):
+            await self.press(view, view.seek_forward_btn, self.user)
+        self.assertTrue(player.is_paused)
+        self.assertEqual(player.progress, 50)
+
+    async def test_volume_buttons(self) -> None:
+        player = self.make_running_player("A")
+        view = NowPlayingView(self.bot, player)
+        for volume, button, result in (
+            (0.50, view.volume_up_btn, 0.55),
+            (0.50, view.volume_down_btn, 0.45),
+            (0.98, view.volume_up_btn, 1.0),
+            (1.0, view.volume_up_btn, 1.0),
+            (0.03, view.volume_down_btn, 0.01),
+        ):
+            player.volume = volume
+            inter = await self.press(view, button, self.user)
+            self.assertEqual((player.volume, inter.sent), (result, []))
+            await player.wait_until_restarted()
+        self.assertEqual(player.current_entry.title, "A")
+
+    async def test_button_rows_fit_on_a_phone(self) -> None:
+        view = NowPlayingView(self.bot, self.make_player("A"))
+        rows = [row["components"] for row in view.to_components()]
+        self.assertEqual([len(row) for row in rows], [4, 3])
+        texts = [button.get("label") for row in rows for button in row]
+        self.assertEqual([t for t in texts if t], [view.volume_up_btn.label])
 
     async def test_repeat_button_replaces_queue_repeat(self) -> None:
         player = self.make_player("A", "B")
@@ -716,7 +780,7 @@ class ButtonTest(BotTestCase):
         view = NowPlayingView(self.bot, self.make_player("A"))
         self.bot.players.clear()
         with patch.object(self.bot, "get_player", AsyncMock()) as get_player:
-            for button in (view.pause_resume_btn, view.skip_btn, view.repeat_btn):
+            for button in view.children:
                 inter = await self.press(view, button, self.owner)
                 self.assertEqual(
                     inter.sent, ["Nothing is playing. Add a song with `/play`."]
@@ -727,9 +791,11 @@ class ButtonTest(BotTestCase):
         player = self.make_player("A", "B")
         view = NowPlayingView(self.bot, player)
         group = self.bot.permissions.for_user(self.user)
-        group.command_blacklist = {"pause", "repeat"}
-        await self.press(view, view.pause_resume_btn, self.user)
-        await self.press(view, view.repeat_btn, self.user)
+        group.command_blacklist = {"pause", "repeat", "seek", "skip", "volume"}
+        volume, song = player.volume, player.current_entry
+        for button in view.children:
+            await self.press(view, button, self.user)
+        self.assertEqual((player.volume, player.current_entry), (volume, song))
         self.assertTrue(player.is_playing)
         self.assertFalse(player.repeatsong)
 
