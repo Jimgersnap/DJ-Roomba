@@ -42,7 +42,8 @@ log = logging.getLogger(__name__)
 
 # Slowly evens out quiet and loud parts, so that quiet parts can be heard while people talk.
 LEVEL_FILTER: str = "dynaudnorm"
-LEVEL_OPTIONS: str = "r=0.1"
+# Without b=1, quiet songs need about 10 seconds to get loud after each seek.
+LEVEL_OPTIONS: str = "r=0.1:b=1"
 # The equalizer brings all songs to this loudness, but keeps their peaks below the maximum.
 TARGET_LUFS: float = -24.0
 MAX_PEAK_DB: float = -2.0

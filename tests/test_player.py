@@ -1388,10 +1388,10 @@ class EqualizerTest(BotTestCase):
 
     async def test_volume_of_songs(self) -> None:
         for loudness, peak, expected in (
-            ("-15.4", "-2.5", "-af dynaudnorm=r=0.1,volume=-8.60dB"),
-            ("-30.0", "-10.0", "-af dynaudnorm=r=0.1,volume=6.00dB"),
+            ("-15.4", "-2.5", "-af dynaudnorm=r=0.1:b=1,volume=-8.60dB"),
+            ("-30.0", "-10.0", "-af dynaudnorm=r=0.1:b=1,volume=6.00dB"),
             # more would distort the loudest parts.
-            ("-30.0", "-5.0", "-af dynaudnorm=r=0.1,volume=3.00dB"),
+            ("-30.0", "-5.0", "-af dynaudnorm=r=0.1:b=1,volume=3.00dB"),
             ("-70.0", "-inf", ""),
         ):
             output = FFMPEG_VOLUME % (loudness, peak)
@@ -1421,7 +1421,7 @@ class EqualizerTest(BotTestCase):
                 song = LocalFilePlaylistEntry(self.make_player().playlist, info)
                 await song.set_equalizer(True)
             self.assertEqual(run.call_count, runs)
-            self.assertEqual(song.aoptions, "-af dynaudnorm=r=0.1,volume=-8.60dB")
+            self.assertEqual(song.aoptions, "-af dynaudnorm=r=0.1:b=1,volume=-8.60dB")
 
         path.unlink()
         self.bot.filecache.save_volume(__file__, -15.4, -2.5)
@@ -1437,7 +1437,7 @@ class EqualizerTest(BotTestCase):
         ):
             await song.set_equalizer(True)
         log.assert_called_once()
-        self.assertEqual(song.aoptions, "-af dynaudnorm=r=0.1,volume=-8.60dB")
+        self.assertEqual(song.aoptions, "-af dynaudnorm=r=0.1:b=1,volume=-8.60dB")
 
     async def test_song_plays_if_the_volume_is_unknown(self) -> None:
         song = self.make_song()
@@ -1489,8 +1489,8 @@ class EqualizerTest(BotTestCase):
         player = self.make_running_player("A", "B")
         song: Any = player.current_entry
         for option, filters, starts in (
-            ("on", "-af dynaudnorm=r=0.1,volume=6.00dB", 1),
-            ("on", "-af dynaudnorm=r=0.1,volume=6.00dB", 0),
+            ("on", "-af dynaudnorm=r=0.1:b=1,volume=6.00dB", 1),
+            ("on", "-af dynaudnorm=r=0.1:b=1,volume=6.00dB", 0),
             ("off", "", 1),
             ("off", "", 0),
         ):
@@ -1536,7 +1536,7 @@ class EqualizerTest(BotTestCase):
         for option, filters in (
             # the volume of users comes last, or the equalizer would undo it.
             ("off", "-af volume=0.25"),
-            ("on", "-af dynaudnorm=r=0.1,volume=6.00dB,volume=0.25"),
+            ("on", "-af dynaudnorm=r=0.1:b=1,volume=6.00dB,volume=0.25"),
             ("off", "-af volume=0.25"),
         ):
             await self.equalize(option)
