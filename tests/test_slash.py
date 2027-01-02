@@ -608,6 +608,20 @@ class ViewTest(BotTestCase):
                 labels, [f"{number}. S{number}" for number in range(first, last + 1)]
             )
 
+    async def test_search_last_page_shows_the_rest(self) -> None:
+        """MaxSearchItems can be any number, not only a multiple of 10."""
+        for count, pages in ((1, [1]), (7, [7]), (11, [10, 1]), (37, [10, 10, 10, 7])):
+            _inter, view = await self.search(count)
+            shown = []
+            for page in range(view.pages_total):
+                view.page = page
+                lines = (view.make_page().description or "").split("\n\n")[0]
+                options = [option.value for option in view.result_select.options]
+                self.assertEqual(len(lines.splitlines()), len(options))
+                shown.append(options)
+            self.assertEqual([len(options) for options in shown], pages)
+            self.assertEqual(sum(shown, []), [str(index) for index in range(count)])
+
     async def test_search_pick_from_a_later_page(self) -> None:
         bot: Any = self.bot
         _inter, view = await self.search(25)
