@@ -41,6 +41,6 @@ class Json:
         try:
             data = self.data[item]
         except KeyError:
-            log.warning("Could not grab data from JSON key: %s", item)
+            log.debug("Could not grab data from JSON key: %s", item)
             data = fallback
         return data

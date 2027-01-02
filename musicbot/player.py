@@ -19,6 +19,7 @@ from .constructs import Serializable, Serializer, SkipState
 from .entry import LocalFilePlaylistEntry, StreamPlaylistEntry, URLPlaylistEntry
 from .exceptions import FFmpegError
 from .lib.event_emitter import EventEmitter
+from .utils import format_song_duration
 
 if TYPE_CHECKING:
     from .bot import MusicBot
@@ -349,6 +350,15 @@ class MusicPlayer(EventEmitter, Serializable):
         if entry is None:
             log.debug("Playback finished, but _current_entry is None.")
             return
+        if not self.is_restarting:
+            log.info(
+                "Song ended after %(time)s in %(guild)s:  %(title)s",
+                {
+                    "time": format_song_duration(self.progress),
+                    "guild": self.voice_client.guild.name,
+                    "title": entry.title,
+                },
+            )
 
         # commands like seek and volume put the entry back before they skip.
         # a broken song would only fail again, as fast as it can.

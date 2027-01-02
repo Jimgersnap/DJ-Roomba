@@ -582,7 +582,8 @@ class MusicBot(discord.Client):
 
         :param: guilds:  Only check these guilds, instead of all of them.
         """
-        log.info("Checking for channels to auto-join or resume...")
+        # this runs after each lost connection, so it must not fill the log.
+        log.debug("Checking for channels to auto-join or resume...")
         channel_map: Dict[discord.Guild, VoiceableChannel] = {}
 
         # Check guilds for a resumable channel, conditionally override with owner summon.
@@ -608,7 +609,7 @@ class MusicBot(discord.Client):
                 resume_ch = old_ch and guild.get_channel(old_ch.id)
 
             if resume_ch:
-                log.info(
+                log.debug(
                     "Found resumable voice channel:  %(channel)s  in guild:  %(guild)s",
                     {"channel": resume_ch.name, "guild": guild.name},
                 )
@@ -654,7 +655,7 @@ class MusicBot(discord.Client):
                 isinstance(guild.voice_client, discord.VoiceClient)
                 and guild.voice_client.is_connected()
             ):
-                log.info(
+                log.debug(
                     "Already connected to channel:  %(channel)s  in guild:  %(guild)s",
                     {"channel": guild.voice_client.channel.name, "guild": guild.name},
                 )
@@ -700,7 +701,7 @@ class MusicBot(discord.Client):
                     "Not joining %(guild)s/%(channel)s, it isn't a supported voice channel.",
                     {"guild": channel.guild.name, "channel": channel.name},
                 )
-        log.info("Finished joining configured channels.")
+        log.debug("Finished joining configured channels.")
 
         # Rough estimate for bandwidth use based on Max kbps & number of guilds.
         bw_usage: float = len(self.guilds) * MUSICBOT_VOICE_MAX_KBITRATE
@@ -708,7 +709,7 @@ class MusicBot(discord.Client):
         if bw_usage > 1000:
             suffix = "mbps"
             bw_usage /= 1000
-        log.info(
+        log.debug(
             "DJ-Roomba may use up to %(rate).2f %(suffix)s of bandwidth.",
             {"rate": bw_usage, "suffix": suffix},
         )
@@ -847,8 +848,9 @@ class MusicBot(discord.Client):
                     reconnect=True,
                     self_deaf=self.config.self_deafen,
                 )
-                log.voicedebug(  # type: ignore[attr-defined]
-                    "DJ-Roomba has a VoiceClient now..."
+                log.info(
+                    "Joined %(guild)s/%(channel)s",
+                    {"guild": channel.guild.name, "channel": channel.name},
                 )
                 break
             except asyncio.exceptions.TimeoutError:
@@ -1290,6 +1292,16 @@ class MusicBot(discord.Client):
         :param: restarted:  The song only goes on, so users know about it already.
         """
         log.debug("Running on_player_play")
+        if not restarted:
+            log.info(
+                "Playing in %(guild)s:  %(title)s  (%(length)s)  %(url)s",
+                {
+                    "guild": player.voice_client.guild.name,
+                    "title": entry.title,
+                    "length": entry.duration and format_song_duration(entry.duration),
+                    "url": entry.url,
+                },
+            )
         ssd_ = self.server_data[player.voice_client.channel.guild.id]
         await self._handle_guild_auto_pause(player)
         await self.reset_player_inactivity(player)
@@ -2954,7 +2966,9 @@ class MusicBot(discord.Client):
         )
 
         if self.config.ytdlp_proxy:
-            log.info("  HTTP Proxy set to:  %s", self.config.ytdlp_proxy)
+            # it may have a name and a password.
+            proxy = self.config.ytdlp_proxy.rpartition("@")[2]
+            log.info("  HTTP Proxy set to:  %s", proxy)
         if self.config.ytdlp_user_agent:
             log.info("  User Agent set to:  %s", self.config.ytdlp_user_agent)
         # log.info("  Max Bitrate: %s kbps (per channel)", MUSICBOT_VOICE_MAX_KBITRATE)

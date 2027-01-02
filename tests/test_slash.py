@@ -410,6 +410,28 @@ class PermissionTest(BotTestCase):
             name = PREFIX_NAMES.get(command.name, command.name)
             self.assertTrue(hasattr(self.bot, f"cmd_{name}"), command.name)
 
+    async def test_log_shows_the_command(self) -> None:
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        sub = {"name": "add", "type": 1, "options": [{"name": "url", "value": "x"}]}
+        tree = self.bot.tree
+        for data, expected in (
+            ({"name": "shuffle"}, "/shuffle"),
+            (
+                {"name": "play", "options": [{"name": "query", "type": 3, "value": 1}]},
+                "/play query:1",
+            ),
+            ({"name": "autoplaylist", "options": [sub]}, "/autoplaylist add url:x"),
+        ):
+            inter = make_interaction(self.bot, self.owner, self.guild, data)
+            with self.assertLogs("musicbot", logging.INFO) as logs:
+                await tree.interaction_check(inter)
+            self.assertTrue(logs.output[-1].endswith(f": {expected}"), logs.output)
+            # this happens with each letter that a user types.
+            inter.type = discord.InteractionType.autocomplete
+            with self.assertNoLogs("musicbot", logging.INFO):
+                await tree.interaction_check(inter)
+
     async def test_example_permissions(self) -> None:
         self.assertTrue(await self.check("play", self.user))
         for name in ("shutdown", "restart", "setnick", "blockuser", "setname"):
@@ -728,7 +750,7 @@ class ButtonTest(BotTestCase):
     async def test_log_shows_buttons_and_no_restarts(self) -> None:
         bot: Any = self.bot
         bot.config.leave_player_inactive_for = 60
-        player = bot._init_player(self.make_running_player("A"), guild=self.guild)
+        player = self.make_running_player("A")
         view = NowPlayingView(bot, player)
         buttons = (view.seek_forward_btn, view.volume_down_btn, view.more_btn)
         logging.disable(logging.NOTSET)

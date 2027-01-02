@@ -45,29 +45,21 @@ MAX_LOOKUP_AGE: int = 3600  # seconds
 
 
 class YtdlpLogHook:
-    def debug(self, msg: Any) -> None:
-        """Debug or info level log from yt_dlp"""
-        if msg.startswith("[debug] "):
-            ld = log.debug
-            ld(f"[YTDLP] {msg}")  # pylint: disable=logging-fstring-interpolation
-        else:
-            li = log.info
-            li(f"[YTDLP] {msg}")  # pylint: disable=logging-fstring-interpolation
+    """
+    Puts the messages of yt-dlp in our log. Its warnings tell why songs will fail,
+    like a missing JavaScript runtime. Its errors are also exceptions, and those
+    are logged where they are handled.
+    """
 
-    def info(self, msg: Any) -> None:
-        """Info level log from yt_dlp"""
-        li = log.info
-        li(f"[YTDLP] {msg}")  # pylint: disable=logging-fstring-interpolation
+    def debug(self, msg: str) -> None:
+        """Everything that yt-dlp would show on the screen."""
+        log.debug("[YTDLP] %s", msg)
 
-    def warning(self, msg: Any) -> None:
-        """Warning level log from yt_dlp"""
-        lw = log.warning
-        lw(f"[YTDLP] {msg}")  # pylint: disable=logging-fstring-interpolation
+    error = debug
 
-    def error(self, msg: Any) -> None:
-        """Error level log from yt_dlp"""
-        le = log.error
-        le(f"[YTDLP] {msg}")  # pylint: disable=logging-fstring-interpolation
+    def warning(self, msg: str) -> None:
+        """Only a warning can be a hint that nothing else shows."""
+        log.warning("[YTDLP] %s", msg)
 
 
 # Immutable dict is needed, because something is modifying the 'outtmpl' value. I suspect it being ytdl, but I'm not sure.
@@ -81,7 +73,7 @@ ytdl_format_options_immutable = MappingProxyType(
         "logtostderr": False,
         "quiet": True,
         "noprogress": True,
-        "no_warnings": True,
+        "logger": YtdlpLogHook(),
         # extract_flat speeds up extract_info by only listing playlist entries rather than extracting them as well.
         "extract_flat": "in_playlist",
         "default_search": "auto",
@@ -212,13 +204,9 @@ class Downloader:
         if bot.config.ytdlp_source_address != "*":
             ytdl_format_options["source_address"] = bot.config.ytdlp_source_address
 
-        # enable verbose ytdlp logs if debug mode is enabled.
-        if bot.config.debug_mode:
-            ytdl_format_options["no_warnings"] = False
-            ytdl_format_options["logger"] = YtdlpLogHook()
-            # "progress_hooks": [YtdlpLogHook.progress]
-            if bot.config.debug_level <= logging.NOISY:  # type: ignore[attr-defined]
-                ytdl_format_options["verbose"] = True
+        # "progress_hooks": [YtdlpLogHook.progress]
+        if bot.config.debug_level <= logging.NOISY:  # type: ignore[attr-defined]
+            ytdl_format_options["verbose"] = True
 
         # check if we should apply a cookies file to ytdlp.
         if bot.config.cookies_path.is_file():

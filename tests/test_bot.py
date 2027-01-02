@@ -489,7 +489,7 @@ class LogTest(unittest.TestCase):
         self.assertEqual(lines[:4], expected)
 
 
-class LogTest(BotTestCase):
+class BotLogTest(BotTestCase):
     async def test_task_errors_are_logged_with_their_trace(self) -> None:
         async def fail(**_kwargs: Any) -> None:
             raise KeyError("x")
@@ -528,6 +528,39 @@ class LogTest(BotTestCase):
             with self.assertLogs("musicbot", logging.INFO) as logs:
                 await self.bot.on_player_error(player, None, KeyError("x"))
             self.assertIn("KeyError: 'x'", logs.output[0])
+
+    async def test_log_shows_the_songs(self) -> None:
+        player: Any = self.make_running_player("A")
+        player.voice_client.guild.name = "Home"
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        with self.assertLogs("musicbot", logging.INFO) as logs:
+            player.emit("play", player=player, entry=player.current_entry)
+            await asyncio.sleep(0.05)
+            player.restart_song()  # like a seek.
+            await player.wait_until_restarted()
+            await asyncio.sleep(0.05)
+            player.skip()
+            await asyncio.sleep(0.05)
+        texts = [record.getMessage() for record in logs.records]
+        songs = [text for text in texts if "  A" in text]
+        self.assertEqual(
+            songs,
+            [
+                "Playing in Home:  A  (01:40)  https://example.com/A",
+                "Song ended after 00:05 in Home:  A",
+            ],
+        )
+
+    async def test_log_shows_warnings_of_ytdlp(self) -> None:
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        ytdl = self.bot.downloader.unsafe_ytdl
+        with self.assertLogs("musicbot", logging.INFO) as logs:
+            ytdl.to_screen("[download] 50%")
+            ytdl.report_warning("No JavaScript runtime")
+        (text,) = logs.output
+        self.assertIn("No JavaScript runtime", text)
 
 
 class SettingsTest(BotTestCase):
