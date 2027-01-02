@@ -1862,6 +1862,20 @@ class DownloaderTest(BotTestCase):
             info = await downloader.extract_info(link, download=False, as_stream=True)
         self.assertEqual((info.url, info.title), (link, link))
 
+    async def test_deno_is_found_in_its_install_folder(self) -> None:
+        """A bot started by cron or a service does not have that folder in PATH."""
+        with tempfile.TemporaryDirectory() as home:
+            deno = pathlib.Path(home, ".deno", "bin", "deno")
+            deno.parent.mkdir(parents=True)
+            for is_installed in (False, True):
+                if is_installed:
+                    deno.touch(mode=0o755)
+                with patch.dict(os.environ, {"HOME": home, "PATH": "/usr/bin"}):
+                    downloader = type(self.bot.downloader)(self.bot)
+                runtimes = downloader.unsafe_ytdl.params["js_runtimes"]
+                path = str(deno) if is_installed else None
+                self.assertEqual(runtimes["deno"].get("path"), path)
+
     async def test_interrupted_download_is_tried_again(self) -> None:
         song = bytes(50000)
         failures = [False, True, True]  # the first request only reads the info.

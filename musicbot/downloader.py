@@ -7,6 +7,7 @@ import ipaddress
 import logging
 import os
 import pathlib
+import shutil
 import socket
 import sys
 import threading
@@ -189,8 +190,11 @@ class Downloader:
         # Since yt-dlp version 2025.11.12, EJS and a js runtime are needed.
         # This should enable nodejs as a fallback to deno, if available.
         # Value is a dict of: {'runtime': {'path': '/opt/path/config'}, ...}
+        # The installer of deno uses this folder, but a service or cron job may not.
+        deno_path = os.path.expanduser("~/.deno/bin")
+        deno = shutil.which("deno") or shutil.which("deno", path=deno_path)
         ytdl_format_options["js_runtimes"] = {
-            "deno": {},
+            "deno": {"path": deno},
             "node": {},
         }
 
