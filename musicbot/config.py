@@ -1158,7 +1158,8 @@ class Config:
             getter="getint",
             comment=_Dd(
                 "Configure automatic log file rotation at restart, and limit the number of files kept.\n"
-                "When disabled, only one log is kept and its contents are replaced each run.\n"
+                "When disabled, all runs use the same log file.\n"
+                "A log file of 10 MB gets the extra ending .1 and a new one is started.\n"
                 "Set to 0 to disable.  Maximum allowed number is %(max)s."
             ),
             comment_args={"max": MAXIMUM_LOGS_LIMIT},

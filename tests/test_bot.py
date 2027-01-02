@@ -18,7 +18,7 @@ import sys
 import tempfile
 import time
 import unittest
-from typing import Any, List
+from typing import Any, Dict, List
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
@@ -436,25 +436,57 @@ class LogTest(unittest.TestCase):
         texts = [record.getMessage() for record in logs.records]
         self.assertEqual(texts, ["x"] * 11 + ["", "['a', 'list']"])
 
-    def test_logs_use_the_write_folder(self) -> None:
+    def run_code(self, folder: str, code: str) -> Dict[str, str]:
+        """Run `code` in a new process, and return the log files that it made."""
+        start = pathlib.Path(folder, "start")
+        start.mkdir(exist_ok=True)
         code = (
-            "import logging, musicbot; musicbot.set_write_base('../data')\n"
-            "from musicbot.logs import setup_loggers; setup_loggers()\n"
-            "logging.getLogger('discord').warning('x')\n"
-            "logging.getLogger('musicbot').warning('x')\n"
+            "import asyncio, logging, os, time, musicbot\n"
+            "musicbot.set_write_base('../data')\n"
+            "from musicbot.logs import *; setup_loggers()\n" + code
+        )
+        subprocess.run(
+            [sys.executable, "-c", code],
+            check=True,
+            cwd=start,
+            env={**os.environ, "PYTHONPATH": str(ROOT)},
+            capture_output=True,
+        )
+        files = pathlib.Path(folder, "data/logs").iterdir()
+        return {file.name: file.read_text(encoding="utf-8") for file in files}
+
+    def test_log_files(self) -> None:
+        names = ("discord.client", "musicbot.bot", "asyncio")
+        code = f"for name in {names}: logging.getLogger(name).warning(name + '!')\n"
+        with tempfile.TemporaryDirectory() as folder:
+            logs = self.run_code(folder, code)
+            self.assertEqual(set(logs), {"discord.log", "musicbot.log"})
+            self.assertEqual(
+                [[f"{name}!" in logs[file] for name in names] for file in sorted(logs)],
+                [[True, False, False], [False, True, True]],
+            )
+            # it did not close its logs, like after a crash.
+            logs = self.run_code(folder, "logging.getLogger('musicbot').error('new')")
+        self.assertIn("musicbot.bot!", logs["musicbot.log"])
+        self.assertIn("new", logs["musicbot.log"])
+
+    def test_slow_log_does_not_stop_the_bot(self) -> None:
+        """A console is paused while someone selects text in it."""
+        code = (
+            "class Paused(logging.Handler):\n"
+            "    def emit(self, record): time.sleep(0.5)\n"
+            "logging.getLogger().handlers.insert(0, Paused())\n"
+            "start_log_thread(); start = time.monotonic()\n"
+            "log = logging.getLogger('musicbot.test')\n"
+            "for number in range(3): log.warning('line %s', number)\n"
+            "log.warning('it took %.1f s', time.monotonic() - start)\n"
+            "shutdown_loggers()\n"
         )
         with tempfile.TemporaryDirectory() as folder:
-            start = pathlib.Path(folder, "start")
-            start.mkdir()
-            subprocess.run(
-                [sys.executable, "-c", code],
-                check=True,
-                cwd=start,
-                env={**os.environ, "PYTHONPATH": str(ROOT)},
-                capture_output=True,
-            )
-            logs = {f.name for f in pathlib.Path(folder, "data/logs").iterdir()}
-        self.assertEqual(logs, {"discord.log", "musicbot.log"})
+            (text,) = self.run_code(folder, code).values()
+        lines = [line.rpartition(": ")[2] for line in text.splitlines()]
+        expected = ["line 0", "line 1", "line 2", "it took 0.0 s"]
+        self.assertEqual(lines[:4], expected)
 
 
 class SettingsTest(BotTestCase):

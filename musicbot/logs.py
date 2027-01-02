@@ -2,9 +2,12 @@ import datetime
 import glob
 import logging
 import os
+import pathlib
+import queue
 import re
 import sys
-from typing import TYPE_CHECKING, Any
+from logging.handlers import QueueHandler, QueueListener, RotatingFileHandler
+from typing import TYPE_CHECKING, Any, Optional
 
 from . import write_path
 
@@ -44,7 +47,11 @@ EVERYTHING = 1
 # End Custom Levels
 NOTSET = 0
 
+# A log file of a normal day has less than 50 KB.
+MAX_LOG_SIZE: int = 10_000_000  # bytes
+
 log_i18n = I18n(auto_install=False).get_log_translations()
+_log_thread: Optional[QueueListener] = None
 
 
 class MusicBotLogger(BaseLoggerClass):
@@ -90,11 +97,32 @@ class MusicBotLogger(BaseLoggerClass):
             self._log(EVERYTHING, msg, args, stacklevel=2, **kwargs)
 
 
+def open_log_file(path: pathlib.Path) -> RotatingFileHandler:
+    """
+    Make a handler for the log file at `path`.
+    After a normal end the file was renamed. If it is still there, the bot has
+    crashed, so the new lines go below the old ones and the reason is not lost.
+    The size limit keeps a long run or the debug levels from filling the disk.
+    """
+    return RotatingFileHandler(
+        path, maxBytes=MAX_LOG_SIZE, backupCount=1, encoding="utf-8", delay=True
+    )
+
+
+def is_not_from_discord(record: logging.LogRecord) -> bool:
+    """A filter for handlers, because discord.py has its own log file."""
+    return record.name.partition(".")[0] != "discord"
+
+
 def setup_loggers() -> None:
-    """set up all logging handlers for musicbot and discord.py"""
-    if len(logging.getLogger("musicbot").handlers) > 1:
-        log = logging.getLogger("musicbot")
-        log.debug("Skipping logger setup, already set up")
+    """
+    Set up the log files and the console.
+
+    All handlers belong to the root logger, so errors from asyncio and other
+    packages are logged too, and not only shown on the console.
+    """
+    if getattr(logging, "_mb_logs_open", False):
+        logging.getLogger("musicbot").debug("Skipping logger setup, already set up")
         return
 
     # Do some pre-flight checking...
@@ -124,16 +152,7 @@ def setup_loggers() -> None:
 
     # Setup logging to file for musicbot.
     try:
-        # We could use a RotatingFileHandler or TimedRotatingFileHandler
-        # however, these require more options than we currently consider
-        # such as file size or fixed rotation time.
-        # For now, out local implementation should be fine...
-        fhandler = logging.FileHandler(
-            filename=log_file,
-            encoding="utf-8",
-            mode="w",
-            delay=True,
-        )
+        fhandler = open_log_file(log_file)
     except Exception as e:
         raise RuntimeError(
             f"Could not create or use the log file due to an error:\n{str(e)}"
@@ -146,7 +165,9 @@ def setup_loggers() -> None:
             style="{",
         )
     )
-    logger.addHandler(fhandler)
+    fhandler.addFilter(is_not_from_discord)
+    root = logging.getLogger()
+    root.addHandler(fhandler)
 
     # Setup logging to console for musicbot, handle missing colorlog gracefully.
     shandler = logging.StreamHandler(stream=sys.stdout)
@@ -187,22 +208,22 @@ def setup_loggers() -> None:
         )
 
     shandler.setFormatter(sformatter)  # type: ignore[arg-type]
-    logger.addHandler(shandler)
+    shandler.addFilter(is_not_from_discord)
+    root.addHandler(shandler)
 
     # Setup logging for discord module.
     dlogger = logging.getLogger("discord")
-    dhandler = logging.FileHandler(
-        filename=write_path(DEFAULT_DISCORD_LOG_FILE),
-        encoding="utf-8",
-        mode="w",
-        delay=True,
-    )
+    dhandler = open_log_file(write_path(DEFAULT_DISCORD_LOG_FILE))
     dhandler.setFormatter(
         logging.Formatter("[{asctime}] {levelname} - {name}: {message}", style="{")
     )
-    dlogger.addHandler(dhandler)
+    dhandler.addFilter(logging.Filter("discord"))
+    root.addHandler(dhandler)
     # initially set discord logging to debug, it will be changed when config is loaded.
     dlogger.setLevel(logging.DEBUG)
+
+    # Python warnings, such as a coroutine that was never awaited.
+    logging.captureWarnings(True)
 
     # Set a flag to indicate our logs are open.
     setattr(logging, "_mb_logs_open", True)
@@ -290,10 +311,37 @@ def set_logging_rotate_date_format(sftime: str, override: bool = False) -> None:
         setattr(logging, "mb_rot_date_override", True)
 
 
-def shutdown_loggers() -> None:
-    """Removes all musicbot and discord log handlers"""
-    if not hasattr(logging, "_mb_logs_open"):
+def start_log_thread() -> None:
+    """
+    Let a thread write the logs. A slow disk, or a console that is paused because
+    someone selects text in it, would stop the whole bot otherwise.
+    Before and after that, the lines must keep their order with print().
+    """
+    global _log_thread  # pylint: disable=global-statement
+    if _log_thread:
         return
+    root = logging.getLogger()
+    lines: "queue.SimpleQueue[Any]" = queue.SimpleQueue()
+    _log_thread = QueueListener(lines, *root.handlers)
+    root.handlers = [QueueHandler(lines)]
+    _log_thread.start()
+
+
+def stop_log_thread() -> None:
+    """Write all waiting lines, then log without the thread again."""
+    global _log_thread  # pylint: disable=global-statement
+    if not _log_thread:
+        return
+    logging.getLogger().handlers = list(_log_thread.handlers)
+    _log_thread.stop()
+    _log_thread = None
+
+
+def shutdown_loggers() -> None:
+    """Removes all log handlers"""
+    if not getattr(logging, "_mb_logs_open", False):
+        return
+    stop_log_thread()
 
     # This is the last log line of the logger session.
     log = logging.getLogger("musicbot.logs")
@@ -301,17 +349,11 @@ def shutdown_loggers() -> None:
 
     setattr(logging, "_mb_logs_open", False)
 
-    logger = logging.getLogger("musicbot")
-    for handler in logger.handlers:
-        handler.flush()
-        handler.close()
-    logger.handlers.clear()
-
-    dlogger = logging.getLogger("discord")
-    for handler in dlogger.handlers:
-        handler.flush()
-        handler.close()
-    dlogger.handlers.clear()
+    for logger in (logging.getLogger(), logging.getLogger("discord")):
+        for handler in logger.handlers:
+            handler.flush()
+            handler.close()
+        logger.handlers.clear()
 
 
 def rotate_log_files(max_kept: int = -1, date_fmt: str = "") -> None:

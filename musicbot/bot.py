@@ -79,7 +79,12 @@ from .constructs import ErrorResponse, GuildSpecificData, MusicBotResponse, Resp
 from .entry import LocalFilePlaylistEntry, StreamPlaylistEntry, URLPlaylistEntry
 from .filecache import AudioFileCache
 from .i18n import _D, _L, _X, _Dd, _Dn, get_language
-from .logs import muffle_discord_console_log, mute_discord_console_log
+from .logs import (
+    muffle_discord_console_log,
+    mute_discord_console_log,
+    start_log_thread,
+    stop_log_thread,
+)
 from .opus_loader import load_opus_lib
 from .permissions import PermissionGroup, Permissions, PermissionsDefaults
 from .player import MusicPlayer
@@ -2391,6 +2396,7 @@ class MusicBot(discord.Client):
             ) from e
 
         finally:
+            stop_log_thread()
             # Shut down the thread pool executor.
             log.info("Waiting for download threads to finish up...")
             # We can't kill the threads in ThreadPoolExecutor.  User can Ctrl+C though.
@@ -2727,6 +2733,8 @@ class MusicBot(discord.Client):
                 log.info("Synced slash commands to guild: %s", guild.name)
             except discord.HTTPException as e:
                 log.warning("Failed to sync slash commands to %s: %s", guild.name, e)
+
+        start_log_thread()
 
     async def _on_ready_always(self) -> None:
         """
