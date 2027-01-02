@@ -11,6 +11,7 @@ import shutil
 import socket
 import sys
 import threading
+import time
 from collections import UserDict
 from concurrent.futures import ThreadPoolExecutor
 from types import MappingProxyType
@@ -38,6 +39,9 @@ if TYPE_CHECKING:
 
 
 log = logging.getLogger(__name__)
+
+# The links of a lookup expire after some hours, and other sites may be faster.
+MAX_LOOKUP_AGE: int = 3600  # seconds
 
 
 class YtdlpLogHook:
@@ -487,6 +491,26 @@ class Downloader:
         self.randomize_user_agent_string()
 
         return YtdlpResponseDict(data)
+
+    async def download_from_lookup(self, info: "YtdlpResponseDict") -> bool:
+        """
+        Download a song with the links of its last lookup, which saves a second one.
+
+        :returns: False if the links are missing, too old, or do not work.
+        """
+        age = time.time() - info.get("epoch", 0)
+        if not self.bot.loop or not info.get("formats") or age > MAX_LOOKUP_AGE:
+            return False
+        try:
+            await self.bot.loop.run_in_executor(
+                self.thread_pool,
+                self.unsafe_ytdl.process_ie_result,
+                self.ytdl.sanitize_info(info.data, remove_private_keys=True),
+            )
+        except youtube_dl.utils.YoutubeDLError as e:
+            log.warning("The last lookup did not work, so I look again:  %s", e)
+            return False
+        return True
 
     async def _filtered_extract_info(
         self, song_subject: str, *args: Any, **kwargs: Any

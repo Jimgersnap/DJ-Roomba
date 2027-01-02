@@ -663,8 +663,10 @@ class URLPlaylistEntry(FilePlaylistEntry):
         """
         log.info("Download started:  %r", self)
 
+        info = self.info
         try:
-            info = await self.downloader.extract_info(self.url, download=True)
+            if not await self.downloader.download_from_lookup(info):
+                info = await self.downloader.extract_info(self.url, download=True)
         except YoutubeDLError as e:
             # as a base exception for any exceptions raised by yt_dlp.
             raise ExtractionError(

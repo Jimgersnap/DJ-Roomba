@@ -52,6 +52,7 @@ from .helpers import (
     SongBlocklist,
     Spotify,
     SpotifyPlaylist,
+    URLPlaylistEntry,
     UserBlocklist,
     make_entry,
     make_info,
@@ -1915,6 +1916,47 @@ class DownloaderTest(BotTestCase):
         self.assertEqual([call.args for call in sleep.call_args_list], [(1,), (2,)])
         self.assertEqual(pathlib.Path(folder.name, "song.mp3").stat().st_size, 50000)
         self.assertEqual(console.getvalue(), "")
+
+    async def test_download_uses_the_last_lookup(self) -> None:
+        """Only links that are old or do not work need a second lookup."""
+        broken: List[bool] = []
+
+        async def serve(_request: web.Request) -> web.Response:
+            if broken and broken.pop():
+                return web.Response(status=403)
+            return web.Response(body=b"song", content_type="audio/mpeg")
+
+        app = web.Application()
+        app.router.add_get("/song.mp3", serve)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        self.addAsyncCleanup(runner.cleanup)
+        await web.TCPSite(runner, "127.0.0.1", 0).start()
+        link = f"http://127.0.0.1:{runner.addresses[0][1]}/song.mp3"
+
+        self.bot.config.allow_local_links = True
+        downloader = self.bot.downloader
+        playlist = self.make_player().playlist
+        async with aiohttp.ClientSession() as self.bot.session:
+            for age, is_broken, lookups in (
+                (0, False, 0),
+                (9999, False, 1),
+                (0, True, 1),
+            ):
+                with self.subTest(age=age, is_broken=is_broken):
+                    info = await downloader.extract_info(link, download=False)
+                    info["epoch"] -= age
+                    broken[:] = [is_broken]
+                    song = URLPlaylistEntry(playlist, info)
+                    extract_info = downloader.extract_info
+                    with patch.object(
+                        downloader, "extract_info", side_effect=extract_info
+                    ) as lookup:
+                        await song.get_ready_future()
+                    self.assertEqual(lookup.call_count, lookups)
+                    file = pathlib.Path(song.filename)
+                    self.assertEqual(file.read_bytes(), b"song")
+                    file.unlink()
 
     async def test_cookies_change_without_a_restart(self) -> None:
         self.bot.config.data_path.mkdir(exist_ok=True)
