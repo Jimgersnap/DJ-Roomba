@@ -2158,15 +2158,11 @@ class MusicBot(discord.Client):
             await message.delete()
 
         except discord.Forbidden:
-            log.warning(
-                'Cannot delete message "%s", no permission', message.clean_content
-            )
+            log.warning('Cannot delete message "%s", no permission', message.id)
 
         except discord.NotFound:
-            log.warning(
-                'Cannot delete message "%s", message not found',
-                message.clean_content,
-            )
+            # a user or another task was faster, so there is nothing left to do.
+            log.debug('Cannot delete message "%s", message not found', message.id)
 
         except discord.HTTPException as e:
             log.warning("Failed to delete message:  %s", e)
@@ -2207,7 +2203,7 @@ class MusicBot(discord.Client):
         except discord.NotFound:
             log.warning(
                 'Cannot edit message "%s", message not found',
-                message.clean_content,
+                message.id,
             )
             if send_if_fail:
                 log.warning("Sending message instead")

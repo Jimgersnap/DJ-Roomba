@@ -552,6 +552,20 @@ class BotLogTest(BotTestCase):
             ],
         )
 
+    async def test_log_of_deleted_messages(self) -> None:
+        """An embed has no text, so the log names the message by its ID."""
+        message = MagicMock(spec=discord.Message, id=42, clean_content="")
+        response = MagicMock(status=404, reason="")
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        message.delete = AsyncMock(side_effect=discord.NotFound(response, ""))
+        with self.assertNoLogs("musicbot", logging.INFO):
+            await self.bot.safe_delete_message(message)
+        message.delete = AsyncMock(side_effect=discord.Forbidden(response, ""))
+        with self.assertLogs("musicbot", logging.INFO) as logs:
+            await self.bot.safe_delete_message(message)
+        self.assertIn('message "42", no permission', logs.output[0])
+
     async def test_log_shows_warnings_of_ytdlp(self) -> None:
         logging.disable(logging.NOTSET)
         self.addCleanup(logging.disable, logging.CRITICAL)
