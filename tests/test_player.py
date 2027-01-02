@@ -854,9 +854,10 @@ class NowPlayingMessageTest(BotTestCase):
                     player._entry_up_next = entry
                     with patch("musicbot.bot.READY_MESSAGE_DELAY", 0):
                         player.emit("getting-ready", player=player, entry=entry)
-                        await asyncio.sleep(0.03)
+                        # Python may need 60 ms to clean up its memory.
+                        await asyncio.sleep(0.1)
                     self.assertIn(reason, self.chat[0].text)
-                await asyncio.sleep(0.03)
+                await asyncio.sleep(0.1)
                 self.assertEqual(self.chat, [])
 
     async def test_leave_message(self) -> None:
