@@ -1987,6 +1987,22 @@ class DownloaderTest(BotTestCase):
             info = await downloader.extract_info(link, download=False, as_stream=True)
         self.assertEqual((info.url, info.title), (link, link))
 
+    async def test_password_file_is_optional(self) -> None:
+        """Without the file, yt-dlp logged a warning for each song."""
+        with (
+            tempfile.TemporaryDirectory() as home,
+            patch.dict(os.environ, {"HOME": home}),
+        ):
+            for login in ((None, None), ("me", "secret")):
+                if login[0]:
+                    text = "machine youtube login me password secret"
+                    write_file(pathlib.Path(home, ".netrc"), text)
+                ytdl = type(self.bot.downloader)(self.bot).unsafe_ytdl
+                extractor = ytdl.get_info_extractor("Youtube")
+                with patch.object(ytdl, "report_warning") as warning:
+                    self.assertEqual(extractor._get_login_info(), login)
+                warning.assert_not_called()
+
     async def test_deno_is_found_in_its_install_folder(self) -> None:
         """A bot started by cron or a service does not have that folder in PATH."""
         with tempfile.TemporaryDirectory() as home:

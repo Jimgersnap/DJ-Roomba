@@ -78,7 +78,6 @@ ytdl_format_options_immutable = MappingProxyType(
         "extract_flat": "in_playlist",
         "default_search": "auto",
         "source_address": None,
-        "usenetrc": True,
         "no_color": True,
         # These are for downloads. Wait 1, 2 and 3 seconds between the attempts.
         "retries": 3,
@@ -182,6 +181,10 @@ class Downloader:
         # Copy immutable dict and use the mutable copy for everything else.
         ytdl_format_options = ytdl_format_options_immutable.copy()
         ytdl_format_options["http_headers"] = self.http_req_headers
+
+        # without this file, yt-dlp would warn about it for each song.
+        netrc = os.path.expanduser("~/.netrc")
+        ytdl_format_options["usenetrc"] = os.path.isfile(netrc)
 
         # Since yt-dlp version 2025.11.12, EJS and a js runtime are needed.
         # This should enable nodejs as a fallback to deno, if available.
