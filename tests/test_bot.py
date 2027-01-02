@@ -29,7 +29,7 @@ from yt_dlp.utils import DownloadError, UnsupportedError
 from musicbot import exceptions, write_path
 from musicbot.constants import DEFAULT_LOGS_ROTATE_FORMAT, DISCORD_MSG_CHAR_LIMIT
 from musicbot.constructs import Response
-from musicbot.logs import rotate_log_files
+from musicbot.logs import disconnect_reason, rotate_log_files
 from musicbot.utils import format_size_from_bytes
 
 from .helpers import (
@@ -550,6 +550,90 @@ class BotLogTest(BotTestCase):
                 "Playing in Home:  A  (01:40)  https://example.com/A",
                 "Song ended after 00:05 in Home:  A",
             ],
+        )
+
+    async def test_log_says_why_the_connection_was_lost(self) -> None:
+        """Uses the real code of discord.py, as its texts can change."""
+        gateway = logging.getLogger("discord.gateway")
+        levels = [
+            (name, name.level) for name in (gateway, logging.getLogger("discord"))
+        ]
+        for logger, level in levels:
+            self.addCleanup(logger.setLevel, level)
+        gateway.setLevel(logging.DEBUG)
+        logging.getLogger("discord").setLevel(logging.INFO)
+        gateway.addFilter(disconnect_reason)
+        self.addCleanup(gateway.removeFilter, disconnect_reason)
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        shown: List[str] = []
+        handler = logging.Handler(logging.DEBUG)
+        handler.emit = lambda record: shown.append(record.getMessage())  # type: ignore[method-assign]
+        gateway.addHandler(handler)
+        self.addCleanup(gateway.removeHandler, handler)
+
+        async def serve(request: web.Request) -> web.WebSocketResponse:
+            """Lose the connection in the way that the URL names."""
+            socket = web.WebSocketResponse()
+            await socket.prepare(request)
+            how = request.match_info["how"]
+            if how == "reconnect":
+                await socket.send_json({"op": 7, "d": None})
+            elif how == "invalid":
+                await socket.send_json({"op": 9, "d": False})
+            elif how == "close":
+                await socket.close(code=4009)
+            await socket.receive()
+            return socket
+
+        app = web.Application()
+        app.router.add_get("/{how}", serve)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        self.addAsyncCleanup(runner.cleanup)
+        await web.TCPSite(runner, "127.0.0.1", 0).start()
+        url = "http://{}:{}/".format(*runner.addresses[0])
+
+        async def check(expected: str) -> None:
+            with self.assertLogs("musicbot", logging.INFO) as logs:
+                await self.bot.on_disconnect()
+            self.assertEqual(
+                logs.records[0].getMessage(),
+                f"DJ-Roomba lost the connection to Discord. Reason: {expected}",
+            )
+
+        async with aiohttp.ClientSession() as session:
+            for how, expected in (
+                ("reconnect", "Discord asked for a new connection."),
+                ("invalid", "Discord ended the session."),
+                ("close", "The connection was closed with code 4009."),
+                ("silent", "Discord stopped answering."),
+                ("no-heartbeat", "Discord stopped answering."),
+            ):
+                async with session.ws_connect(url + how) as socket:
+                    ws = discord.gateway.DiscordWebSocket(
+                        socket, loop=asyncio.get_running_loop()
+                    )
+                    ws.shard_id = ws.session_id = ws.sequence = None
+                    ws._max_heartbeat_timeout = 0.05 if how == "silent" else 5
+                    if how == "no-heartbeat":
+                        keep_alive = discord.gateway.KeepAliveHandler(
+                            ws=ws, interval=0.01
+                        )
+                        keep_alive.heartbeat_timeout = -1
+                        keep_alive.start()
+                    with self.assertRaises(discord.gateway.ReconnectWebSocket):
+                        await ws.poll_event()
+                await check(expected)
+        await check("Not known. The file discord.log may say more.")
+        self.assertEqual(
+            shown,
+            [
+                "Shard ID None session has been invalidated.",
+                "Shard ID None has stopped responding to the gateway. "
+                "Closing and restarting.",
+            ],
+            "debug lines are only read, and not logged",
         )
 
     async def test_log_of_deleted_messages(self) -> None:

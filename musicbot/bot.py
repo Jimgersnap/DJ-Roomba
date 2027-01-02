@@ -80,6 +80,7 @@ from .entry import LocalFilePlaylistEntry, StreamPlaylistEntry, URLPlaylistEntry
 from .filecache import AudioFileCache
 from .i18n import _D, _L, _X, _Dd, _Dn, get_language
 from .logs import (
+    disconnect_reason,
     muffle_discord_console_log,
     mute_discord_console_log,
     start_log_thread,
@@ -9049,7 +9050,10 @@ class MusicBot(discord.Client):
 
     async def on_disconnect(self) -> None:
         """Event called by discord.py any time bot is disconnected, or fails to connect."""
-        log.info("DJ-Roomba has become disconnected.")
+        log.info(
+            "DJ-Roomba lost the connection to Discord. Reason: %s",
+            disconnect_reason.take(),
+        )
 
     async def on_socket_event_type(self, event_type: str) -> None:
         """Event called by discord.py on any socket event."""

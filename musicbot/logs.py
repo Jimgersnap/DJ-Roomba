@@ -25,7 +25,7 @@ from .constants import (
     DEFAULT_LOGS_ROTATE_FORMAT,
     DEFAULT_MUSICBOT_LOG_FILE,
 )
-from .i18n import I18n
+from .i18n import _X, I18n
 
 # make mypy aware of the type for the dynamic base class.
 if TYPE_CHECKING:
@@ -52,6 +52,50 @@ MAX_LOG_SIZE: int = 10_000_000  # bytes
 
 log_i18n = I18n(auto_install=False).get_log_translations()
 _log_thread: Optional[QueueListener] = None
+
+
+class DisconnectReason(logging.Filter):
+    """
+    Remembers why the connection to Discord was lost. discord.py tells this only
+    in its log, and most of it at debug level. This keeps those debug lines out of
+    the log, unless the log level of discord.py shows them.
+    """
+
+    REASONS = {
+        "Received RECONNECT opcode": _X("Discord asked for a new connection."),
+        "Timed out receiving packet": _X("Discord stopped answering."),
+        "has stopped responding": _X("Discord stopped answering."),
+        "session has been invalidated": _X("Discord ended the session."),
+    }
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._reason = ""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = str(record.msg)
+        for text, reason in self.REASONS.items():
+            if text in message:
+                self._reason = log_i18n.gettext(reason)
+        if message.startswith("Websocket closed with") and record.args:
+            code = tuple(record.args)[0]
+            # discord.py itself closes with 4000, after it logged the reason.
+            if code != 4000 or not self._reason:
+                self._reason = log_i18n.gettext(
+                    _X("The connection was closed with code %(code)s.")
+                ) % {"code": code}
+        return record.levelno >= logging.getLogger("discord").level
+
+    def take(self) -> str:
+        """Return the reason of the last disconnect, and forget it."""
+        reason = self._reason or log_i18n.gettext(
+            _X("Not known. The file discord.log may say more.")
+        )
+        self._reason = ""
+        return reason
+
+
+disconnect_reason = DisconnectReason()
 
 
 class MusicBotLogger(BaseLoggerClass):
@@ -221,6 +265,9 @@ def setup_loggers() -> None:
     root.addHandler(dhandler)
     # initially set discord logging to debug, it will be changed when config is loaded.
     dlogger.setLevel(logging.DEBUG)
+    glogger = logging.getLogger("discord.gateway")
+    glogger.setLevel(logging.DEBUG)
+    glogger.addFilter(disconnect_reason)
 
     # Python warnings, such as a coroutine that was never awaited.
     logging.captureWarnings(True)
