@@ -338,9 +338,11 @@ class Downloader:
             except asyncio.exceptions.TimeoutError:
                 log.warning("Checking media headers failed due to timeout.")
                 headers = {"X-HEAD-REQ-FAILED": "1"}
-            except (ExtractionError, OSError, aiohttp.ClientError):
-                log.warning("Failed HEAD request for:  %s", test_url)
-                log.exception("HEAD Request exception: ")
+            except (ExtractionError, OSError, aiohttp.ClientError) as e:
+                log.warning(
+                    "Failed HEAD request for:  %(url)s  %(error)r",
+                    {"url": test_url, "error": e},
+                )
                 headers = {"X-HEAD-REQ-FAILED": "1"}
         else:
             headers = {"X-INVALID-URL": url}
@@ -599,7 +601,7 @@ class Downloader:
                     fmt_args={"raw_error": e},
                 ) from e
 
-            log.exception("Download Error with stream URL")
+            log.debug("yt-dlp can't read this stream:  %s", e)
             if e.exc_info[0] == UnsupportedError:
                 # ytdl doesn't support it but it could be stream-able...
                 song_url = self.get_url_or_none(song_subject)
@@ -750,7 +752,7 @@ class Downloader:
                         "url": track,
                         "raw_error": _L(e.message) % e.fmt_args,
                     },
-                    exc_info=True,
+                    exc_info=self.bot._get_trace(e),
                 )
                 continue
 

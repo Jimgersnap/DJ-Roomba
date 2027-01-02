@@ -297,15 +297,9 @@ class MusicBot(discord.Client):
                 return
             ex = task.exception()
             if ex:
-                if log.getEffectiveLevel() <= logging.DEBUG:
-                    log.exception(
-                        "Unhandled exception for task:  %r", task, exc_info=ex
-                    )
-                else:
-                    log.error(
-                        "Unhandled exception for task:  %(task)r  --  %(raw_error)s",
-                        {"task": task, "raw_error": str(ex)},
-                    )
+                log.error(
+                    "Unhandled exception for task:  %s", task.get_name(), exc_info=ex
+                )
 
         t.add_done_callback(discard_task)
 
@@ -1690,7 +1684,7 @@ class MusicBot(discord.Client):
                             "url": song_url,
                             "raw_error": _L(e.message) % e.fmt_args,
                         },
-                        exc_info=True,
+                        exc_info=self._get_trace(e),
                     )
                     failed.append((song_url, e))
                     continue
@@ -1793,6 +1787,14 @@ class MusicBot(discord.Client):
         if entry.author and entry.channel and not defer_serialize:
             await self.serialize_queue(player.voice_client.channel.guild)
 
+    def _get_trace(self, ex: Optional[BaseException]) -> Optional[BaseException]:
+        """
+        The `exc_info` for the log. The text of our own exceptions says it all, like
+        a song that YouTube refuses, so a traceback is only useful for other ones.
+        """
+        is_expected = isinstance(ex, exceptions.MusicbotException)
+        return None if is_expected and not self.config.debug_mode else ex
+
     async def on_player_error(
         self,
         player: MusicPlayer,
@@ -1803,18 +1805,11 @@ class MusicBot(discord.Client):
         """
         Event called by MusicPlayer when an entry throws an error.
         """
-        # Log the exception according to entry or bare error.
-        if entry is not None:
-            log.exception(
-                "MusicPlayer exception for entry: %r",
-                entry,
-                exc_info=ex,
-            )
-        else:
-            log.exception(
-                "MusicPlayer exception.",
-                exc_info=ex,
-            )
+        log.error(
+            "Could not play %(entry)r:  %(error)s",
+            {"entry": entry, "error": ex},
+            exc_info=self._get_trace(ex),
+        )
 
         # Do not add the song to the play history.
         self.server_data[player.voice_client.guild.id].current_playing_url = ""
@@ -2125,8 +2120,8 @@ class MusicBot(discord.Client):
                     exc_info=self.config.debug_mode,
                 )
 
-        except aiohttp.client_exceptions.ClientError:
-            log.error("Failed to send due to an HTTP error.")
+        except aiohttp.client_exceptions.ClientError as e:
+            log.error("Failed to send due to an HTTP error:  %r", e)
 
         finally:
             if self.config.delete_messages and msg and delete_after:
@@ -2167,10 +2162,8 @@ class MusicBot(discord.Client):
                 "Got HTTPException trying to delete message: %s", message
             )
 
-        except aiohttp.client_exceptions.ClientError:
-            log.error(
-                "Failed to send due to an HTTP error.", exc_info=self.config.debug_mode
-            )
+        except aiohttp.client_exceptions.ClientError as e:
+            log.error("Failed to delete due to an HTTP error:  %r", e)
 
         return None
 
@@ -2214,10 +2207,8 @@ class MusicBot(discord.Client):
                 "Got HTTPException trying to edit message %s to: %s", message, new
             )
 
-        except aiohttp.client_exceptions.ClientError:
-            log.error(
-                "Failed to send due to an HTTP error.", exc_info=self.config.debug_mode
-            )
+        except aiohttp.client_exceptions.ClientError as e:
+            log.error("Failed to edit due to an HTTP error:  %r", e)
 
         return None
 
@@ -4003,9 +3994,9 @@ class MusicBot(discord.Client):
             except Exception as e:
                 # TODO: i18n for translated exceptions.
                 info = None
-                log.exception("Issue with extract_info(): ")
                 if isinstance(e, exceptions.MusicbotException):
                     raise
+                log.exception("Issue with extract_info(): ")
                 raise exceptions.CommandError(
                     "I couldn't read the playlist.\n%(raw_error)s",
                     fmt_args={"raw_error": e},
@@ -4838,9 +4829,9 @@ class MusicBot(discord.Client):
             except Exception as e:
                 # TODO: i18n for translated exceptions.
                 info = None
-                log.exception("Issue with extract_info(): ")
                 if isinstance(e, exceptions.MusicbotException):
                     raise
+                log.exception("Issue with extract_info(): ")
                 raise exceptions.CommandError(
                     "I couldn't read the playlist.\n%(raw_error)s",
                     fmt_args={"raw_error": e},
@@ -5056,7 +5047,11 @@ class MusicBot(discord.Client):
             )
         # TODO: i18n handle translation of exceptions
         except Exception as e:
-            log.exception("Failed to get info from the stream request: %s", song_url)
+            log.error(
+                "Failed to get info from the stream request: %s",
+                song_url,
+                exc_info=self._get_trace(e),
+            )
             raise exceptions.CommandError(
                 "I couldn't read the playlist.\n%(raw_error)s",
                 fmt_args={"raw_error": e},
@@ -8844,14 +8839,15 @@ class MusicBot(discord.Client):
             exceptions.ExtractionError,
             exceptions.MusicbotException,
         ) as e:
-            log.error(
+            # most are mistakes of a user, so the bot has no error.
+            log.warning(
                 "Error in %(command)s: %(err_name)s: %(err_text)s",
                 {
                     "command": command,
                     "err_name": e.__class__.__name__,
                     "err_text": _L(e.message) % e.fmt_args,
                 },
-                exc_info=True,
+                exc_info=self._get_trace(e),
             )
             er = ErrorResponse(
                 _D(e.message, ssd) % e.fmt_args,

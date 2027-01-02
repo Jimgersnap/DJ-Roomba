@@ -489,6 +489,47 @@ class LogTest(unittest.TestCase):
         self.assertEqual(lines[:4], expected)
 
 
+class LogTest(BotTestCase):
+    async def test_task_errors_are_logged_with_their_trace(self) -> None:
+        async def fail(**_kwargs: Any) -> None:
+            raise KeyError("x")
+
+        def fail_now(**_kwargs: Any) -> None:
+            raise KeyError("x")
+
+        player = self.make_player()
+        player.on("test", fail).on("test", fail_now)
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        with self.assertLogs("musicbot", logging.ERROR) as logs:
+            self.bot.create_task(fail(), name="MB_Test")
+            player.emit("test")
+            await asyncio.sleep(0.01)
+        self.assertEqual(len(logs.output), 3)
+        for text in logs.output:
+            self.assertIn("raise KeyError", text)
+
+    async def test_refused_song_is_one_line(self) -> None:
+        """The log had 50 lines with the same reason in it four times."""
+        error = exceptions.ExtractionError(
+            "No.\n%(raw_error)s", fmt_args={"raw_error": "Sign in"}
+        )
+        player = self.make_player("A")
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        for debug_mode in (False, True):
+            self.bot.config.debug_mode = debug_mode
+            with self.assertLogs("musicbot", logging.INFO) as logs:
+                await self.bot.on_player_error(player, player.current_entry, error)
+            (text,) = logs.output
+            self.assertIn("Sign in", text)
+            self.assertEqual("ExtractionError" in text, debug_mode)
+            # a bug always needs the trace.
+            with self.assertLogs("musicbot", logging.INFO) as logs:
+                await self.bot.on_player_error(player, None, KeyError("x"))
+            self.assertIn("KeyError: 'x'", logs.output[0])
+
+
 class SettingsTest(BotTestCase):
     async def test_example_config_limits_the_cache(self) -> None:
         config = self.bot.config

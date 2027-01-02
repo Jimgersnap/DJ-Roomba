@@ -472,11 +472,11 @@ class MusicPlayer(EventEmitter, Serializable):
                 try:
                     entry = await self.playlist.get_next_entry()
                 except IndexError as e:
-                    log.warning("Failed to get next entry.", exc_info=e)
+                    log.warning("Failed to get next entry.")
                     self.emit("error", player=self, entry=entry_up_next, ex=e)
                     entry = None
                 except Exception as e:  # pylint: disable=broad-exception-caught
-                    log.warning("Failed to process entry for playback.", exc_info=e)
+                    log.warning("Failed to process entry for playback.")
                     self.emit("error", player=self, entry=entry_up_next, ex=e)
                     entry = None
 
@@ -489,7 +489,7 @@ class MusicPlayer(EventEmitter, Serializable):
                 try:
                     await self._start(entry)
                 except Exception as e:  # pylint: disable=broad-exception-caught
-                    log.warning("Failed to start playback.", exc_info=e)
+                    log.warning("Failed to start playback.")
                     self._restarted.set()
                     self._source = None
                     if not self.voice_client.is_connected():

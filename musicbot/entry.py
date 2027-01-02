@@ -682,7 +682,7 @@ class URLPlaylistEntry(FilePlaylistEntry):
             # all other "bare" exceptions should be converted to enable some translation and such.
             log.error(
                 "Extraction encountered an unhandled exception.",
-                exc_info=self.playlist.bot.config.debug_mode,
+                exc_info=True,
             )
             raise MusicbotException(
                 "The download failed.\n%(raw_error)s",

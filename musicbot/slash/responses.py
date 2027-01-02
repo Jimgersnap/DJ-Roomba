@@ -119,6 +119,16 @@ async def report_error(interaction: discord.Interaction, error: Exception) -> No
         )
         return
 
+    name = interaction.command.qualified_name if interaction.command else "button"
+    log.warning(
+        "Error in %(command)s: %(err_name)s: %(err_text)s",
+        {
+            "command": name,
+            "err_name": type(original).__name__,
+            "err_text": original,
+        },
+        exc_info=interaction.client._get_trace(original),
+    )
     msg = _D(original.message, ssd)
     if original.fmt_args:
         try:

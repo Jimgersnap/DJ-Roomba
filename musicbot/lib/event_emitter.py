@@ -1,8 +1,10 @@
 import asyncio
 import collections
 import inspect
-import traceback
+import logging
 from typing import Any, Callable, DefaultDict, List, Set
+
+log = logging.getLogger(__name__)
 
 EventCallback = Callable[..., Any]
 EventList = List[EventCallback]
@@ -37,12 +39,22 @@ class EventEmitter:
                         name=f"MB_EE_{type(self).__name__}_{cb.__name__}",
                     )
                     self._task_pool.add(t)
-                    t.add_done_callback(self._task_pool.discard)
+                    t.add_done_callback(self._end_task)
                 else:
                     cb(*args, **kwargs)
 
             except Exception:  # pylint: disable=broad-exception-caught
-                traceback.print_exc()
+                log.exception("Exception in the handler of event:  %s", event)
+
+    def _end_task(self, task: asyncio.Task[Any]) -> None:
+        """Forget a finished task, and log the exception that ended it."""
+        self._task_pool.discard(task)
+        if not task.cancelled() and task.exception():
+            log.error(
+                "Unhandled exception for task:  %s",
+                task.get_name(),
+                exc_info=task.exception(),
+            )
 
     def on(self, event: str, callback: EventCallback) -> Any:
         """
