@@ -67,7 +67,7 @@ class PermissionsDefaults:
     max_songs: int = 20
     max_song_length: int = 480
     max_playlist_length: int = 0
-    max_search_items: int = 10
+    max_search_items: int = 50
 
     allow_playlists: bool = True
     insta_skip: bool = False
@@ -109,7 +109,7 @@ class PermissiveDefaults(PermissionsDefaults):
     max_songs: int = 0
     max_song_length: int = 0
     max_playlist_length: int = 0
-    max_search_items: int = 10
+    max_search_items: int = 50
 
     allow_playlists: bool = True
     insta_skip: bool = True
@@ -534,7 +534,8 @@ class PermissionGroup:
             getter="getint",
             default=defaults.max_search_items,
             comment=_Dd(
-                "The maximum number of items that can be returned in a search."
+                "The maximum number of items that can be returned in a search.\n"
+                "/search shows up to 50 of them, 10 on each page."
             ),
         )
         self.allow_playlists = self._mgr.register.init_option(

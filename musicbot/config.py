@@ -461,7 +461,8 @@ class Config:
             default=ConfigDefaults.defaultsearchresults,
             getter="getint",
             comment=_Dd(
-                "Sets the default number of search results to fetch when using the search command without a specific number."
+                "Sets the default number of search results to fetch when using the search command without a specific number.\n"
+                "The slash command /search does not use this. It shows as many as the permission MaxSearchItems allows, up to 50."
             ),
         )
         self.queue_length: int = self.register.init_option(

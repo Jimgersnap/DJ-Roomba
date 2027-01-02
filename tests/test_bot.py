@@ -983,6 +983,8 @@ class SettingsTest(BotTestCase):
         self.assertEqual(
             example.default_group.max_song_length, PermissionsDefaults.max_song_length
         )
+        for group in (example.default_group, PermissionsDefaults):
+            self.assertEqual(group.max_search_items, 50, "all pages of /search")
         self.assertTrue(example.groups["MusicMaster"].can_use_command("shutdown"))
 
     async def test_warning_when_everyone_can_use_admin_commands(self) -> None:

@@ -143,7 +143,7 @@ You can also right-click a message with a link, and choose **Apps → Add to Que
 | `queue [page]` | Show the current song queue. |
 | `nowplaying` | Show the current song with its progress, and buttons to seek, pause, skip, repeat, and change the volume. `np` **†** does the same. |
 | `songprogress` **†** | Show only the progress of the current song. |
-| `search <query>` | Search for a song and pick from results. |
+| `search <query>` | Search for a song and pick from the results. `/search` shows up to 50, on 5 pages. |
 | `/shufflequeue` (prefix: `shuffle`) | Shuffle the queue. |
 | `/clearqueue` (prefix: `clear`) | Clear the queue. |
 | `/removequeue <position>` (prefix: `remove`) | Remove a song from the queue. |
