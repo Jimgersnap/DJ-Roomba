@@ -5166,7 +5166,7 @@ class MusicBot(discord.Client):
         argcheck()
 
         service = self.config.default_search_service
-        max_items = permissions.max_search_items
+        max_items = permissions.search_limit
         items_requested = min(self.config.defaultsearchresults, max_items)
         services = {
             "bili": "bilisearch",

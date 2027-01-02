@@ -291,9 +291,14 @@ class QueueCommandTest(BotTestCase):
     async def test_search_limit_applies_to_the_default(self) -> None:
         self.bot.config.defaultsearchresults = 50
         permissions = self.bot.permissions.for_user(self.user)
-        permissions.max_search_items = 5
         extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
-        for words, query in ((["song"], "search5:song"), (["0", "a"], "search1:a")):
+        for permissions.max_search_items, words, query in (
+            (5, ["song"], "search5:song"),
+            (5, ["0", "a"], "search1:a"),
+            # no limit
+            (0, ["song"], "search50:song"),
+            (-3, ["100", "song"], "search100:song"),
+        ):
             with self.assertRaisesRegex(exceptions.CommandError, "No results"):
                 await self.bot.cmd_search(
                     None,
@@ -313,7 +318,8 @@ class QueueCommandTest(BotTestCase):
         permissions = self.bot.permissions.for_user(self.user)
         extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
         # it gets what the user may see, but never more than 5 pages.
-        for permissions.max_search_items, expected in ((5, 5), (30, 30), (100, 50)):
+        for limit, expected in ((5, 5), (30, 30), (100, 50), (0, 50), (-3, 50)):
+            permissions.max_search_items = limit
             with self.assertRaisesRegex(exceptions.CommandError, "No results"):
                 await self.run_command("search", self.user, query="song")
             query = extract_info.await_args.args[0]

@@ -339,7 +339,7 @@ def register(bot: "MusicBot") -> None:
 
         bot._do_song_blocklist_check(query)
 
-        num_results = min(SEARCH_MAX_RESULTS, ctx.permissions.max_search_items)
+        num_results = min(SEARCH_MAX_RESULTS, ctx.permissions.search_limit)
         search_query = f"{bot.config.default_search_service}{num_results}:{query}"
 
         try:

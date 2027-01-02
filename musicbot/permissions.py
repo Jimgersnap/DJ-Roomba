@@ -535,6 +535,7 @@ class PermissionGroup:
             default=defaults.max_search_items,
             comment=_Dd(
                 "The maximum number of items that can be returned in a search.\n"
+                "A value of 0 means unlimited, but a search never returns more than 100.\n"
                 "/search shows up to 50 of them, 10 on each page."
             ),
         )
@@ -628,6 +629,11 @@ class PermissionGroup:
 
         self.validate()
         self._mgr.register.update_missing_config()
+
+    @property
+    def search_limit(self) -> int:
+        """How many results a search may return. MaxSearchItems can be 0 for no limit."""
+        return self.max_search_items if self.max_search_items > 0 else 100
 
     def validate(self) -> None:
         """Validate permission values are within acceptable limits"""

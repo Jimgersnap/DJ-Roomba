@@ -888,6 +888,8 @@ class SettingsTest(BotTestCase):
         with self.assertRaises(exceptions.CommandError):
             await self.bot.cmd_setperms(None, ["DJ", "MaxSearchItems", "500"], "set")
         self.assertLessEqual(group.max_search_items, 100)
+        await self.bot.cmd_setperms(None, ["DJ", "MaxSearchItems", "0"], "set")
+        self.assertEqual(group.search_limit, 100, "0 means no limit")
         self.addCleanup(
             permissions.perms_file.write_bytes, permissions.perms_file.read_bytes()
         )
