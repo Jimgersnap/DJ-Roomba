@@ -6,6 +6,7 @@ Slash commands — Phase 4: playback options.
 from __future__ import annotations
 
 import logging
+import math
 from typing import TYPE_CHECKING, Optional
 
 import discord
@@ -18,10 +19,10 @@ from musicbot.constants import (
 )
 from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
+from musicbot.slash.paging import PagedView
 from musicbot.slash.responses import (
     defer,
     invoke_response,
-    report_error,
     respond_with_embed,
     schedule_delete,
 )
@@ -34,16 +35,19 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
+SEARCH_PAGE_SIZE = 10
+SEARCH_MAX_RESULTS = 5 * SEARCH_PAGE_SIZE
+
 
 # ------------------------------------------------------------------ #
 #  Search results select menu                                          #
 # ------------------------------------------------------------------ #
 
 
-class SearchView(discord.ui.View):
+class SearchView(PagedView):
     """
-    Presents search results as a Select dropdown.
-    The invoking user picks a result and it is added to the queue.
+    Shows search results, and a menu to add one of them to the queue.
+    Only the user who searched can use it.
     """
 
     def __init__(
@@ -55,57 +59,72 @@ class SearchView(discord.ui.View):
         guild: discord.Guild,
         author: discord.Member,
         permissions: "PermissionGroup",
+        query: str,
     ) -> None:
-        super().__init__(timeout=60)
-        self.bot = bot
+        pages_total = math.ceil(len(entries) / SEARCH_PAGE_SIZE)
+        super().__init__(bot, 0, pages_total, timeout=60)
         self.player = player
         self.entries = entries
         self.channel = channel
         self.guild = guild
         self.author = author
         self.permissions = permissions
-        self.message: Optional[discord.Message] = None
+        self.query = query
 
+        if pages_total <= 1:
+            self.remove_item(self.prev_btn)
+            self.remove_item(self.next_btn)
+
+    def make_page(self) -> discord.Embed:
+        """Fill the menu with the results of the current page, and list them."""
+        ssd = self.bot.server_data[self.guild.id]
+        start = self.page * SEARCH_PAGE_SIZE
+        lines = []
         options = []
-        for i, entry in enumerate(entries[:25], 1):
+        for index, entry in enumerate(
+            self.entries[start : start + SEARCH_PAGE_SIZE], start
+        ):
             title = entry.get("title", "Unknown")
-            label = f"{i}. {title}"[:100]
             duration = format_song_duration(entry.duration_td)
+            lines.append(f"`{index + 1}.` **{title}** `{duration}`")
             options.append(
                 discord.SelectOption(
-                    label=label, description=duration, value=str(i - 1)
+                    label=f"{index + 1}. {title}"[:100],
+                    description=duration,
+                    value=str(index),
                 )
             )
-
         self.result_select.options = options
 
-    async def on_error(
-        self,
-        interaction: discord.Interaction,
-        error: Exception,
-        item: discord.ui.Item,
-    ) -> None:
-        await report_error(interaction, error)
+        if self.pages_total > 1:
+            lines.append(
+                _D("\nPage **%(page)s** of **%(total)s**", ssd)
+                % {"page": self.page + 1, "total": self.pages_total}
+            )
+        title = _D("Search results for %(query)s", ssd) % {"query": self.query}
+        return discord.Embed(
+            title=title[:DISCORD_EMBED_TITLE_LIMIT],
+            description="\n".join(lines),
+            color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
+        )
 
-    async def on_timeout(self) -> None:
-        self.result_select.disabled = True
-        if self.message:
-            try:
-                await self.message.edit(view=self)
-            except discord.HTTPException:
-                pass
-            schedule_delete(self.bot, self.message)
+    async def show_page(self, interaction: discord.Interaction) -> None:
+        embed = self.make_page()
+        self.bot.add_footer(embed)
+        await interaction.response.edit_message(embed=embed, view=self)
 
-    @discord.ui.select(placeholder="Pick a song to add to the queue")
+    async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
+        if interaction.user.id != self.author.id:
+            raise exceptions.CommandError(
+                "Only the person who searched can use this menu."
+            )
+        return True
+
+    @discord.ui.select(placeholder="Pick a song to add to the queue", row=0)
     async def result_select(
         self, interaction: discord.Interaction, select: discord.ui.Select
     ) -> None:
         ctx = SlashContext(interaction, self.bot)
-        if interaction.user.id != self.author.id:
-            raise exceptions.CommandError(
-                "Only the person who searched can pick a song."
-            )
-
         await interaction.response.defer()
 
         entry = self.entries[int(select.values[0])]
@@ -320,10 +339,7 @@ def register(bot: "MusicBot") -> None:
 
         bot._do_song_blocklist_check(query)
 
-        num_results = min(
-            bot.config.defaultsearchresults,
-            ctx.permissions.max_search_items,
-        )
+        num_results = min(SEARCH_MAX_RESULTS, ctx.permissions.max_search_items)
         search_query = f"{bot.config.default_search_service}{num_results}:{query}"
 
         try:
@@ -343,27 +359,16 @@ def register(bot: "MusicBot") -> None:
         if not entries:
             raise exceptions.CommandError("No results found.")
 
-        embed = discord.Embed(
-            title=(_D("Search results for %(query)s", ctx.ssd) % {"query": query})[
-                :DISCORD_EMBED_TITLE_LIMIT
-            ],
-            color=discord.Colour.from_str(MUSICBOT_EMBED_COLOR_NORMAL),
-        )
-        lines = []
-        for i, entry in enumerate(entries[:25], 1):
-            title = entry.get("title", "Unknown")
-            duration = format_song_duration(entry.duration_td)
-            lines.append(f"`{i}.` **{title}** `{duration}`")
-        embed.description = "\n".join(lines)
-
         view = SearchView(
             bot=bot,
             player=player,
-            entries=entries[:25],
+            entries=entries[:SEARCH_MAX_RESULTS],
             channel=interaction.channel,
             guild=guild,
             author=ctx.author,
             permissions=ctx.permissions,
+            query=query,
         )
-
-        view.message = await respond_with_embed(interaction, embed, view=view)
+        view.message = await respond_with_embed(
+            interaction, view.make_page(), view=view
+        )

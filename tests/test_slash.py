@@ -310,10 +310,14 @@ class QueueCommandTest(BotTestCase):
     async def test_search_service(self) -> None:
         self.make_player()
         self.bot.config.default_search_service = "scsearch"
+        permissions = self.bot.permissions.for_user(self.user)
         extract_info = self.bot.downloader.extract_info = AsyncMock(return_value=None)
-        with self.assertRaisesRegex(exceptions.CommandError, "No results"):
-            await self.run_command("search", self.user, query="song")
-        self.assertEqual(extract_info.await_args.args[0], "scsearch3:song")
+        # it gets what the user may see, but never more than 5 pages.
+        for permissions.max_search_items, expected in ((5, 5), (30, 30), (100, 50)):
+            with self.assertRaisesRegex(exceptions.CommandError, "No results"):
+                await self.run_command("search", self.user, query="song")
+            query = extract_info.await_args.args[0]
+            self.assertEqual(query, f"scsearch{expected}:song")
 
     async def test_search_for_a_special_digit(self) -> None:
         """int() can't read it, so it is a part of the search."""
@@ -548,6 +552,7 @@ class ViewTest(BotTestCase):
             self.guild,
             self.user,
             self.bot.permissions.for_user(self.user),
+            "song",
         )
         bot: Any = self.bot
         bot._cmd_play = AsyncMock(side_effect=exceptions.CommandError("too long"))
@@ -561,6 +566,83 @@ class ViewTest(BotTestCase):
         await view._scheduled_task(view.result_select, inter)
         bot._cmd_play.assert_awaited_once()
         self.assertTrue(view.is_finished())
+
+    async def search(self, count: int) -> Any:
+        """Use /search, which finds `count` songs: S1, S2, and so on."""
+        bot: Any = self.bot
+        songs = [make_info(f"S{number}").data for number in range(1, count + 1)]
+        bot.downloader.extract_info = AsyncMock(
+            return_value=make_info("results", entries=songs)
+        )
+        bot._cmd_play = AsyncMock()
+        self.make_player("A")
+        inter = make_interaction(bot, self.user, self.guild, {})
+        await bot.tree.get_command("search").callback(inter, "song")
+        view = inter.followup.send.call_args.kwargs["view"]
+        self.addCleanup(view.stop)
+        return inter, view
+
+    async def test_search_pages(self) -> None:
+        # more songs than asked for, as the last page must be page 5.
+        inter, view = await self.search(53)
+        self.assertEqual(len(view.to_components()), 2, "the menu and the buttons")
+        for button, page, first, last in (
+            (None, 1, 1, 10),
+            (view.next_btn, 2, 11, 20),
+            (view.next_btn, 3, 21, 30),
+            (view.prev_btn, 2, 11, 20),
+            (view.prev_btn, 1, 1, 10),
+            (view.prev_btn, 5, 41, 50),
+            (view.next_btn, 1, 1, 10),
+        ):
+            if button:
+                inter = make_interaction(self.bot, self.user, self.guild, {})
+                await view._scheduled_task(button, inter)
+            (text,) = inter.sent
+            self.assertTrue(text.startswith(f"`{first}.` **S{first}** `01:40`"), text)
+            self.assertIn(f"`{last}.` **S{last}**", text)
+            self.assertTrue(text.endswith(f"\n\nPage **{page}** of **5**"), text)
+            self.assertTrue(inter.embeds[0].footer)
+            labels = [option.label for option in view.result_select.options]
+            self.assertEqual(
+                labels, [f"{number}. S{number}" for number in range(first, last + 1)]
+            )
+
+    async def test_search_pick_from_a_later_page(self) -> None:
+        bot: Any = self.bot
+        _inter, view = await self.search(25)
+        for _ in range(2):
+            inter = make_interaction(bot, self.user, self.guild, {})
+            await view._scheduled_task(view.next_btn, inter)
+        options = view.result_select.options
+        self.assertEqual([option.label for option in options][-1], "25. S25")
+        data = {"values": [options[2].value]}
+        inter = make_interaction(bot, self.user, self.guild, data)
+        inter.message = AsyncMock(spec=discord.Message)
+        await view._scheduled_task(view.result_select, inter)
+        self.assertEqual(bot._cmd_play.await_args.args[-1], "https://example.com/S23")
+
+    async def test_search_with_one_page_has_no_buttons(self) -> None:
+        inter, view = await self.search(10)
+        self.assertEqual(view.children, [view.result_select])
+        self.assertNotIn("Page", inter.sent[0])
+
+    async def test_search_is_only_for_the_user_who_searched(self) -> None:
+        bot: Any = self.bot
+        _inter, view = await self.search(20)
+        for item in (view.next_btn, view.result_select):
+            inter = make_interaction(bot, self.owner, self.guild, {"values": ["0"]})
+            await view._scheduled_task(item, inter)
+            self.assertIn("Only the person who searched", inter.sent[0])
+        self.assertEqual(view.page, 0)
+        bot._cmd_play.assert_not_awaited()
+
+    async def test_search_menu_is_disabled_after_a_timeout(self) -> None:
+        _inter, view = await self.search(20)
+        view.message = AsyncMock(spec=discord.Message)
+        await view.on_timeout()
+        self.assertTrue(all(item.disabled for item in view.children))
+        view.message.edit.assert_awaited_once_with(view=view)
 
     async def test_search_resumes_a_paused_player(self) -> None:
         bot: Any = self.bot
@@ -577,6 +659,7 @@ class ViewTest(BotTestCase):
                 self.guild,
                 self.user,
                 permissions,
+                "song",
             )
             inter = make_interaction(bot, self.user, self.guild, {"values": ["0"]})
             inter.message = AsyncMock(spec=discord.Message)
@@ -590,7 +673,7 @@ class ViewTest(BotTestCase):
         bot.downloader.extract_info = AsyncMock(return_value=make_info("B"))
         old = self.make_player("A")
         args = (self.guild, self.user, self.bot.permissions.for_user(self.user))
-        view = SearchView(bot, old, [make_info("B")], AsyncMock(), *args)
+        view = SearchView(bot, old, [make_info("B")], AsyncMock(), *args, "song")
         inter = make_interaction(self.bot, self.user, self.guild, {"values": ["0"]})
         inter.message = AsyncMock(spec=discord.Message)
 
@@ -636,7 +719,7 @@ class ViewTest(BotTestCase):
         for name in ("play", "stream"):
             command = self.bot.tree.get_command(name)
             await command.callback(inter, "https://example.com/B")
-        view = SearchView(bot, player, [make_info("B")], inter.channel, *args)
+        view = SearchView(bot, player, [make_info("B")], inter.channel, *args, "song")
         await view._scheduled_task(view.result_select, inter)
         self.assertTrue(view.is_finished())
         self.assertEqual(self.queue_of(player), ["B", "B", "B"])
