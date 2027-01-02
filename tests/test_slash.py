@@ -1,6 +1,7 @@
 """Slash commands and buttons."""
 
 import asyncio
+import logging
 import unittest
 from typing import Any, Dict, List
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -723,6 +724,28 @@ class ButtonTest(BotTestCase):
             inter.sent, ["I can't go to `+15`. The song is at `01:30 / 01:40`."]
         )
         self.assertEqual(player.current_entry.title, "A")
+
+    async def test_log_shows_buttons_and_no_restarts(self) -> None:
+        bot: Any = self.bot
+        bot.config.leave_player_inactive_for = 60
+        player = bot._init_player(self.make_running_player("A"), guild=self.guild)
+        view = NowPlayingView(bot, player)
+        buttons = (view.seek_forward_btn, view.volume_down_btn, view.more_btn)
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        with self.assertLogs("musicbot", logging.INFO) as logs:
+            for button in buttons:
+                await self.press(view, button, self.user)
+                await player.wait_until_restarted()
+                await asyncio.sleep(0.05)
+        user = f"{self.user.id}/{self.user}"
+        self.assertEqual(
+            [record.getMessage() for record in logs.records],
+            [
+                f"Button from {user}: {b}"
+                for b in ("seek +15", "volume -5", "nowplaying ⋯")
+            ],
+        )
 
     async def test_seek_buttons_while_paused(self) -> None:
         player = self.make_running_player("A")

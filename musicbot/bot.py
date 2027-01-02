@@ -3080,9 +3080,12 @@ class MusicBot(discord.Client):
             return
 
         event.activate()
+        # a seek or volume change stops the song only for a moment.
+        level = logging.DEBUG if player.is_restarting else logging.INFO
 
         try:
-            log.info(
+            log.log(
+                level,
                 "Player activity timer waiting %(time)d seconds to leave channel: %(channel)s",
                 {
                     "time": self.config.leave_player_inactive_for,
@@ -3118,7 +3121,8 @@ class MusicBot(discord.Client):
                     {"channel": channel.name, "guild": guild.name},
                 )
         else:
-            log.info(
+            log.log(
+                level,
                 "Player activity timer canceled for: %(channel)s in %(guild)s",
                 {"channel": channel.name, "guild": guild.name},
             )

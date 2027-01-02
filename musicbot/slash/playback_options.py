@@ -110,6 +110,10 @@ class SearchView(discord.ui.View):
 
         entry = self.entries[int(select.values[0])]
         url = entry.get("url") or entry.get("webpage_url", "")
+        log.info(
+            "Search pick from %(id)s/%(name)s: %(url)s",
+            {"id": ctx.author.id, "name": ctx.author, "url": url},
+        )
 
         ctx.unpause(self.player)
         response = await self.bot._cmd_play(

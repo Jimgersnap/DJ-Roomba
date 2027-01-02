@@ -119,9 +119,9 @@ class NowPlayingView(discord.ui.View):
         await report_error(interaction, error)
 
     async def _check(
-        self, interaction: discord.Interaction, command: str
+        self, interaction: discord.Interaction, command: str, change: str = ""
     ) -> SlashContext:
-        """Raise an error unless the user could use `command` right now."""
+        """Log the button, or raise an error if the user can't use `command` now."""
         ctx = SlashContext(interaction, self.bot)
         ctx.check_allowed(command)
         if not ctx.get_player_in():
@@ -130,11 +130,19 @@ class NowPlayingView(discord.ui.View):
             )
         # this raises if the user is not in a voice channel.
         await ctx.get_player()
+        log.info(
+            "Button from %(id)s/%(name)s: %(command)s",
+            {
+                "id": ctx.author.id,
+                "name": ctx.author,
+                "command": f"{command} {change}".strip(),
+            },
+        )
         return ctx
 
     async def _seek(self, interaction: discord.Interaction, step: int) -> None:
         """Go `step` seconds forward or back, but not before the start."""
-        ctx = await self._check(interaction, "seek")
+        ctx = await self._check(interaction, "seek", f"{step:+}")
         await interaction.response.defer()
         await self.player.wait_until_restarted()
         await self.bot.cmd_seek(
@@ -147,7 +155,7 @@ class NowPlayingView(discord.ui.View):
 
     async def _change_volume(self, interaction: discord.Interaction, step: int) -> None:
         """Change the volume by `step` percent, but keep it from 1 to 100."""
-        ctx = await self._check(interaction, "volume")
+        ctx = await self._check(interaction, "volume", f"{step:+}")
         await interaction.response.defer()
         volume = round(self.player.volume * 100) + step
         await self.bot.cmd_volume(
@@ -226,7 +234,7 @@ class NowPlayingView(discord.ui.View):
     async def more_btn(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
-        await self._check(interaction, "nowplaying")
+        await self._check(interaction, "nowplaying", "⋯")
         self._shows_more = not self._shows_more
         self._show_row()
         self._refresh_buttons()
