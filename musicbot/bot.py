@@ -78,7 +78,7 @@ from .constants import (
 from .constructs import ErrorResponse, GuildSpecificData, MusicBotResponse, Response
 from .entry import LocalFilePlaylistEntry, StreamPlaylistEntry, URLPlaylistEntry
 from .filecache import AudioFileCache
-from .i18n import _D, _L, _Dd, _Dn, get_language
+from .i18n import _D, _L, _X, _Dd, _Dn, get_language
 from .logs import muffle_discord_console_log, mute_discord_console_log
 from .opus_loader import load_opus_lib
 from .permissions import PermissionGroup, Permissions, PermissionsDefaults
@@ -3086,7 +3086,9 @@ class MusicBot(discord.Client):
         try:
             log.log(
                 level,
-                "Player activity timer waiting %(time)d seconds to leave channel: %(channel)s",
+                _X(
+                    "Player activity timer waiting %(time)d seconds to leave channel: %(channel)s"
+                ),
                 {
                     "time": self.config.leave_player_inactive_for,
                     "channel": channel.name,
@@ -3123,7 +3125,7 @@ class MusicBot(discord.Client):
         else:
             log.log(
                 level,
-                "Player activity timer canceled for: %(channel)s in %(guild)s",
+                _X("Player activity timer canceled for: %(channel)s in %(guild)s"),
                 {"channel": channel.name, "guild": guild.name},
             )
         finally:

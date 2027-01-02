@@ -54,75 +54,40 @@ class MusicBotLogger(BaseLoggerClass):
 
     # TODO: at some point we'll need to handle plurals.
     # maybe add special kwargs "plural" and "n" to select that.
-    def debug(self, msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
-        """Log debug level message, translating the message first."""
-        if self.isEnabledFor(DEBUG):
-            msg = self.i18n.gettext(msg)
-            kwargs.setdefault("stacklevel", 2)
-            super().debug(msg, *args, **kwargs)
-
-    def info(self, msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
-        """Log info level messge, translating the message first."""
-        if self.isEnabledFor(INFO):
-            msg = self.i18n.gettext(msg)
-            kwargs.setdefault("stacklevel", 2)
-            super().info(msg, *args, **kwargs)
-
-    def warning(self, msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
-        """Log warning level message, with translation first."""
-        if self.isEnabledFor(WARNING):
-            msg = self.i18n.gettext(msg)
-            kwargs.setdefault("stacklevel", 2)
-            super().warning(msg, *args, **kwargs)
-
-    def error(self, msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
-        """Log error level message, with translation first."""
-        if self.isEnabledFor(ERROR):
-            msg = self.i18n.gettext(msg)
-            kwargs.setdefault("stacklevel", 2)
-            super().error(msg, *args, **kwargs)
-
-    def exception(  # type: ignore[override]
-        self, msg: str, *args: Any, exc_info: bool = True, **kwargs: Any
+    def _log(  # type: ignore[override]
+        self, level: int, msg: Any, args: Any, *, stacklevel: int = 1, **kwargs: Any
     ) -> None:
         """
-        Log error with exception info.
+        Translate the message first. All methods use this if their level is on.
         Exception text may not be translated.
         """
-        kwargs.setdefault("stacklevel", 3)
-        self.error(msg, *args, exc_info=exc_info, **kwargs)
-
-    def critical(self, msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
-        """Log critical level message, with translation first."""
-        if self.isEnabledFor(CRITICAL):
+        # Other packages may log any object. An empty text is the key for the
+        # header of a translation file.
+        if msg and isinstance(msg, str):
             msg = self.i18n.gettext(msg)
-            kwargs.setdefault("stacklevel", 2)
-            super().critical(msg, *args, **kwargs)
+        # without this, each line would seem to come from this file.
+        super()._log(level, msg, args, stacklevel=stacklevel + 1, **kwargs)
 
     # Custom log levels defined here.
     def voicedebug(self, msg: str, *args: Any, **kwargs: Any) -> None:
         """Log voicedebug level message, with translation first."""
         if self.isEnabledFor(VOICEDEBUG):
-            msg = self.i18n.gettext(msg)
-            self._log(VOICEDEBUG, msg, args, **kwargs)
+            self._log(VOICEDEBUG, msg, args, stacklevel=2, **kwargs)
 
     def ffmpeg(self, msg: str, *args: Any, **kwargs: Any) -> None:
         """Log ffmpeg level message, with translation first."""
         if self.isEnabledFor(FFMPEG):
-            msg = self.i18n.gettext(msg)
-            self._log(FFMPEG, msg, args, **kwargs)
+            self._log(FFMPEG, msg, args, stacklevel=2, **kwargs)
 
     def noise(self, msg: str, *args: Any, **kwargs: Any) -> None:
         """Log noisy level message, with translation first."""
         if self.isEnabledFor(NOISY):
-            msg = self.i18n.gettext(msg)
-            self._log(NOISY, msg, args, **kwargs)
+            self._log(NOISY, msg, args, stacklevel=2, **kwargs)
 
     def everything(self, msg: str, *args: Any, **kwargs: Any) -> None:
         """Log an everything level message, with translation first."""
         if self.isEnabledFor(EVERYTHING):
-            msg = self.i18n.gettext(msg)
-            self._log(EVERYTHING, msg, args, **kwargs)
+            self._log(EVERYTHING, msg, args, stacklevel=2, **kwargs)
 
 
 def setup_loggers() -> None:

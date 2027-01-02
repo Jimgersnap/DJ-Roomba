@@ -6,6 +6,7 @@ import copy
 import errno
 import inspect
 import io
+import logging
 import os
 import pathlib
 import re
@@ -417,6 +418,23 @@ class LogTest(unittest.TestCase):
                 rotate_log_files(5, ".%Y/%m:%d")
             (old,) = pathlib.Path(folder).iterdir()
         self.assertRegex(old.name, r"^musicbot\.\d{4}-\d\d-\d\d\.log$")
+
+    def test_log_lines_name_their_source(self) -> None:
+        log: Any = logging.getLogger("musicbot.test")
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        names = ("critical", "exception", "error", "warning", "info", "debug")
+        names += ("voicedebug", "ffmpeg", "noise", "everything")
+        with self.assertLogs(log, 1) as logs:
+            for name in names:
+                getattr(log, name)("x")
+            log.log(logging.INFO, "x")
+            log.info("")  # this showed the header of the translation file.
+            log.info(["a", "list"])
+        functions = {record.funcName for record in logs.records}
+        self.assertEqual(functions, {"test_log_lines_name_their_source"})
+        texts = [record.getMessage() for record in logs.records]
+        self.assertEqual(texts, ["x"] * 11 + ["", "['a', 'list']"])
 
     def test_logs_use_the_write_folder(self) -> None:
         code = (
