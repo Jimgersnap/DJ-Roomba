@@ -14,13 +14,8 @@ from discord import app_commands
 from musicbot import exceptions
 from musicbot.i18n import _D
 from musicbot.slash.context import SlashContext
-from musicbot.slash.responses import (
-    invoke_response,
-    report_error,
-    respond,
-    respond_with_embed,
-    schedule_delete,
-)
+from musicbot.slash.paging import PagedView
+from musicbot.slash.responses import invoke_response, respond, respond_with_embed
 
 if TYPE_CHECKING:
     from musicbot.bot import MusicBot
@@ -34,9 +29,9 @@ log = logging.getLogger(__name__)
 # ------------------------------------------------------------------ #
 
 
-class QueueView(discord.ui.View):
+class QueueView(PagedView):
     """
-    Adds ◀ ▶ navigation buttons to the queue embed.
+    Shows the queue.
     Buttons are disabled when there is only one page.
     """
 
@@ -47,19 +42,14 @@ class QueueView(discord.ui.View):
         page: int,
         pages_total: int,
     ) -> None:
-        super().__init__(timeout=120)
-        self.bot = bot
+        super().__init__(bot, page, pages_total, timeout=120)
         self.player = player
-        self.page = page
-        self.pages_total = pages_total
-        self.message: Optional[discord.Message] = None
-
         self._refresh_buttons()
 
     def _refresh_buttons(self) -> None:
         self.prev_btn.disabled = self.next_btn.disabled = self.pages_total <= 1
 
-    async def _update(self, interaction: discord.Interaction) -> None:
+    async def show_page(self, interaction: discord.Interaction) -> None:
         ctx = SlashContext(interaction, self.bot)
         # a reconnect makes a new player, while this message stays.
         player = ctx.get_player_in() or self.player
@@ -73,38 +63,6 @@ class QueueView(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
         SlashContext(interaction, self.bot).check_allowed("queue")
         return True
-
-    async def on_error(
-        self,
-        interaction: discord.Interaction,
-        error: Exception,
-        item: discord.ui.Item,
-    ) -> None:
-        await report_error(interaction, error)
-
-    async def on_timeout(self) -> None:
-        self.prev_btn.disabled = True
-        self.next_btn.disabled = True
-        if self.message:
-            try:
-                await self.message.edit(view=self)
-            except discord.HTTPException:
-                pass
-            schedule_delete(self.bot, self.message)
-
-    @discord.ui.button(label="◀", style=discord.ButtonStyle.secondary)
-    async def prev_btn(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ) -> None:
-        self.page = (self.page - 1) % self.pages_total
-        await self._update(interaction)
-
-    @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary)
-    async def next_btn(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ) -> None:
-        self.page = (self.page + 1) % self.pages_total
-        await self._update(interaction)
 
 
 # ------------------------------------------------------------------ #
