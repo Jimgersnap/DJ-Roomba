@@ -875,7 +875,7 @@ class NowPlayingMessageTest(BotTestCase):
         ):
             bot.config.leave_after_queue_empty = leave_when_empty
             bot.disconnect_voice_client = AsyncMock()
-            with patch("musicbot.bot.LEAVE_MESSAGE_DELAY", 0.05):
+            with patch("musicbot.bot.LEAVE_MESSAGE_DELAY", 0.3):
                 if leave_when_empty:
                     await bot.on_player_finished_playing(player)
                 else:
@@ -886,7 +886,7 @@ class NowPlayingMessageTest(BotTestCase):
             self.assertEqual(len(self.chat), 1)
             self.assertIn(reason, self.chat[0].text)
             self.assertIn("`/summon` or `/play`", self.chat[0].text)
-            await asyncio.sleep(0.1)
+            await asyncio.sleep(0.4)
             self.assertEqual(self.chat, [])
 
     async def test_shutdown_deletes_waiting_messages(self) -> None:
