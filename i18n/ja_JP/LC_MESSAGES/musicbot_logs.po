@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-443-g8f2c0d4\n"
+"Project-Id-Version: v2.1.0-446-ga73ce36\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-11-11 16:38-0800\n"
 "PO-Revision-Date: 2024-11-12 00:39\n"
@@ -1757,7 +1757,7 @@ msgid ""
 msgstr "オプション名はINIセクション間で一意ではありません! リゾルバーは無効です。"
 
 #. Used by: exception
-#: musicbot/config.py:2314 musicbot/permissions.py:945
+#: musicbot/config.py:2314 musicbot/permissions.py:951
 #, python-format
 msgid "Failed to save default INI file at:  %s"
 msgstr "デフォルトのINIファイルを  %sに保存できませんでした"
@@ -2345,7 +2345,7 @@ msgid ""
 msgstr "開発バグ！権限が無効な型、getterとデフォルトは同じ型でなければなりません。"
 
 #. Used by: warning
-#: musicbot/permissions.py:635
+#: musicbot/permissions.py:641
 msgid "Max search items can't be larger than 100. Setting to 100."
 msgstr "最大検索項目は100より大きくすることはできません。100に設定してください。"
 
@@ -5025,7 +5025,7 @@ msgid ""
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/permissions.py:709
+#: musicbot/permissions.py:715
 #, python-format
 msgid "You are not allowed to play songs from `%(extractor)s`."
 msgstr ""

@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-443-g8f2c0d4\n"
+"Project-Id-Version: v2.1.0-446-ga73ce36\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-11-11 16:38-0800\n"
 "PO-Revision-Date: 2025-05-02 07:02-0700\n"
@@ -1702,24 +1702,24 @@ msgstr ""
 "A value of 0 means unlimited."
 
 #. Used by: _Dd
-#: musicbot/permissions.py:547
+#: musicbot/permissions.py:548
 msgid "Allow users to queue playlists, or multiple songs at once."
 msgstr "Allow users to queue playlists, or multiple songs at once."
 
 #. Used by: _Dd
-#: musicbot/permissions.py:556
+#: musicbot/permissions.py:557
 msgid ""
 "Allow users to skip without voting, if LegacySkip config option is enabled."
 msgstr ""
 "Allow users to skip without voting, if LegacySkip config option is enabled."
 
 #. Used by: _Dd
-#: musicbot/permissions.py:565
+#: musicbot/permissions.py:566
 msgid "Allows the user to skip a looped song."
 msgstr "Allows the user to skip a looped song."
 
 #. Used by: _Dd
-#: musicbot/permissions.py:574
+#: musicbot/permissions.py:575
 msgid ""
 "Allows the user to remove any song from the queue.\n"
 "Does not remove or skip currently playing songs."
@@ -1728,21 +1728,21 @@ msgstr ""
 "Does not remove or skip currently playing songs."
 
 #. Used by: _Dd
-#: musicbot/permissions.py:585
+#: musicbot/permissions.py:586
 msgid ""
 "Skip songs added by users who are not in voice when their song is played."
 msgstr ""
 "Skip songs added by users who are not in voice when their song is played."
 
 #. Used by: _Dd
-#: musicbot/permissions.py:595
+#: musicbot/permissions.py:596
 msgid ""
 "Allows the user to add songs to the queue when Karaoke Mode is enabled."
 msgstr ""
 "Allows the user to add songs to the queue when Karaoke Mode is enabled."
 
 #. Used by: _Dd
-#: musicbot/permissions.py:615
+#: musicbot/permissions.py:616
 #, python-format
 msgid ""
 "Specify yt-dlp extractor names, separated by spaces, that are allowed to be used.\n"
@@ -2339,7 +2339,7 @@ msgid ""
 msgstr ""
 
 #. Used by: _Dd
-#: musicbot/permissions.py:605
+#: musicbot/permissions.py:606
 msgid ""
 "Auto summon to user voice channel when using play commands, if bot isn't in "
 "voice already."
@@ -4403,7 +4403,7 @@ msgid ""
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/permissions.py:709
+#: musicbot/permissions.py:715
 #, python-format
 msgid "You are not allowed to play songs from `%(extractor)s`."
 msgstr ""
@@ -4575,17 +4575,23 @@ msgid ""
 "The slash command /search does not use this. It shows as many as the permission MaxSearchItems allows, up to 50."
 msgstr ""
 
-#. Used by: _Dd
-#: musicbot/permissions.py:537
-msgid ""
-"The maximum number of items that can be returned in a search.\n"
-"/search shows up to 50 of them, 10 on each page."
-msgstr ""
-
 #. Used by: CommandError
 #: musicbot/slash/playback_options.py:119
 msgid "Only the person who searched can use this menu."
 msgstr ""
+
+#. Used by: _Dd
+#: musicbot/permissions.py:537
+msgid ""
+"The maximum number of items that can be returned in a search.\n"
+"A value of 0 means unlimited, but a search never returns more than 100.\n"
+"/search shows up to 50 of them, 10 on each page."
+msgstr ""
+
+#~ msgid ""
+#~ "The maximum number of items that can be returned in a search.\n"
+#~ "/search shows up to 50 of them, 10 on each page."
+#~ msgstr ""
 
 #~ msgid ""
 #~ "Sets the default number of search results to fetch when using the search "

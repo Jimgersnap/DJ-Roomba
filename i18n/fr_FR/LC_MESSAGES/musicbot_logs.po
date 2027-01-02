@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-443-g8f2c0d4\n"
+"Project-Id-Version: v2.1.0-446-ga73ce36\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-11-11 16:38-0800\n"
 "PO-Revision-Date: 2024-11-12 00:41\n"
@@ -2016,7 +2016,7 @@ msgstr ""
 " est désactivé."
 
 #. Used by: exception
-#: musicbot/config.py:2314 musicbot/permissions.py:945
+#: musicbot/config.py:2314 musicbot/permissions.py:951
 #, python-format
 msgid "Failed to save default INI file at:  %s"
 msgstr "Impossible d'enregistrer le fichier INI par défaut à:  %s"
@@ -2690,7 +2690,7 @@ msgstr ""
 " même type."
 
 #. Used by: warning
-#: musicbot/permissions.py:635
+#: musicbot/permissions.py:641
 msgid "Max search items can't be larger than 100. Setting to 100."
 msgstr ""
 "Le maximum d'éléments de recherche ne peut pas être supérieur à 100. Réglage"
@@ -5354,7 +5354,7 @@ msgid ""
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/permissions.py:709
+#: musicbot/permissions.py:715
 #, python-format
 msgid "You are not allowed to play songs from `%(extractor)s`."
 msgstr ""

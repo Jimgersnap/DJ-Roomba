@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-443-g8f2c0d4\n"
+"Project-Id-Version: v2.1.0-446-ga73ce36\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-11-11 16:38-0800\n"
 "PO-Revision-Date: 2024-11-12 00:39\n"
@@ -1717,7 +1717,7 @@ msgid ""
 msgstr "选项名称在INI部分之间并不唯一！解析器已被禁用。"
 
 #. Used by: exception
-#: musicbot/config.py:2314 musicbot/permissions.py:945
+#: musicbot/config.py:2314 musicbot/permissions.py:951
 #, python-format
 msgid "Failed to save default INI file at:  %s"
 msgstr "保存默认 INI 文件失败:  %s"
@@ -2275,7 +2275,7 @@ msgid ""
 msgstr "开发错误！权限类型无效，获取类型和默认类型必须相同。"
 
 #. Used by: warning
-#: musicbot/permissions.py:635
+#: musicbot/permissions.py:641
 msgid "Max search items can't be larger than 100. Setting to 100."
 msgstr "最多搜索项不能大于 100。设置为 100。"
 
@@ -4993,7 +4993,7 @@ msgid ""
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/permissions.py:709
+#: musicbot/permissions.py:715
 #, python-format
 msgid "You are not allowed to play songs from `%(extractor)s`."
 msgstr ""

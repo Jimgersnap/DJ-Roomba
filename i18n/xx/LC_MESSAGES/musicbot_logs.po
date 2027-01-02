@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: v2.1.0-443-g8f2c0d4\n"
+"Project-Id-Version: v2.1.0-446-ga73ce36\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-05-02 07:00-0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -1955,7 +1955,7 @@ msgstr ""
 ".delbasid si revloseR  !snoitces INI neewteb euqinu ton era seman noitpO"
 
 #. Used by: exception
-#: musicbot/config.py:2314 musicbot/permissions.py:945
+#: musicbot/config.py:2314 musicbot/permissions.py:951
 #, python-format
 msgid "Failed to save default INI file at:  %s"
 msgstr "%s  :ta elif INI tluafed evas ot deliaF"
@@ -2575,7 +2575,7 @@ msgstr ""
 "veD"
 
 #. Used by: warning
-#: musicbot/permissions.py:635
+#: musicbot/permissions.py:641
 msgid "Max search items can't be larger than 100. Setting to 100."
 msgstr ".001 ot gnitteS .001 naht regral eb t'nac smeti hcraes xaM"
 
@@ -5147,7 +5147,7 @@ msgid ""
 msgstr ""
 
 #. Used by: PermissionsError
-#: musicbot/permissions.py:709
+#: musicbot/permissions.py:715
 #, python-format
 msgid "You are not allowed to play songs from `%(extractor)s`."
 msgstr ""
